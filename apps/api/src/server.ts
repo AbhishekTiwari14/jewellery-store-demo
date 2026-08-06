@@ -1,12 +1,42 @@
 import { app } from "./app.js";
+import { environment } from "./config/env.js";
+import { logger } from "./lib/logger.js";
 
-const defaultPort = 4000;
-const port = Number(process.env.PORT ?? defaultPort);
+const server = app.listen(environment.port, () => {
+  logger.info(
+    { port: environment.port },
+    `Jewellery API listening at http://localhost:${environment.port}`,
+  );
+});
 
-if (!Number.isInteger(port) || port < 1 || port > 65_535) {
-  throw new Error("PORT must be an integer between 1 and 65535.");
+let shutdownStarted = false;
+
+function shutdown(signal: NodeJS.Signals): void {
+  if (shutdownStarted) {
+    return;
+  }
+
+  shutdownStarted = true;
+  logger.info({ signal }, "API shutdown started");
+
+  const forceShutdownTimer = setTimeout(() => {
+    logger.fatal("API shutdown timed out");
+    process.exit(1);
+  }, 10_000);
+  forceShutdownTimer.unref();
+
+  server.close((error) => {
+    clearTimeout(forceShutdownTimer);
+
+    if (error !== undefined) {
+      logger.error({ err: error }, "API shutdown failed");
+      process.exitCode = 1;
+      return;
+    }
+
+    logger.info("API shutdown completed");
+  });
 }
 
-app.listen(port, () => {
-  console.log(`Jewellery API listening at http://localhost:${port}`);
-});
+process.once("SIGINT", shutdown);
+process.once("SIGTERM", shutdown);
