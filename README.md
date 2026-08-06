@@ -54,4 +54,13 @@ packages/
   ui/          Shared presentation primitives
 ```
 
-The shared packages intentionally contain no domain behavior in Step 1.
+## Shared foundations
+
+Step 2 adds stable public entry points for:
+
+- API success/failure envelopes and shared error codes in `@jewellery/contracts`
+- Zod-backed commerce status values and safe integer-paise INR helpers in `@jewellery/contracts`
+- Public brand theme, contact, feature-flag, and configuration schemas in `@jewellery/config`
+- Analytics event-name constants in `@jewellery/analytics`
+
+Both Next.js applications consume the shared `BrandConfig` type and render a price formatted from validated integer paise. Database models and API business routes remain intentionally absent.

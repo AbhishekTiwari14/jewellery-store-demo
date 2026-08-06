@@ -1,0 +1,32 @@
+export const ANALYTICS_EVENT_NAMES = {
+  ADD_TO_CART: "Add To Cart",
+  ADDRESS_SUBMITTED: "Address Submitted",
+  CAMPAIGN_LANDING_VIEWED: "Campaign Landing Viewed",
+  CART_VIEWED: "Cart Viewed",
+  CHECKOUT_STARTED: "Checkout Started",
+  COLLECTION_VIEWED: "Collection Viewed",
+  CONTACT_SUBMITTED: "Contact Submitted",
+  COUPON_APPLIED: "Coupon Applied",
+  INSTAGRAM_REFERRAL_OPENED: "Instagram Referral Opened",
+  ORDER_COMPLETED: "Order Completed",
+  ORDER_TRACKING_VIEWED: "Order Tracking Viewed",
+  PAYMENT_FAILED: "Payment Failed",
+  PAYMENT_STARTED: "Payment Started",
+  PRODUCT_IMAGE_VIEWED: "Product Image Viewed",
+  PRODUCT_SEARCHED: "Product Searched",
+  PRODUCT_SHARED: "Product Shared",
+  PRODUCT_VIEWED: "Product Viewed",
+  REMOVE_FROM_CART: "Remove From Cart",
+  REPEAT_PURCHASE_STARTED: "Repeat Purchase Started",
+  RETURN_REQUESTED: "Return Requested",
+  REVIEW_SUBMITTED: "Review Submitted",
+  SEARCH_RESULT_CLICKED: "Search Result Clicked",
+  SHIPPING_METHOD_SELECTED: "Shipping Method Selected",
+  SIZE_GUIDE_VIEWED: "Size Guide Viewed",
+  STORE_VIEWED: "Store Viewed",
+  VARIANT_SELECTED: "Variant Selected",
+  WHATSAPP_REFERRAL_OPENED: "WhatsApp Referral Opened",
+} as const;
+
+export type AnalyticsEventName =
+  (typeof ANALYTICS_EVENT_NAMES)[keyof typeof ANALYTICS_EVENT_NAMES];

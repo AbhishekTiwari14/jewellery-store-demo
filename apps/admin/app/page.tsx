@@ -1,4 +1,9 @@
+import { formatInr, moneyPaiseSchema } from "@jewellery/contracts";
+import type { BrandConfig } from "@jewellery/config";
 import { workspacePackageName } from "@jewellery/config";
+
+const sampleBrandName = "Demo Jewellery" satisfies BrandConfig["name"];
+const samplePrice = formatInr(moneyPaiseSchema.parse(129_900));
 
 export default function AdminHome() {
   return (
@@ -21,6 +26,14 @@ export default function AdminHome() {
           <div>
             <dt className="text-slate-400">Shared package</dt>
             <dd className="mt-1 font-medium">{workspacePackageName}</dd>
+          </div>
+          <div>
+            <dt className="text-slate-400">Typed brand</dt>
+            <dd className="mt-1 font-medium">{sampleBrandName}</dd>
+          </div>
+          <div>
+            <dt className="text-slate-400">Sample INR price</dt>
+            <dd className="mt-1 font-medium">{samplePrice}</dd>
           </div>
         </dl>
       </section>
