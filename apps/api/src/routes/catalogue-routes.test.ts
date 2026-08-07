@@ -190,6 +190,28 @@ describe("public catalogue routes", () => {
     });
   });
 
+  it("ignores blank controls from a native filter-form submission", async () => {
+    let receivedQuery: ProductListQuery | undefined;
+    const app = createTestApp(
+      createService((query) => {
+        receivedQuery = query;
+      }),
+    );
+
+    await request(app)
+      .get(
+        "/api/v1/products?category=rings&material=&colour=&inStock=&q=&sort=featured",
+      )
+      .expect(200);
+
+    expect(receivedQuery).toEqual({
+      category: "rings",
+      page: 1,
+      pageSize: 12,
+      sort: "featured",
+    });
+  });
+
   it("returns shared validation errors for unsafe catalogue input", async () => {
     const app = createTestApp(createService());
     const badRange = await request(app)

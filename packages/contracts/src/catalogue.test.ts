@@ -31,6 +31,28 @@ describe("catalogue contracts", () => {
     ).toThrow();
   });
 
+  it("ignores blank optional controls submitted by native GET forms", () => {
+    expect(
+      productListQuerySchema.parse({
+        badge: "",
+        category: "rings",
+        collection: "",
+        colour: " ",
+        featured: "",
+        inStock: "",
+        material: "",
+        maxPricePaise: "",
+        minPricePaise: "",
+        q: "",
+      }),
+    ).toEqual({
+      category: "rings",
+      page: 1,
+      pageSize: 12,
+      sort: "featured",
+    });
+  });
+
   it("validates slugs and strips no private product fields", () => {
     expect(slugPathParametersSchema.parse({ slug: "moonstone-ring" })).toEqual({
       slug: "moonstone-ring",

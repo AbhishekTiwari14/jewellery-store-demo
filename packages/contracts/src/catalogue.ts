@@ -177,6 +177,14 @@ const filterTextSchema = z.string().trim().min(1).max(80);
 const queryBooleanSchema = z
   .enum(["true", "false"])
   .transform((value) => value === "true");
+const optionalQueryValue = <TSchema extends z.ZodType>(schema: TSchema) =>
+  z.preprocess(
+    (value) =>
+      typeof value === "string" && value.trim().length === 0
+        ? undefined
+        : value,
+    schema.optional(),
+  );
 const positiveIntegerQuerySchema = (defaultValue: number, maximum: number) =>
   z
     .string()
@@ -195,18 +203,18 @@ export type SlugPathParameters = z.infer<typeof slugPathParametersSchema>;
 
 export const productListQuerySchema = z
   .object({
-    badge: filterTextSchema.optional(),
-    category: productCategorySchema.optional(),
-    collection: slugSchema.optional(),
-    colour: filterTextSchema.optional(),
-    featured: queryBooleanSchema.optional(),
-    inStock: queryBooleanSchema.optional(),
-    material: filterTextSchema.optional(),
-    maxPricePaise: moneyQuerySchema.optional(),
-    minPricePaise: moneyQuerySchema.optional(),
+    badge: optionalQueryValue(filterTextSchema),
+    category: optionalQueryValue(productCategorySchema),
+    collection: optionalQueryValue(slugSchema),
+    colour: optionalQueryValue(filterTextSchema),
+    featured: optionalQueryValue(queryBooleanSchema),
+    inStock: optionalQueryValue(queryBooleanSchema),
+    material: optionalQueryValue(filterTextSchema),
+    maxPricePaise: optionalQueryValue(moneyQuerySchema),
+    minPricePaise: optionalQueryValue(moneyQuerySchema),
     page: positiveIntegerQuerySchema(1, 10_000),
     pageSize: positiveIntegerQuerySchema(12, 48),
-    q: z.string().trim().min(1).max(120).optional(),
+    q: optionalQueryValue(z.string().trim().min(1).max(120)),
     sort: productSortSchema.default("featured"),
   })
   .strict()

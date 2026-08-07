@@ -33,6 +33,24 @@ describe("storefront catalogue data", () => {
     );
   });
 
+  it("accepts the empty controls included in filter-form URLs", () => {
+    expect(
+      parseCatalogueQuery({
+        category: "rings",
+        colour: "",
+        inStock: "",
+        material: "",
+        q: "",
+        sort: "featured",
+      }),
+    ).toEqual({
+      category: "rings",
+      page: 1,
+      pageSize: 12,
+      sort: "featured",
+    });
+  });
+
   it("serialises only active filters and non-default pagination", () => {
     const query = productListQuerySchema.parse({
       category: "rings",
