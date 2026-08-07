@@ -14,7 +14,7 @@ corepack enable
 corepack pnpm install
 ```
 
-Copy `.env.example` to `.env`. The API loads this root file for local development and validates its values before startup. No external credentials are required through Step 3.
+Copy `.env.example` to `.env`. The API loads this root file for local development and validates its values before startup. Step 4 requires either a local MongoDB instance or a MongoDB Atlas connection string in `MONGODB_URI`; production never falls back to the local URI.
 
 ## Run locally
 
@@ -39,6 +39,24 @@ corepack pnpm lint
 corepack pnpm typecheck
 corepack pnpm build
 ```
+
+## Demo database
+
+Demo database commands are available only when `DEMO_MODE=true`:
+
+```bash
+corepack pnpm db:seed
+corepack pnpm db:reset-demo
+```
+
+`db:seed` creates or updates the fictional catalogue without overwriting existing inventory balances. `db:reset-demo` removes only records belonging to the deterministic `lunarae-jewellery-demo` brand and recreates the complete dataset. It is safe to run repeatedly against a demo database but must not be enabled for a production brand.
+
+The seed contains four collections, 16 products, 32 variants with separate inventory items, opening inventory ledger entries, and one owner account. The explicitly fictional demo credentials printed by either seed command are:
+
+- Email: `owner@lunarae.example`
+- Password: `LunaraeDemo!2026`
+
+Only the bcrypt password hash is stored in MongoDB.
 
 ## Workspace layout
 
@@ -70,6 +88,10 @@ Both Next.js applications consume the shared `BrandConfig` type and render a pri
 
 The Express API validates environment values with Zod and applies request IDs, structured Pino logging with sensitive-header redaction, Helmet, an explicit CORS allowlist, a 1 MB JSON limit, and rate limiting. Successful and failed responses use shared envelopes under `/api/v1`; `/health` remains as a compatibility alias.
 
-`POST /api/v1/webhooks/razorpay` is deliberately mounted with a 256 KB raw body before the JSON parser. It returns `501 NOT_IMPLEMENTED` until the Razorpay Test Mode step and does not process payments.
+Production startup requires `CORS_ALLOWED_ORIGINS`. Set it to the deployed storefront and admin origins separated by commas, for example `https://shop.example.com,https://admin.example.com`. Values must be exact HTTP(S) origins; credentials, paths, queries, fragments, and wildcards are rejected during startup. Local development defaults to ports 3000 and 3001.
 
-The Vercel-compatible entry point is `apps/api/api/index.ts`. MongoDB is not connected yet, so readiness reports only that the API process is ready.
+`TRUST_PROXY_HOPS` defaults to `0` outside production. In production, set it explicitly to the exact number of trusted reverse proxies between the client and Express; an incorrect value can make IP-based rate limiting unfair or bypassable. The current limiter uses process-local memory, so its counters are suitable for this demo but are not shared across multiple serverless instances.
+
+`POST /api/v1/webhooks/razorpay` is deliberately mounted with a 256 KB raw body before the JSON parser and remains covered by the API rate limiter. It returns `501 NOT_IMPLEMENTED` until the Razorpay Test Mode step and does not process payments. Other methods return `405 METHOD_NOT_ALLOWED` with `Allow: POST`, so opening the webhook URL in a browser does not look like a missing route.
+
+The Vercel-compatible entry point is `apps/api/api/index.ts`. Local and Vercel entry points use the cached Mongoose connection. `/api/v1/health` reports process liveness, while `/api/v1/ready` returns `503 SERVICE_UNAVAILABLE` until MongoDB is connected.

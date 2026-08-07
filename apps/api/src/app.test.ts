@@ -1,22 +1,27 @@
 import { ERROR_CODES } from "@jewellery/contracts";
+import express from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 
 import type { ApiEnvironment } from "./config/env.js";
 import { createLogger } from "./lib/logger.js";
+import { razorpayRawBodyParser } from "./middleware/razorpay-raw-body.js";
 import { createApp } from "./app.js";
 
 const testEnvironment: ApiEnvironment = {
   corsAllowedOrigins: ["https://store.example.test", "https://admin.example.test"],
   demoMode: false,
   logLevel: "silent",
+  mongodbUri: "mongodb://127.0.0.1:27017/jewellery-test",
   nodeEnvironment: "test",
   port: 4000,
   rateLimitMax: 1_000,
   rateLimitWindowMs: 60_000,
+  trustProxyHops: 0,
 };
 
 const testApp = createApp(testEnvironment, {
+  databaseReadinessProbe: () => true,
   enableTestRoutes: true,
   logger: createLogger(testEnvironment),
 });
@@ -44,7 +49,7 @@ describe("API foundation", () => {
     expect(response.body.data.status).toBe("ok");
   });
 
-  it("reports readiness without connecting to a database", async () => {
+  it("reports readiness when MongoDB is connected", async () => {
     const response = await request(testApp).get("/api/v1/ready").expect(200);
 
     expect(response.body).toEqual({
@@ -53,6 +58,21 @@ describe("API foundation", () => {
         service: "api",
         status: "ready",
       },
+    });
+  });
+
+  it("reports service unavailable when MongoDB is disconnected", async () => {
+    const unavailableApp = createApp(testEnvironment, {
+      databaseReadinessProbe: () => false,
+      logger: createLogger(testEnvironment),
+    });
+    const response = await request(unavailableApp)
+      .get("/api/v1/ready")
+      .expect(503);
+
+    expect(response.body.error).toEqual({
+      code: ERROR_CODES.SERVICE_UNAVAILABLE,
+      message: "The API is not ready to serve database-backed requests.",
     });
   });
 
@@ -114,6 +134,41 @@ describe("API foundation", () => {
     );
   });
 
+  it("applies the configured reverse-proxy hop count", () => {
+    const proxyAwareApp = createApp(
+      { ...testEnvironment, trustProxyHops: 2 },
+      { logger: createLogger(testEnvironment) },
+    );
+
+    expect(proxyAwareApp.get("trust proxy")).toBe(2);
+  });
+
+  it("parses Razorpay JSON as an unmodified Buffer", async () => {
+    const bodyProbeApp = express();
+
+    bodyProbeApp.post(
+      "/webhook",
+      razorpayRawBodyParser,
+      (probeRequest, probeResponse) => {
+        const rawBody: unknown = probeRequest.body;
+
+        probeResponse.status(200).json({
+          isBuffer: Buffer.isBuffer(rawBody),
+          text: Buffer.isBuffer(rawBody) ? rawBody.toString("utf8") : null,
+        });
+      },
+    );
+
+    const payload = JSON.stringify({ event: "payment.captured" });
+    const response = await request(bodyProbeApp)
+      .post("/webhook")
+      .set("Content-Type", "application/json")
+      .send(payload)
+      .expect(200);
+
+    expect(response.body).toEqual({ isBuffer: true, text: payload });
+  });
+
   it("reserves a raw-body Razorpay webhook without processing it", async () => {
     const response = await request(testApp)
       .post("/api/v1/webhooks/razorpay")
@@ -126,6 +181,35 @@ describe("API foundation", () => {
       error: {
         code: ERROR_CODES.NOT_IMPLEMENTED,
         message: "Razorpay webhook processing is reserved for Step 25.",
+      },
+    });
+  });
+
+  it("enforces the Razorpay raw-body size limit", async () => {
+    const response = await request(testApp)
+      .post("/api/v1/webhooks/razorpay")
+      .set("Content-Type", "application/json")
+      .send(JSON.stringify({ payload: "x".repeat(262_144) }))
+      .expect(413);
+
+    expect(response.body.error).toEqual({
+      code: ERROR_CODES.PAYLOAD_TOO_LARGE,
+      message: "Request body exceeds the allowed size.",
+    });
+  });
+
+  it("reports the allowed method for the reserved Razorpay webhook", async () => {
+    const response = await request(testApp)
+      .get("/api/v1/webhooks/razorpay")
+      .expect("Allow", "POST")
+      .expect(405);
+
+    expect(response.body).toEqual({
+      success: false,
+      error: {
+        code: ERROR_CODES.METHOD_NOT_ALLOWED,
+        message:
+          "Method GET is not allowed for /api/v1/webhooks/razorpay.",
       },
     });
   });
@@ -166,6 +250,32 @@ describe("API foundation", () => {
 
     await request(limitedApp).get("/api/v1/health").expect(200);
     const response = await request(limitedApp).get("/api/v1/health").expect(429);
+
+    expect(response.body.error).toEqual({
+      code: ERROR_CODES.RATE_LIMITED,
+      message: "Too many requests. Please try again later.",
+    });
+  });
+
+  it("rate limits the reserved Razorpay webhook", async () => {
+    const limitedEnvironment: ApiEnvironment = {
+      ...testEnvironment,
+      rateLimitMax: 1,
+    };
+    const limitedApp = createApp(limitedEnvironment, {
+      logger: createLogger(limitedEnvironment),
+    });
+
+    await request(limitedApp)
+      .post("/api/v1/webhooks/razorpay")
+      .set("Content-Type", "application/json")
+      .send({ event: "payment.captured" })
+      .expect(501);
+    const response = await request(limitedApp)
+      .post("/api/v1/webhooks/razorpay")
+      .set("Content-Type", "application/json")
+      .send({ event: "payment.captured" })
+      .expect(429);
 
     expect(response.body.error).toEqual({
       code: ERROR_CODES.RATE_LIMITED,

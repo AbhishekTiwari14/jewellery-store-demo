@@ -6,11 +6,14 @@ import type { Logger } from "pino";
 
 import { environment, type ApiEnvironment } from "./config/env.js";
 import { razorpayWebhookPlaceholder } from "./controllers/razorpay-webhook-controller.js";
+import { isDatabaseConnected } from "./db/connection.js";
 import { AppError } from "./errors/app-error.js";
 import { createLogger, logger } from "./lib/logger.js";
 import { errorMiddleware } from "./middleware/error-handler.js";
+import { createMethodNotAllowedHandler } from "./middleware/method-not-allowed.js";
 import { notFoundMiddleware } from "./middleware/not-found.js";
 import { createApiRateLimiter } from "./middleware/rate-limiter.js";
+import { razorpayRawBodyParser } from "./middleware/razorpay-raw-body.js";
 import { createRequestLogger } from "./middleware/request-logger.js";
 import {
   healthRequestHandlers,
@@ -18,6 +21,7 @@ import {
 import { createApiRouter } from "./routes/index.js";
 
 type CreateAppOptions = Readonly<{
+  databaseReadinessProbe?: () => boolean;
   enableTestRoutes?: boolean;
   logger?: Logger;
 }>;
@@ -51,27 +55,36 @@ export function createApp(
   const app = express();
   const appLogger = options.logger ?? createLogger(config);
   const apiRateLimiter = createApiRateLimiter(config);
+  const databaseReadinessProbe =
+    options.databaseReadinessProbe ?? isDatabaseConnected;
 
-  app.set("trust proxy", 1);
+  app.set("trust proxy", config.trustProxyHops);
   app.disable("x-powered-by");
   app.use(createRequestLogger(appLogger));
   app.use(helmet());
   app.use(cors(createCorsOptions(config)));
+  app.use("/health", apiRateLimiter);
+  app.use("/api/v1", apiRateLimiter);
 
   app.post(
     "/api/v1/webhooks/razorpay",
-    express.raw({ limit: "256kb", type: "application/json" }),
+    razorpayRawBodyParser,
     razorpayWebhookPlaceholder,
+  );
+  app.all(
+    "/api/v1/webhooks/razorpay",
+    createMethodNotAllowedHandler(["POST"]),
   );
 
   app.use(express.json({ limit: "1mb" }));
 
-  app.get("/health", apiRateLimiter, ...healthRequestHandlers);
+  app.get("/health", ...healthRequestHandlers);
   app.use(
     "/api/v1",
-    apiRateLimiter,
     createApiRouter(
-      options.enableTestRoutes === true ? { enableTestRoutes: true } : {},
+      options.enableTestRoutes === true
+        ? { databaseReadinessProbe, enableTestRoutes: true }
+        : { databaseReadinessProbe },
     ),
   );
 

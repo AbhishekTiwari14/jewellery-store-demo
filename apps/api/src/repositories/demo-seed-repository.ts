@@ -1,0 +1,214 @@
+import type { HydratedDocument, Types } from "mongoose";
+
+import {
+  AdminSessionModel,
+  AdminUserModel,
+  type AdminUser,
+  AnalyticsEventModel,
+  BrandModel,
+  CartModel,
+  CollectionModel,
+  CustomerModel,
+  InsightModel,
+  InventoryItemModel,
+  type InventoryItem,
+  InventoryMovementModel,
+  MetricRollupModel,
+  OrderModel,
+  ProductModel,
+  ReportModel,
+} from "../models/index.js";
+import type {
+  CollectionCreateInput,
+  ProductCreateInput,
+} from "./catalogue-repository.js";
+import type {
+  InventoryItemCreateInput,
+  InventoryMovementCreateInput,
+} from "./inventory-repository.js";
+
+type BrandSeedRecord = Readonly<{
+  _id: Types.ObjectId;
+  brandKey: string;
+  contact: Readonly<{
+    email: string;
+    instagramUrl: string;
+    phone: string;
+    whatsappPhone: string;
+  }>;
+  currency: "INR";
+  features: Readonly<{
+    analyticsEnabled: boolean;
+    discountCodesEnabled: boolean;
+    orderTrackingEnabled: boolean;
+    searchEnabled: boolean;
+  }>;
+  legalName: string;
+  locale: "en-IN";
+  name: string;
+  tagline: string;
+  theme: Readonly<{
+    accentColour: string;
+    backgroundColour: string;
+    bodyFontFamily: string;
+    headingFontFamily: string;
+    primaryColour: string;
+    secondaryColour: string;
+    textColour: string;
+  }>;
+  timezone: string;
+}>;
+
+type CollectionSeedRecord = CollectionCreateInput &
+  Readonly<{ _id: Types.ObjectId }>;
+type ProductSeedRecord = ProductCreateInput & Readonly<{ _id: Types.ObjectId }>;
+type InventorySeedRecord = InventoryItemCreateInput &
+  Readonly<{ _id: Types.ObjectId }>;
+
+type OwnerSeedRecord = Readonly<{
+  _id: Types.ObjectId;
+  brandId: Types.ObjectId;
+  email: string;
+  name: string;
+  passwordHash: string;
+}>;
+
+const brandScopedModels = [
+  AdminSessionModel,
+  AdminUserModel,
+  AnalyticsEventModel,
+  CartModel,
+  CollectionModel,
+  CustomerModel,
+  InsightModel,
+  InventoryMovementModel,
+  InventoryItemModel,
+  MetricRollupModel,
+  OrderModel,
+  ProductModel,
+  ReportModel,
+] as const;
+
+const modelInitializers: readonly (() => Promise<unknown>)[] = [
+  () => AdminSessionModel.init(),
+  () => AdminUserModel.init(),
+  () => AnalyticsEventModel.init(),
+  () => BrandModel.init(),
+  () => CartModel.init(),
+  () => CollectionModel.init(),
+  () => CustomerModel.init(),
+  () => InsightModel.init(),
+  () => InventoryItemModel.init(),
+  () => InventoryMovementModel.init(),
+  () => MetricRollupModel.init(),
+  () => OrderModel.init(),
+  () => ProductModel.init(),
+  () => ReportModel.init(),
+];
+
+export class DemoSeedRepository {
+  public async ensureIndexes(): Promise<void> {
+    await Promise.all(modelInitializers.map((initialize) => initialize()));
+  }
+
+  public async resetBrandData(brandId: Types.ObjectId): Promise<void> {
+    for (const scopedModel of brandScopedModels) {
+      await scopedModel.collection.deleteMany({ brandId });
+    }
+
+    await BrandModel.collection.deleteOne({ _id: brandId });
+  }
+
+  public async upsertBrand(input: BrandSeedRecord): Promise<void> {
+    const { _id, ...brand } = input;
+
+    await BrandModel.updateOne(
+      { _id },
+      { $set: brand, $setOnInsert: { _id } },
+      { runValidators: true, upsert: true },
+    ).exec();
+  }
+
+  public async upsertCollection(input: CollectionSeedRecord): Promise<void> {
+    const { _id, ...collection } = input;
+
+    await CollectionModel.updateOne(
+      { _id },
+      { $set: collection, $setOnInsert: { _id } },
+      { runValidators: true, upsert: true },
+    ).exec();
+  }
+
+  public async ensureInventoryItem(
+    input: InventorySeedRecord,
+  ): Promise<{ created: boolean; item: HydratedDocument<InventoryItem> }> {
+    const existingItem = await InventoryItemModel.findById(input._id).exec();
+
+    if (existingItem !== null) {
+      existingItem.lowStockThreshold = input.lowStockThreshold;
+      await existingItem.save();
+      return { created: false, item: existingItem };
+    }
+
+    const item = await InventoryItemModel.create(input);
+    return { created: true, item };
+  }
+
+  public async ensureOpeningMovement(
+    input: InventoryMovementCreateInput,
+  ): Promise<void> {
+    const movementExists = await InventoryMovementModel.exists({
+      brandId: input.brandId,
+      sourceKey: input.sourceKey,
+    });
+
+    if (movementExists === null) {
+      await InventoryMovementModel.create(input);
+    }
+  }
+
+  public async upsertProduct(input: ProductSeedRecord): Promise<void> {
+    const { _id, ...product } = input;
+
+    await ProductModel.updateOne(
+      { _id },
+      { $set: product, $setOnInsert: { _id } },
+      { runValidators: true, upsert: true },
+    ).exec();
+  }
+
+  public async upsertOwner(input: OwnerSeedRecord): Promise<HydratedDocument<AdminUser>> {
+    const { _id, ...owner } = input;
+
+    const adminUser = await AdminUserModel.findOneAndUpdate(
+      { _id },
+      {
+        $set: { ...owner, isActive: true, role: "owner" },
+        $setOnInsert: { _id },
+      },
+      { new: true, runValidators: true, upsert: true },
+    ).exec();
+
+    if (adminUser === null) {
+      throw new Error("Failed to create the demo owner account.");
+    }
+
+    return adminUser;
+  }
+
+  public async countSeededRecords(brandId: Types.ObjectId): Promise<{
+    collections: number;
+    inventoryItems: number;
+    movements: number;
+    products: number;
+  }> {
+    const [collections, inventoryItems, movements, products] = await Promise.all([
+      CollectionModel.countDocuments({ brandId }),
+      InventoryItemModel.countDocuments({ brandId }),
+      InventoryMovementModel.countDocuments({ brandId }),
+      ProductModel.countDocuments({ brandId }),
+    ]);
+
+    return { collections, inventoryItems, movements, products };
+  }
+}
