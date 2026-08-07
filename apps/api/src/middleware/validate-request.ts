@@ -1,5 +1,6 @@
 import { ERROR_CODES } from "@jewellery/contracts";
 import type { RequestHandler } from "express";
+import type { Request } from "express";
 import type { z } from "zod";
 
 import { AppError } from "../errors/app-error.js";
@@ -49,4 +50,19 @@ export function validateRequest(schemas: RequestValidationSchemas): RequestHandl
     request.validatedInput = validatedInput;
     next();
   };
+}
+
+export function getValidatedRequestInput<T>(
+  request: Request,
+  location: RequestInputLocation,
+): T {
+  const input = request.validatedInput?.[location];
+
+  if (input === undefined) {
+    throw new Error(
+      `Validated ${location} input is unavailable. Ensure validation middleware runs first.`,
+    );
+  }
+
+  return input as T;
 }

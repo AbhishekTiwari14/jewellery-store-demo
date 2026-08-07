@@ -9,9 +9,9 @@ import { CloseIcon, MenuIcon } from "./icons";
 
 const navigationItems = [
   { href: "/", label: "Home" },
-  { href: "/#atelier", label: "The atelier" },
+  { href: "/collections", label: "Collections" },
+  { href: "/search", label: "Search" },
   { href: "/#service", label: "Our service" },
-  { href: "/#contact", label: "Contact" },
 ] as const;
 
 type StorefrontHeaderProps = Readonly<{

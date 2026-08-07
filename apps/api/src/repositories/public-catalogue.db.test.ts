@@ -1,0 +1,84 @@
+import { productListQuerySchema } from "@jewellery/contracts";
+import { MongoMemoryServer } from "mongodb-memory-server-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import {
+  connectToDatabase,
+  disconnectFromDatabase,
+} from "../db/connection.js";
+import { seedDemoData } from "../seeds/demo-seed-service.js";
+import { CatalogueService } from "../services/catalogue-service.js";
+
+let mongoServer: MongoMemoryServer | undefined;
+let catalogueService: CatalogueService;
+
+beforeAll(async () => {
+  mongoServer = await MongoMemoryServer.create();
+  await connectToDatabase(
+    mongoServer.getUri("jewellery-step6-public-catalogue-tests"),
+  );
+  await seedDemoData({ demoMode: true, reset: true });
+  catalogueService = new CatalogueService();
+}, 600_000);
+
+afterAll(async () => {
+  await disconnectFromDatabase();
+
+  if (mongoServer !== undefined) {
+    await mongoServer.stop();
+  }
+});
+
+describe("public catalogue repository and Mongo text search", () => {
+  it("lists only public collections with product counts", async () => {
+    const result = await catalogueService.listCollections();
+
+    expect(result.items).toHaveLength(4);
+    expect(result.items.every((collection) => collection.productCount === 4)).toBe(
+      true,
+    );
+    expect(result.items[0]).not.toHaveProperty("brandId");
+    expect(result.items[0]).not.toHaveProperty("deletedAt");
+  });
+
+  it("uses the free-cluster-compatible text provider for search", async () => {
+    const result = await catalogueService.listProducts(
+      productListQuerySchema.parse({
+        q: "moonstone",
+        sort: "relevance",
+      }),
+    );
+
+    expect(result.items.map((product) => product.slug)).toContain(
+      "luna-drop-earrings",
+    );
+  });
+
+  it("combines collection, category, price, and stock filters", async () => {
+    const result = await catalogueService.listProducts(
+      productListQuerySchema.parse({
+        category: "rings",
+        collection: "celestial-lines",
+        inStock: "true",
+        maxPricePaise: "4000000",
+        minPricePaise: "3000000",
+        sort: "price-asc",
+      }),
+    );
+
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      availability: "in_stock",
+      slug: "astral-arc-ring",
+    });
+  });
+
+  it("returns product detail without inventory identifiers or SKU", async () => {
+    const detail = await catalogueService.getProduct("astral-arc-ring");
+
+    expect(detail.variants).toHaveLength(2);
+    expect(detail.variants[0]).not.toHaveProperty("inventoryItemId");
+    expect(detail.variants[0]).not.toHaveProperty("sku");
+    expect(detail.collections[0]?.slug).toBe("celestial-lines");
+  });
+});

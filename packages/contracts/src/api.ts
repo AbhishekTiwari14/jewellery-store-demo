@@ -25,3 +25,5 @@ export function apiSuccessSchema<TSchema extends z.ZodType>(
     })
     .strict();
 }
+
+export const apiSuccessUnknownSchema = apiSuccessSchema(z.unknown());

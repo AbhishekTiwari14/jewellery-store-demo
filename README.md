@@ -102,4 +102,17 @@ The Step 5 storefront loads `GET /api/v1/brand-config` on the server. The endpoi
 
 For local development, the storefront defaults to `http://localhost:4000`. Set `NEXT_PUBLIC_API_URL` in the storefront deployment environment to the deployed API origin. Production rendering fails closed with a useful global error state when this variable or the API response is invalid.
 
-The shell includes the announcement bar, responsive keyboard-accessible navigation, mobile menu, trust strip, contact footer, loading/error states, dynamic metadata and an explicit demonstration-store disclosure. Catalogue, product, cart and checkout routes remain reserved for later roadmap steps.
+The shell includes the announcement bar, responsive keyboard-accessible navigation, mobile menu, trust strip, contact footer, loading/error states, dynamic metadata and an explicit demonstration-store disclosure.
+
+## Public catalogue and discovery
+
+Step 6 adds read-only public catalogue endpoints:
+
+- `GET /api/v1/collections`
+- `GET /api/v1/collections/:slug`
+- `GET /api/v1/products`
+- `GET /api/v1/products/:slug`
+
+Product-list query values are validated by shared Zod contracts. Supported discovery options include page and page size, collection, category, material, colour, integer-paise price bounds, availability, featured and badge filters, text search, and explicit sort choices. Responses expose derived availability only; SKUs, inventory identifiers, stock counts and other operational data remain private.
+
+The current replaceable search provider uses MongoDB's native text index, so it works with the Atlas free cluster used by the demo. The storefront supplies a catalogue-driven homepage, collection and search routes, responsive filter and sorting controls, pagination, empty/loading/error states, and read-only product details. Cart and checkout behavior remain intentionally absent until their requested roadmap steps.

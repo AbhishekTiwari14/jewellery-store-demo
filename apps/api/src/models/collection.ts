@@ -36,6 +36,10 @@ collectionSchema.index(
   { brandId: 1, isFeatured: 1, sortOrder: 1 },
   { name: "collection_featured_sort" },
 );
+collectionSchema.index(
+  { brandId: 1, deletedAt: 1, publishedAt: 1, sortOrder: 1 },
+  { name: "collection_public_catalogue" },
+);
 
 export type Collection = InferSchemaType<typeof collectionSchema>;
 export const CollectionModel =

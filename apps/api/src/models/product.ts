@@ -132,6 +132,14 @@ productSchema.index(
   { name: "product_collection_status" },
 );
 productSchema.index(
+  { brandId: 1, deletedAt: 1, status: 1, publishedAt: -1 },
+  { name: "product_public_catalogue" },
+);
+productSchema.index(
+  { brandId: 1, status: 1, category: 1, publishedAt: -1 },
+  { name: "product_public_category" },
+);
+productSchema.index(
   { name: "text", description: "text", tags: "text" },
   { name: "product_catalogue_text" },
 );

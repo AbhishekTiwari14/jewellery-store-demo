@@ -20,9 +20,11 @@ import {
 } from "./routes/health-routes.js";
 import { createApiRouter } from "./routes/index.js";
 import type { PublicBrandConfigLoader } from "./services/brand-config-service.js";
+import type { PublicCatalogueServicePort } from "./services/catalogue-service.js";
 
 type CreateAppOptions = Readonly<{
   databaseReadinessProbe?: () => boolean;
+  catalogueService?: PublicCatalogueServicePort;
   enableTestRoutes?: boolean;
   loadBrandConfig?: PublicBrandConfigLoader;
   logger?: Logger;
@@ -86,6 +88,9 @@ export function createApp(
     createApiRouter({
       databaseReadinessProbe,
       demoMode: config.demoMode,
+      ...(options.catalogueService === undefined
+        ? {}
+        : { catalogueService: options.catalogueService }),
       ...(options.enableTestRoutes === true ? { enableTestRoutes: true } : {}),
       ...(options.loadBrandConfig === undefined
         ? {}
