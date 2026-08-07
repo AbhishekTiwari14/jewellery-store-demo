@@ -95,3 +95,11 @@ Production startup requires `CORS_ALLOWED_ORIGINS`. Set it to the deployed store
 `POST /api/v1/webhooks/razorpay` is deliberately mounted with a 256 KB raw body before the JSON parser and remains covered by the API rate limiter. It returns `501 NOT_IMPLEMENTED` until the Razorpay Test Mode step and does not process payments. Other methods return `405 METHOD_NOT_ALLOWED` with `Allow: POST`, so opening the webhook URL in a browser does not look like a missing route.
 
 The Vercel-compatible entry point is `apps/api/api/index.ts`. Local and Vercel entry points use the cached Mongoose connection. `/api/v1/health` reports process liveness, while `/api/v1/ready` returns `503 SERVICE_UNAVAILABLE` until MongoDB is connected.
+
+## White-label storefront shell
+
+The Step 5 storefront loads `GET /api/v1/brand-config` on the server. The endpoint exposes only the shared public `BrandConfig` projection and the `DEMO_MODE` boolean; database-only brand fields never enter the browser response. Brand colours and typography become CSS variables used throughout the shell.
+
+For local development, the storefront defaults to `http://localhost:4000`. Set `NEXT_PUBLIC_API_URL` in the storefront deployment environment to the deployed API origin. Production rendering fails closed with a useful global error state when this variable or the API response is invalid.
+
+The shell includes the announcement bar, responsive keyboard-accessible navigation, mobile menu, trust strip, contact footer, loading/error states, dynamic metadata and an explicit demonstration-store disclosure. Catalogue, product, cart and checkout routes remain reserved for later roadmap steps.

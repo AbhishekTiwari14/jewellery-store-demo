@@ -58,3 +58,13 @@ export const publicBrandConfigSchema = z
   })
   .strict();
 export type BrandConfig = z.infer<typeof publicBrandConfigSchema>;
+
+export const publicStorefrontConfigSchema = z
+  .object({
+    brand: publicBrandConfigSchema,
+    demoMode: z.boolean(),
+  })
+  .strict();
+export type PublicStorefrontConfig = z.infer<
+  typeof publicStorefrontConfigSchema
+>;

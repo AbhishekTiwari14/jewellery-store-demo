@@ -1,4 +1,5 @@
 import { ERROR_CODES } from "@jewellery/contracts";
+import type { BrandConfig } from "@jewellery/config";
 import express from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
@@ -20,9 +21,38 @@ const testEnvironment: ApiEnvironment = {
   trustProxyHops: 0,
 };
 
+const testBrandConfig: BrandConfig = {
+  brandId: "brand-test-id",
+  contact: {
+    email: "care@example.test",
+    phone: "+919000000001",
+  },
+  currency: "INR",
+  features: {
+    analyticsEnabled: true,
+    discountCodesEnabled: true,
+    orderTrackingEnabled: true,
+    searchEnabled: true,
+  },
+  locale: "en-IN",
+  name: "Replaceable Brand",
+  tagline: "A configurable storefront.",
+  theme: {
+    accentColour: "#B8894A",
+    backgroundColour: "#FAF7F2",
+    bodyFontFamily: "Inter",
+    headingFontFamily: "Georgia",
+    primaryColour: "#241B18",
+    secondaryColour: "#E9DED2",
+    textColour: "#332925",
+  },
+  timezone: "Asia/Kolkata",
+};
+
 const testApp = createApp(testEnvironment, {
   databaseReadinessProbe: () => true,
   enableTestRoutes: true,
+  loadBrandConfig: async () => testBrandConfig,
   logger: createLogger(testEnvironment),
 });
 
@@ -59,6 +89,28 @@ describe("API foundation", () => {
         status: "ready",
       },
     });
+  });
+
+  it("returns validated public storefront configuration", async () => {
+    const response = await request(testApp)
+      .get("/api/v1/brand-config")
+      .expect(200);
+
+    expect(response.body).toEqual({
+      data: {
+        brand: testBrandConfig,
+        demoMode: false,
+      },
+      success: true,
+    });
+  });
+
+  it("validates brand configuration query input", async () => {
+    const response = await request(testApp)
+      .get("/api/v1/brand-config?unexpected=true")
+      .expect(400);
+
+    expect(response.body.error.code).toBe(ERROR_CODES.VALIDATION_ERROR);
   });
 
   it("reports service unavailable when MongoDB is disconnected", async () => {

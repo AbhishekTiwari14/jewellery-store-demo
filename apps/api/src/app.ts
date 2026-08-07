@@ -19,10 +19,12 @@ import {
   healthRequestHandlers,
 } from "./routes/health-routes.js";
 import { createApiRouter } from "./routes/index.js";
+import type { PublicBrandConfigLoader } from "./services/brand-config-service.js";
 
 type CreateAppOptions = Readonly<{
   databaseReadinessProbe?: () => boolean;
   enableTestRoutes?: boolean;
+  loadBrandConfig?: PublicBrandConfigLoader;
   logger?: Logger;
 }>;
 
@@ -81,11 +83,14 @@ export function createApp(
   app.get("/health", ...healthRequestHandlers);
   app.use(
     "/api/v1",
-    createApiRouter(
-      options.enableTestRoutes === true
-        ? { databaseReadinessProbe, enableTestRoutes: true }
-        : { databaseReadinessProbe },
-    ),
+    createApiRouter({
+      databaseReadinessProbe,
+      demoMode: config.demoMode,
+      ...(options.enableTestRoutes === true ? { enableTestRoutes: true } : {}),
+      ...(options.loadBrandConfig === undefined
+        ? {}
+        : { loadBrandConfig: options.loadBrandConfig }),
+    }),
   );
 
   app.use(notFoundMiddleware);
