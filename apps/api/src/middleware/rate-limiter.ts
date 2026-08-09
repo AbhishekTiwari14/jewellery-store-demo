@@ -21,3 +21,21 @@ export function createApiRateLimiter(config: ApiEnvironment): RateLimitRequestHa
     windowMs: config.rateLimitWindowMs,
   });
 }
+
+export function createOrderAccessRateLimiter(): RateLimitRequestHandler {
+  return rateLimit({
+    handler: (_request, _response, next) => {
+      next(
+        new AppError({
+          code: ERROR_CODES.RATE_LIMITED,
+          message: "Too many order verification attempts. Please try again later.",
+          statusCode: 429,
+        }),
+      );
+    },
+    legacyHeaders: false,
+    limit: 10,
+    standardHeaders: "draft-8",
+    windowMs: 15 * 60 * 1_000,
+  });
+}

@@ -12,6 +12,7 @@ const navigationItems = [
   { href: "/", label: "Home" },
   { href: "/collections", label: "Collections" },
   { href: "/search", label: "Search" },
+  { href: "/track-order", label: "Track order" },
   { href: "/#service", label: "Our service" },
 ] as const;
 

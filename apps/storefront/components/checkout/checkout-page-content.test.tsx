@@ -20,6 +20,7 @@ vi.mock("../cart/cart-provider", () => ({
 }));
 
 const paidResult = {
+  confirmationToken: "a".repeat(43),
   currency: "INR" as const,
   discountPaise: 0,
   items: [
@@ -103,6 +104,12 @@ describe("guest checkout page", () => {
       await screen.findByRole("heading", { name: "Order confirmed" }),
     ).toBeInTheDocument();
     expect(screen.getByText("ORD-2026-ABCDEF1234")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "View order confirmation" }),
+    ).toHaveAttribute(
+      "href",
+      `/order-confirmation?token=${"a".repeat(43)}`,
+    );
     expect(refreshCart).toHaveBeenCalledOnce();
   });
 

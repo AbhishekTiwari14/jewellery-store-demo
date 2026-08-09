@@ -37,8 +37,34 @@ test("completes a successful guest demo checkout", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Order confirmed" }),
   ).toBeVisible();
-  await expect(page.getByText(/^ORD-\d{4}-[A-F0-9]{10}$/)).toBeVisible();
-  await page.reload();
+  const orderNumber = await page.getByText(/^ORD-\d{4}-[A-F0-9]{10}$/).textContent();
+  expect(orderNumber).not.toBeNull();
+  await page.getByRole("link", { name: "View order confirmation" }).click();
+  await expect(page).toHaveURL(/\/order-confirmation\?token=/);
+  await expect(
+    page.getByRole("heading", { name: "Order confirmed" }),
+  ).toBeVisible();
+  await expect(page.getByText("Payment confirmed")).toBeVisible();
+  await expect(
+    page.getByText("Preparing your order", { exact: true }),
+  ).toBeVisible();
+
+  await page.goto("/track-order");
+  await page.getByLabel("Order number").fill(orderNumber ?? "");
+  await page.getByLabel("Checkout email").fill("demo.customer@example.test");
+  await page.getByRole("button", { name: "Track order" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your order journey" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Track another order" }).click();
+  await page.getByLabel("Order number").fill(orderNumber ?? "");
+  await page.getByLabel("Checkout email").fill("wrong.customer@example.test");
+  await page.getByRole("button", { name: "Track order" }).click();
+  await expect(
+    page.getByText("Order details could not be verified.", { exact: true }),
+  ).toBeVisible();
+
+  await page.goto("/checkout");
   await expect(
     page.getByRole("heading", { name: "Your shopping bag is empty." }),
   ).toBeVisible();

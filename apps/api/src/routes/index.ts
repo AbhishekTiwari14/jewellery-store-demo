@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { Logger } from "pino";
 
 import { CatalogueService } from "../services/catalogue-service.js";
 import type { PublicCatalogueServicePort } from "../services/catalogue-service.js";
@@ -10,12 +11,19 @@ import { InventoryService } from "../services/inventory-service.js";
 import type { InventoryServicePort } from "../services/inventory-service.js";
 import { BrandConfigService } from "../services/brand-config-service.js";
 import type { PublicBrandConfigLoader } from "../services/brand-config-service.js";
+import {
+  ConsoleEmailProvider,
+  ResendEmailProvider,
+  type EmailProvider,
+} from "../services/email-provider.js";
+import { OrderExperienceService } from "../services/order-experience-service.js";
 import { createBrandConfigRouter } from "./brand-config-routes.js";
 import { createCatalogueRouter } from "./catalogue-routes.js";
 import { createCartRouter } from "./cart-routes.js";
 import { createCheckoutRouter } from "./checkout-routes.js";
 import { createHealthRouter } from "./health-routes.js";
 import { createInventoryRouter } from "./inventory-routes.js";
+import { createOrderExperienceRouter } from "./order-experience-routes.js";
 import { testRouter } from "./test-routes.js";
 
 type ApiRouterOptions = Readonly<{
@@ -24,10 +32,16 @@ type ApiRouterOptions = Readonly<{
   cartService?: CartServicePort;
   checkoutService?: CheckoutServicePort;
   demoMode: boolean;
+  emailProvider?: EmailProvider;
   enableTestRoutes?: boolean;
   inventoryService?: InventoryServicePort;
   loadBrandConfig?: PublicBrandConfigLoader;
+  logger: Logger;
+  orderAccessTokenSecret: string;
   production: boolean;
+  resendApiKey?: string;
+  resendFromEmail?: string;
+  storefrontUrl: string;
 }>;
 
 export function createApiRouter(options: ApiRouterOptions): Router {
@@ -35,8 +49,23 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   const brandConfigService = new BrandConfigService();
   const catalogueService = options.catalogueService ?? new CatalogueService();
   const cartService = options.cartService ?? new CartService();
+  const emailProvider =
+    options.emailProvider ??
+    (options.resendApiKey !== undefined && options.resendFromEmail !== undefined
+      ? new ResendEmailProvider({
+          apiKey: options.resendApiKey,
+          fromEmail: options.resendFromEmail,
+        })
+      : new ConsoleEmailProvider(options.logger));
+  const orderExperienceService = new OrderExperienceService({
+    emailProvider,
+    logger: options.logger,
+    storefrontUrl: options.storefrontUrl,
+    tokenSecret: options.orderAccessTokenSecret,
+  });
   const checkoutService =
-    options.checkoutService ?? new CheckoutService(options.demoMode);
+    options.checkoutService ??
+    new CheckoutService(options.demoMode, { orderExperienceService });
   const inventoryService = options.inventoryService ?? new InventoryService();
   const loadBrandConfig =
     options.loadBrandConfig ??
@@ -52,6 +81,7 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   router.use(createCatalogueRouter(catalogueService));
   router.use(createCartRouter(cartService, options.production));
   router.use(createCheckoutRouter(checkoutService));
+  router.use(createOrderExperienceRouter(orderExperienceService));
   router.use(createInventoryRouter(inventoryService));
 
   if (options.enableTestRoutes === true) {

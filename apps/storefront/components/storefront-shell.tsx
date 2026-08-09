@@ -109,6 +109,7 @@ function Footer({
               <Link href="/">Home</Link>
               <Link href="/collections">Collections</Link>
               <Link href="/search">Search</Link>
+              <Link href="/track-order">Track order</Link>
               <Link href="/#service">Our service</Link>
             </div>
             <div>

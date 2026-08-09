@@ -32,6 +32,10 @@ import {
   type PaymentProvider,
   type PaymentResult,
 } from "./payment-provider.js";
+import type {
+  CheckoutCommunicationResult,
+  OrderExperienceServicePort,
+} from "./order-experience-service.js";
 
 const RESERVATION_LIFETIME_MS = 15 * 60 * 1_000;
 const MAX_ORDER_NUMBER_ATTEMPTS = 5;
@@ -43,6 +47,7 @@ type CheckoutServiceDependencies = Readonly<{
   inventoryService?: InventoryServicePort;
   now?: () => Date;
   orderRepository?: OrderRepositoryPort;
+  orderExperienceService: Pick<OrderExperienceServicePort, "afterCheckout">;
   paymentProvider?: PaymentProvider;
 }>;
 
@@ -74,11 +79,15 @@ export class CheckoutService implements CheckoutServicePort {
   private readonly inventoryService: InventoryServicePort;
   private readonly now: () => Date;
   private readonly orderRepository: OrderRepositoryPort;
+  private readonly orderExperienceService: Pick<
+    OrderExperienceServicePort,
+    "afterCheckout"
+  >;
   private readonly paymentProvider: PaymentProvider;
 
   public constructor(
     demoMode: boolean,
-    dependencies: CheckoutServiceDependencies = {},
+    dependencies: CheckoutServiceDependencies,
   ) {
     this.brandRepository =
       dependencies.brandRepository ?? new BrandConfigRepository();
@@ -92,6 +101,7 @@ export class CheckoutService implements CheckoutServicePort {
     this.now = dependencies.now ?? (() => new Date());
     this.orderRepository =
       dependencies.orderRepository ?? new OrderRepository();
+    this.orderExperienceService = dependencies.orderExperienceService;
     this.paymentProvider =
       dependencies.paymentProvider ?? new DemoPaymentProvider(demoMode);
   }
@@ -156,7 +166,9 @@ export class CheckoutService implements CheckoutServicePort {
           });
         }
 
-        return this.toResult(existing);
+        const communication =
+          await this.orderExperienceService.afterCheckout(existing);
+        return this.toResult(existing, communication);
       }
     }
 
@@ -210,7 +222,7 @@ export class CheckoutService implements CheckoutServicePort {
       });
     } catch (error: unknown) {
       await this.releaseReservations(brandId, acquiredReservationIds);
-      await this.orderRepository.recordCheckoutPayment({
+      const failedOrder = await this.orderRepository.recordCheckoutPayment({
         brandId,
         checkoutIdempotencyKey: parsed.idempotencyKey,
         now: this.now(),
@@ -219,6 +231,7 @@ export class CheckoutService implements CheckoutServicePort {
           paymentStatus: "failed",
         },
       });
+      await this.orderExperienceService.afterCheckout(failedOrder);
       throw error;
     }
 
@@ -228,8 +241,10 @@ export class CheckoutService implements CheckoutServicePort {
       order,
       payment,
     });
+    const communication =
+      await this.orderExperienceService.afterCheckout(settled);
 
-    return this.toResult(settled);
+    return this.toResult(settled, communication);
   }
 
   private async createPendingOrder(input: Readonly<{
@@ -443,8 +458,14 @@ export class CheckoutService implements CheckoutServicePort {
     }
   }
 
-  private toResult(order: CheckoutOrderRecord): GuestCheckoutResult {
+  private toResult(
+    order: CheckoutOrderRecord,
+    communication: CheckoutCommunicationResult = {},
+  ): GuestCheckoutResult {
     return guestCheckoutResultSchema.parse({
+      ...(communication.confirmationToken === undefined
+        ? {}
+        : { confirmationToken: communication.confirmationToken }),
       currency: order.currency,
       discountPaise: order.discountPaise,
       items: order.items.map((item) => ({

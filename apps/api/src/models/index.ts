@@ -4,6 +4,7 @@ export * from "./brand.js";
 export * from "./cart.js";
 export * from "./collection.js";
 export * from "./customer.js";
+export * from "./email-delivery.js";
 export * from "./insight.js";
 export * from "./inventory.js";
 export * from "./order.js";

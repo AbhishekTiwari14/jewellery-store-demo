@@ -11,9 +11,13 @@ describe("parseEnvironment", () => {
       LOG_LEVEL: "debug",
       MONGODB_URI: "mongodb+srv://demo.example.test/jewellery",
       NODE_ENV: "production",
+      ORDER_ACCESS_TOKEN_SECRET: "production-order-access-secret-at-least-32-characters",
       PORT: "4100",
       RATE_LIMIT_MAX: "50",
       RATE_LIMIT_WINDOW_MS: "30000",
+      RESEND_API_KEY: "re_test_key",
+      RESEND_FROM_EMAIL: "orders@example.test",
+      STOREFRONT_URL: "https://store.example.test",
       TRUST_PROXY_HOPS: "2",
     });
 
@@ -23,9 +27,14 @@ describe("parseEnvironment", () => {
       logLevel: "debug",
       mongodbUri: "mongodb+srv://demo.example.test/jewellery",
       nodeEnvironment: "production",
+      orderAccessTokenSecret:
+        "production-order-access-secret-at-least-32-characters",
       port: 4100,
       rateLimitMax: 50,
       rateLimitWindowMs: 30_000,
+      resendApiKey: "re_test_key",
+      resendFromEmail: "orders@example.test",
+      storefrontUrl: "https://store.example.test",
       trustProxyHops: 2,
     });
   });
@@ -38,6 +47,8 @@ describe("parseEnvironment", () => {
       "http://localhost:3001",
     ]);
     expect(result.trustProxyHops).toBe(0);
+    expect(result.storefrontUrl).toBe("http://localhost:3000");
+    expect(result.orderAccessTokenSecret).toContain("development-only");
     expect(result.mongodbUri).toBe(
       "mongodb://127.0.0.1:27017/jewellery-commerce-demo",
     );
@@ -94,5 +105,25 @@ describe("parseEnvironment", () => {
     [{ TRUST_PROXY_HOPS: "11" }, "TRUST_PROXY_HOPS"],
   ])("rejects invalid environment input", (input, expectedField) => {
     expect(() => parseEnvironment(input)).toThrow(expectedField);
+  });
+
+  it("requires paired Resend configuration", () => {
+    expect(() => parseEnvironment({ RESEND_API_KEY: "re_test" })).toThrow(
+      "RESEND_FROM_EMAIL",
+    );
+    expect(() =>
+      parseEnvironment({ RESEND_FROM_EMAIL: "orders@example.test" }),
+    ).toThrow("RESEND_API_KEY");
+  });
+
+  it("requires secure order-link settings explicitly in production", () => {
+    expect(() =>
+      parseEnvironment({
+        CORS_ALLOWED_ORIGINS: "https://store.example.test",
+        MONGODB_URI: "mongodb://127.0.0.1:27017/test",
+        NODE_ENV: "production",
+        TRUST_PROXY_HOPS: "0",
+      }),
+    ).toThrow("ORDER_ACCESS_TOKEN_SECRET");
   });
 });

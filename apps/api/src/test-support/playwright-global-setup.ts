@@ -32,6 +32,7 @@ function startStorefront(): ChildProcess {
       cwd: storefrontDirectory,
       env: {
         ...process.env,
+        NEXT_DIST_DIR: ".next-e2e",
         NEXT_PUBLIC_API_URL: "http://127.0.0.1:4010",
       },
       stdio: "inherit",

@@ -4,6 +4,7 @@ node_modules/
 
 # Build output and caches
 .next/
+.next-e2e/
 .turbo/
 dist/
 coverage/

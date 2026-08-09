@@ -31,6 +31,9 @@ const defaultCorsAllowedOrigins = [
   "http://localhost:3000",
   "http://localhost:3001",
 ] as const;
+const defaultOrderAccessTokenSecret =
+  "development-only-order-access-secret-change-before-production";
+const defaultStorefrontUrl = "http://localhost:3000";
 const httpOriginSchema = z
   .string()
   .trim()
@@ -64,9 +67,13 @@ const rawEnvironmentSchema = z
     LOG_LEVEL: logLevelSchema.default("info"),
     MONGODB_URI: mongoUriSchema.optional(),
     NODE_ENV: nodeEnvironmentSchema.default("development"),
+    ORDER_ACCESS_TOKEN_SECRET: z.string().min(32).optional(),
     PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
     RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
+    RESEND_API_KEY: z.string().trim().min(1).optional(),
+    RESEND_FROM_EMAIL: z.email().max(254).optional(),
+    STOREFRONT_URL: httpOriginSchema.optional(),
     TRUST_PROXY_HOPS: trustProxyHopsSchema.optional(),
   })
   .superRefine((value, context) => {
@@ -99,6 +106,40 @@ const rawEnvironmentSchema = z
         path: ["TRUST_PROXY_HOPS"],
       });
     }
+
+    if (
+      value.NODE_ENV === "production" &&
+      value.ORDER_ACCESS_TOKEN_SECRET === undefined
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: "ORDER_ACCESS_TOKEN_SECRET must be set explicitly in production.",
+        path: ["ORDER_ACCESS_TOKEN_SECRET"],
+      });
+    }
+
+    if (value.NODE_ENV === "production" && value.STOREFRONT_URL === undefined) {
+      context.addIssue({
+        code: "custom",
+        message: "STOREFRONT_URL must be set explicitly in production.",
+        path: ["STOREFRONT_URL"],
+      });
+    }
+
+    if (
+      (value.RESEND_API_KEY === undefined) !==
+      (value.RESEND_FROM_EMAIL === undefined)
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: "RESEND_API_KEY and RESEND_FROM_EMAIL must be configured together.",
+        path: [
+          value.RESEND_API_KEY === undefined
+            ? "RESEND_API_KEY"
+            : "RESEND_FROM_EMAIL",
+        ],
+      });
+    }
   });
 
 export type ApiEnvironment = Readonly<{
@@ -107,9 +148,13 @@ export type ApiEnvironment = Readonly<{
   logLevel: z.infer<typeof logLevelSchema>;
   mongodbUri: string;
   nodeEnvironment: z.infer<typeof nodeEnvironmentSchema>;
+  orderAccessTokenSecret: string;
   port: number;
   rateLimitMax: number;
   rateLimitWindowMs: number;
+  resendApiKey?: string;
+  resendFromEmail?: string;
+  storefrontUrl: string;
   trustProxyHops: number;
 }>;
 
@@ -131,9 +176,18 @@ export function parseEnvironment(input: NodeJS.ProcessEnv): ApiEnvironment {
     logLevel: result.data.LOG_LEVEL,
     mongodbUri: result.data.MONGODB_URI ?? defaultMongoUri,
     nodeEnvironment: result.data.NODE_ENV,
+    orderAccessTokenSecret:
+      result.data.ORDER_ACCESS_TOKEN_SECRET ?? defaultOrderAccessTokenSecret,
     port: result.data.PORT,
     rateLimitMax: result.data.RATE_LIMIT_MAX,
     rateLimitWindowMs: result.data.RATE_LIMIT_WINDOW_MS,
+    ...(result.data.RESEND_API_KEY === undefined
+      ? {}
+      : { resendApiKey: result.data.RESEND_API_KEY }),
+    ...(result.data.RESEND_FROM_EMAIL === undefined
+      ? {}
+      : { resendFromEmail: result.data.RESEND_FROM_EMAIL }),
+    storefrontUrl: result.data.STOREFRONT_URL ?? defaultStorefrontUrl,
     trustProxyHops: result.data.TRUST_PROXY_HOPS ?? 0,
   };
 }

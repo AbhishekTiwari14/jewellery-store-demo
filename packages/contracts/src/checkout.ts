@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { moneyPaiseSchema } from "./money.js";
+import { orderConfirmationTokenSchema } from "./order-experience.js";
 import { orderStatusSchema, paymentStatusSchema } from "./statuses.js";
 
 export const DEMO_PAYMENT_OUTCOMES = [
@@ -91,6 +92,7 @@ const checkoutResultItemSchema = z
 
 export const guestCheckoutResultSchema = z
   .object({
+    confirmationToken: orderConfirmationTokenSchema.optional(),
     currency: z.literal("INR"),
     discountPaise: moneyPaiseSchema,
     items: z.array(checkoutResultItemSchema).min(1),

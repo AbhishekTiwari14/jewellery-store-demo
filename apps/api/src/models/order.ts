@@ -136,6 +136,13 @@ export const orderSchema = new Schema(
       trim: true,
       type: String,
     },
+    confirmationExpiresAt: { default: null, type: Date },
+    confirmationTokenHash: {
+      default: null,
+      select: false,
+      trim: true,
+      type: String,
+    },
     currency: { default: "INR", enum: ["INR"], type: String },
     customerId: { default: null, ref: "Customer", type: Schema.Types.ObjectId },
     customerSnapshot: { immutable: true, required: true, type: customerSnapshotSchema },
@@ -226,6 +233,14 @@ orderSchema.pre(
 orderSchema.index(
   { brandId: 1, orderNumber: 1 },
   { name: "order_brand_number_unique", unique: true },
+);
+orderSchema.index(
+  { confirmationTokenHash: 1 },
+  {
+    name: "order_confirmation_token_unique",
+    partialFilterExpression: { confirmationTokenHash: { $type: "string" } },
+    unique: true,
+  },
 );
 orderSchema.index(
   { brandId: 1, checkoutIdempotencyKey: 1 },

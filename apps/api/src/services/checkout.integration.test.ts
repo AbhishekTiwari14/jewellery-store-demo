@@ -13,12 +13,17 @@ import { createLogger } from "../lib/logger.js";
 import {
   BrandModel,
   CartModel,
+  EmailDeliveryModel,
   InventoryItemModel,
   InventoryMovementModel,
   InventoryReservationModel,
   OrderModel,
   ProductModel,
 } from "../models/index.js";
+import type {
+  EmailMessage,
+  EmailProvider,
+} from "./email-provider.js";
 
 const cartId = "checkout-cart-id-000000000000000000000000";
 const checkoutCookie = `jewellery_cart_id=${cartId}`;
@@ -29,9 +34,11 @@ const environment: ApiEnvironment = {
   logLevel: "silent",
   mongodbUri: "mongodb://127.0.0.1:27017/jewellery-test",
   nodeEnvironment: "test",
+  orderAccessTokenSecret: "test-order-access-secret-with-at-least-32-characters",
   port: 4000,
   rateLimitMax: 1_000,
   rateLimitWindowMs: 60_000,
+  storefrontUrl: "https://store.example.test",
   trustProxyHops: 0,
 };
 
@@ -41,6 +48,20 @@ let brandId: Types.ObjectId;
 let inventoryItemId: Types.ObjectId;
 let productId: Types.ObjectId;
 let variantId: Types.ObjectId;
+
+class FakeEmailProvider implements EmailProvider {
+  public readonly name = "test" as const;
+  public readonly messages: EmailMessage[] = [];
+  public shouldFail = false;
+
+  public async send(message: EmailMessage): Promise<{ messageId: string }> {
+    this.messages.push(message);
+    if (this.shouldFail) throw new Error("Fake email delivery failed.");
+    return { messageId: `test-message-${this.messages.length}` };
+  }
+}
+
+const fakeEmailProvider = new FakeEmailProvider();
 
 function checkoutBody(
   demoPaymentOutcome: "cancel" | "failure" | "pending" | "success",
@@ -80,6 +101,7 @@ beforeAll(async () => {
   await Promise.all([
     BrandModel.init(),
     CartModel.init(),
+    EmailDeliveryModel.init(),
     InventoryItemModel.init(),
     InventoryMovementModel.init(),
     InventoryReservationModel.init(),
@@ -88,11 +110,15 @@ beforeAll(async () => {
   ]);
   app = createApp(environment, {
     databaseReadinessProbe: () => true,
+    emailProvider: fakeEmailProvider,
     logger: createLogger(environment),
   });
 }, 600_000);
 
 beforeEach(async () => {
+  fakeEmailProvider.messages.length = 0;
+  fakeEmailProvider.shouldFail = false;
+  await EmailDeliveryModel.collection.deleteMany({});
   await InventoryReservationModel.collection.deleteMany({});
   await InventoryMovementModel.collection.deleteMany({});
   await OrderModel.collection.deleteMany({});
@@ -197,6 +223,14 @@ describe("guest checkout API integration", () => {
       .lean()
       .exec();
     const order = await OrderModel.findOne({ brandId }).lean().exec();
+    const securedOrder = await OrderModel.findOne({ brandId })
+      .select("+confirmationTokenHash")
+      .lean()
+      .exec();
+    const delivery = await EmailDeliveryModel.findOne({ brandId })
+      .select("+recipientHash")
+      .lean()
+      .exec();
     const cart = await CartModel.findOne({ cartId }).lean().exec();
 
     expect(first.body.data).toMatchObject({
@@ -209,7 +243,16 @@ describe("guest checkout API integration", () => {
       totalPaise: 2_500_000,
     });
     expect(first.body.data.orderNumber).toMatch(/^ORD-\d{4}-[A-F0-9]{10}$/);
+    expect(first.body.data.confirmationToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(second.body.data.orderNumber).toBe(first.body.data.orderNumber);
+    expect(second.body.data.confirmationToken).toBe(
+      first.body.data.confirmationToken,
+    );
+    expect(securedOrder?.confirmationTokenHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(securedOrder?.confirmationTokenHash).not.toBe(
+      first.body.data.confirmationToken,
+    );
+    expect(securedOrder?.confirmationExpiresAt).toBeInstanceOf(Date);
     const mismatchedRetry = await postCheckout({
       ...body,
       contact: { ...body.contact, name: "Different Demo Customer" },
@@ -230,6 +273,103 @@ describe("guest checkout API integration", () => {
     await expect(
       InventoryMovementModel.countDocuments({ type: "sale" }),
     ).resolves.toBe(1);
+    await expect(EmailDeliveryModel.countDocuments({ status: "sent" })).resolves.toBe(1);
+    expect(delivery?.recipientHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(delivery?.recipientHash).not.toBe("demo.customer@example.test");
+    expect(fakeEmailProvider.messages).toHaveLength(1);
+    expect(fakeEmailProvider.messages[0]).toMatchObject({
+      idempotencyKey: `order_confirmation/${order?._id.toString()}`,
+      to: "demo.customer@example.test",
+    });
+    expect(fakeEmailProvider.messages[0]?.subject).toContain(
+      "Checkout Test Jewellery",
+    );
+    expect(fakeEmailProvider.messages[0]?.html).not.toContain("+919876543210");
+    expect(fakeEmailProvider.messages[0]?.html).not.toContain(
+      "14 Fictional Demo Avenue",
+    );
+  });
+
+  it("opens confirmation securely and tracks only with matching contact details", async () => {
+    const checkout = await postCheckout(
+      checkoutBody("success", "checkout_order_access_operation_0001"),
+    ).expect(200);
+    const confirmationToken = checkout.body.data.confirmationToken as string;
+    const orderNumber = checkout.body.data.orderNumber as string;
+
+    const confirmation = await request(app)
+      .post("/api/v1/orders/confirmation")
+      .send({ token: confirmationToken })
+      .expect(200);
+    const tracking = await request(app)
+      .post("/api/v1/orders/track")
+      .send({ email: "DEMO.CUSTOMER@EXAMPLE.TEST", orderNumber })
+      .expect(200);
+    const rejected = await request(app)
+      .post("/api/v1/orders/track")
+      .send({ email: "someone.else@example.test", orderNumber })
+      .expect(404);
+
+    expect(confirmation.body.data).toMatchObject({
+      orderNumber,
+      orderStatus: "confirmed",
+      paymentStatus: "paid",
+    });
+    expect(confirmation.body.data).not.toHaveProperty("customerSnapshot");
+    expect(confirmation.body.data).not.toHaveProperty("shippingAddressSnapshot");
+    expect(tracking.body.data.timeline.payment).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ label: "Payment confirmed", state: "completed" }),
+      ]),
+    );
+    expect(rejected.body.error.message).toBe(
+      "Order details could not be verified.",
+    );
+  });
+
+  it("rejects an expired confirmation token with the generic access response", async () => {
+    const checkout = await postCheckout(
+      checkoutBody("success", "checkout_expired_access_operation_0001"),
+    ).expect(200);
+    await OrderModel.updateOne(
+      { orderNumber: checkout.body.data.orderNumber },
+      { $set: { confirmationExpiresAt: new Date("2000-01-01T00:00:00.000Z") } },
+    ).exec();
+
+    const response = await request(app)
+      .post("/api/v1/orders/confirmation")
+      .send({ token: checkout.body.data.confirmationToken })
+      .expect(404);
+
+    expect(response.body.error.message).toBe(
+      "Order details could not be verified.",
+    );
+  });
+
+  it("keeps checkout successful and records a failed optional email delivery", async () => {
+    fakeEmailProvider.shouldFail = true;
+    const body = checkoutBody(
+      "success",
+      "checkout_optional_email_failure_operation_0001",
+    );
+    const first = await postCheckout(body).expect(200);
+    const retry = await postCheckout(body).expect(200);
+    const delivery = await EmailDeliveryModel.findOne({ brandId }).lean().exec();
+
+    expect(first.body.data).toMatchObject({
+      orderStatus: "confirmed",
+      paymentStatus: "paid",
+    });
+    expect(first.body.data.confirmationToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(retry.body.data.confirmationToken).toBe(
+      first.body.data.confirmationToken,
+    );
+    expect(delivery).toMatchObject({
+      attemptCount: 1,
+      errorCode: "Error",
+      status: "failed",
+    });
+    expect(fakeEmailProvider.messages).toHaveLength(1);
   });
 
   it.each([
@@ -239,6 +379,7 @@ describe("guest checkout API integration", () => {
     "releases reservations for the %s payment outcome",
     async (outcome, paymentStatus) => {
       const response = await postCheckout(checkoutBody(outcome)).expect(200);
+      await postCheckout(checkoutBody(outcome)).expect(200);
       const inventory = await InventoryItemModel.findById(inventoryItemId)
         .lean()
         .exec();
@@ -253,6 +394,11 @@ describe("guest checkout API integration", () => {
           type: "reservation_released",
         }),
       ).resolves.toBe(1);
+      expect(fakeEmailProvider.messages).toHaveLength(1);
+      expect(fakeEmailProvider.messages[0]?.subject).toContain(
+        "payment not completed",
+      );
+      await expect(EmailDeliveryModel.countDocuments({ status: "sent" })).resolves.toBe(1);
     },
   );
 

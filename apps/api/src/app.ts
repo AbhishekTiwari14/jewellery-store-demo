@@ -24,6 +24,7 @@ import type { PublicCatalogueServicePort } from "./services/catalogue-service.js
 import type { CartServicePort } from "./services/cart-service.js";
 import type { CheckoutServicePort } from "./services/checkout-service.js";
 import type { InventoryServicePort } from "./services/inventory-service.js";
+import type { EmailProvider } from "./services/email-provider.js";
 
 type CreateAppOptions = Readonly<{
   databaseReadinessProbe?: () => boolean;
@@ -31,6 +32,7 @@ type CreateAppOptions = Readonly<{
   cartService?: CartServicePort;
   checkoutService?: CheckoutServicePort;
   enableTestRoutes?: boolean;
+  emailProvider?: EmailProvider;
   inventoryService?: InventoryServicePort;
   loadBrandConfig?: PublicBrandConfigLoader;
   logger?: Logger;
@@ -94,7 +96,10 @@ export function createApp(
     createApiRouter({
       databaseReadinessProbe,
       demoMode: config.demoMode,
+      logger: appLogger,
+      orderAccessTokenSecret: config.orderAccessTokenSecret,
       production: config.nodeEnvironment === "production",
+      storefrontUrl: config.storefrontUrl,
       ...(options.cartService === undefined
         ? {}
         : { cartService: options.cartService }),
@@ -105,12 +110,21 @@ export function createApp(
         ? {}
         : { checkoutService: options.checkoutService }),
       ...(options.enableTestRoutes === true ? { enableTestRoutes: true } : {}),
+      ...(options.emailProvider === undefined
+        ? {}
+        : { emailProvider: options.emailProvider }),
       ...(options.inventoryService === undefined
         ? {}
         : { inventoryService: options.inventoryService }),
       ...(options.loadBrandConfig === undefined
         ? {}
         : { loadBrandConfig: options.loadBrandConfig }),
+      ...(config.resendApiKey === undefined
+        ? {}
+        : { resendApiKey: config.resendApiKey }),
+      ...(config.resendFromEmail === undefined
+        ? {}
+        : { resendFromEmail: config.resendFromEmail }),
     }),
   );
 

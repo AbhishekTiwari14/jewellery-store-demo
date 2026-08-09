@@ -20,9 +20,11 @@ const environment: ApiEnvironment = {
   logLevel: "silent",
   mongodbUri: "mongodb://127.0.0.1:27017/jewellery-test",
   nodeEnvironment: "test",
+  orderAccessTokenSecret: "test-order-access-secret-with-at-least-32-characters",
   port: 4000,
   rateLimitMax: 1_000,
   rateLimitWindowMs: 60_000,
+  storefrontUrl: "https://store.example.test",
   trustProxyHops: 0,
 };
 

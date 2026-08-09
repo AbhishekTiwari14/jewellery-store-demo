@@ -145,8 +145,17 @@ export function CheckoutPageContent({
           </div>
         </dl>
         {result.paymentStatus === "paid" ? (
-          <Link className="button button--primary" href="/collections">
-            Continue exploring
+          <Link
+            className="button button--primary"
+            href={
+              result.confirmationToken === undefined
+                ? "/collections"
+                : `/order-confirmation?token=${encodeURIComponent(result.confirmationToken)}`
+            }
+          >
+            {result.confirmationToken === undefined
+              ? "Continue exploring"
+              : "View order confirmation"}
           </Link>
         ) : (
           <Button onClick={startAnotherAttempt}>Try another demo payment</Button>

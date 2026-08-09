@@ -1,4 +1,4 @@
-import type { HydratedDocument, Types } from "mongoose";
+import mongoose, { type HydratedDocument, type Types } from "mongoose";
 import { Types as MongooseTypes } from "mongoose";
 
 import { OrderModel, type Order } from "../models/index.js";
@@ -76,10 +76,20 @@ export type OrderCreateInput = Readonly<{
 export type CheckoutOrderRecord = Readonly<{
   _id: string;
   brandId: string;
+  cancelledAt?: Date;
   checkoutFingerprint: string;
   checkoutIdempotencyKey: string;
+  createdAt: Date;
   currency: "INR";
+  customerSnapshot: Readonly<{ email: string; name: string; phone: string }>;
   discountPaise: number;
+  fulfilmentStatus:
+    | "delivered"
+    | "packed"
+    | "processing"
+    | "returned"
+    | "shipped"
+    | "unfulfilled";
   items: readonly OrderSnapshotItem[];
   orderNumber: string;
   paymentReference?: string;
@@ -91,6 +101,7 @@ export type CheckoutOrderRecord = Readonly<{
     | "partially_refunded"
     | "pending"
     | "refunded";
+  placedAt?: Date;
   reservationExpiresAt: Date;
   shippingPaise: number;
   status:
@@ -117,6 +128,20 @@ export interface OrderRepositoryPort {
     brandId: string,
     checkoutIdempotencyKey: string,
   ): Promise<CheckoutOrderRecord | null>;
+  findOrderByConfirmationTokenHash(
+    tokenHash: string,
+    now: Date,
+  ): Promise<CheckoutOrderRecord | null>;
+  findOrderByNumber(
+    brandId: string,
+    orderNumber: string,
+  ): Promise<CheckoutOrderRecord | null>;
+  ensureConfirmationAccess(input: Readonly<{
+    brandId: string;
+    expiresAt: Date;
+    orderId: string;
+    tokenHash: string;
+  }>): Promise<Date>;
   recordCheckoutPayment(input: Readonly<{
     brandId: string;
     checkoutIdempotencyKey: string;
@@ -127,12 +152,19 @@ export interface OrderRepositoryPort {
 
 type CheckoutOrderLeanRecord = Omit<
   CheckoutOrderRecord,
-  "_id" | "brandId" | "items" | "paymentReference"
+  | "_id"
+  | "brandId"
+  | "cancelledAt"
+  | "items"
+  | "paymentReference"
+  | "placedAt"
 > &
   Readonly<{
     _id: Types.ObjectId;
     brandId: Types.ObjectId;
+    cancelledAt?: Date | null;
     paymentReference?: string | null;
+    placedAt?: Date | null;
     items: Array<
       Omit<OrderSnapshotItem, "imageUrl" | "variant"> &
         Readonly<{
@@ -147,10 +179,20 @@ function mapCheckoutOrder(order: CheckoutOrderLeanRecord): CheckoutOrderRecord {
   return {
     _id: order._id.toString(),
     brandId: order.brandId.toString(),
+    ...(order.cancelledAt === null || order.cancelledAt === undefined
+      ? {}
+      : { cancelledAt: order.cancelledAt }),
     checkoutFingerprint: order.checkoutFingerprint,
     checkoutIdempotencyKey: order.checkoutIdempotencyKey,
+    createdAt: order.createdAt,
     currency: order.currency,
+    customerSnapshot: {
+      email: order.customerSnapshot.email,
+      name: order.customerSnapshot.name,
+      phone: order.customerSnapshot.phone,
+    },
     discountPaise: order.discountPaise,
+    fulfilmentStatus: order.fulfilmentStatus,
     items: order.items.map((item) => ({
       inventoryItemId: item.inventoryItemId,
       lineTotalPaise: item.lineTotalPaise,
@@ -178,6 +220,9 @@ function mapCheckoutOrder(order: CheckoutOrderLeanRecord): CheckoutOrderRecord {
       ? {}
       : { paymentReference: order.paymentReference }),
     paymentStatus: order.paymentStatus,
+    ...(order.placedAt === null || order.placedAt === undefined
+      ? {}
+      : { placedAt: order.placedAt }),
     reservationExpiresAt: order.reservationExpiresAt,
     shippingPaise: order.shippingPaise,
     status: order.status,
@@ -216,6 +261,87 @@ export class OrderRepository implements OrderRepositoryPort {
       .exec();
 
     return order === null ? null : mapCheckoutOrder(order);
+  }
+
+  public async findOrderByConfirmationTokenHash(
+    tokenHash: string,
+    now: Date,
+  ): Promise<CheckoutOrderRecord | null> {
+    const order = await OrderModel.findOne({
+      confirmationExpiresAt: mongoose.trusted({ $gt: now }),
+      confirmationTokenHash: tokenHash,
+      paymentStatus: "paid",
+      status: "confirmed",
+    })
+      .select("+checkoutFingerprint +checkoutIdempotencyKey")
+      .lean<CheckoutOrderLeanRecord>()
+      .exec();
+
+    return order === null ? null : mapCheckoutOrder(order);
+  }
+
+  public async findOrderByNumber(
+    brandId: string,
+    orderNumber: string,
+  ): Promise<CheckoutOrderRecord | null> {
+    const order = await OrderModel.findOne({
+      brandId: new MongooseTypes.ObjectId(brandId),
+      orderNumber,
+    })
+      .select("+checkoutFingerprint +checkoutIdempotencyKey")
+      .lean<CheckoutOrderLeanRecord>()
+      .exec();
+
+    return order === null ? null : mapCheckoutOrder(order);
+  }
+
+  public async ensureConfirmationAccess(
+    input: Readonly<{
+      brandId: string;
+      expiresAt: Date;
+      orderId: string;
+      tokenHash: string;
+    }>,
+  ): Promise<Date> {
+    await OrderModel.updateOne(
+      {
+        _id: new MongooseTypes.ObjectId(input.orderId),
+        brandId: new MongooseTypes.ObjectId(input.brandId),
+        confirmationTokenHash: null,
+        paymentStatus: "paid",
+        status: "confirmed",
+      },
+      {
+        $set: {
+          confirmationExpiresAt: input.expiresAt,
+          confirmationTokenHash: input.tokenHash,
+        },
+      },
+      { runValidators: true },
+    ).exec();
+
+    const access = await OrderModel.findOne({
+      _id: new MongooseTypes.ObjectId(input.orderId),
+      brandId: new MongooseTypes.ObjectId(input.brandId),
+      paymentStatus: "paid",
+      status: "confirmed",
+    })
+      .select("+confirmationTokenHash confirmationExpiresAt")
+      .lean<{
+        confirmationExpiresAt?: Date | null;
+        confirmationTokenHash?: string | null;
+      }>()
+      .exec();
+
+    if (
+      access?.confirmationTokenHash !== input.tokenHash ||
+      access.confirmationExpiresAt === null ||
+      access.confirmationExpiresAt === undefined
+    ) {
+      throw new Error("Order confirmation access could not be established.");
+    }
+
+    return access.confirmationExpiresAt;
   }
 
   public async recordCheckoutPayment(
