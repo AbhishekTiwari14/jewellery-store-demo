@@ -1,3 +1,4 @@
+import { INVENTORY_RESERVATION_STATUSES } from "@jewellery/contracts";
 import mongoose, { type InferSchemaType, type Model } from "mongoose";
 
 import {
@@ -8,6 +9,8 @@ import {
 } from "./schema-helpers.js";
 
 const { model, models, Schema } = mongoose;
+
+const reservationIdPattern = /^[A-Za-z0-9_-]{8,128}$/;
 
 export const INVENTORY_MOVEMENT_TYPES = [
   "purchase",
@@ -88,7 +91,7 @@ export const inventoryMovementSchema = new Schema(
     referenceId: { default: null, immutable: true, trim: true, type: String },
     referenceType: {
       default: null,
-      enum: ["order", "purchase", "seed", "manual", null],
+      enum: ["checkout", "order", "purchase", "seed", "manual", null],
       immutable: true,
       type: String,
     },
@@ -160,11 +163,74 @@ inventoryMovementSchema.index(
   { name: "inventory_movement_type_history" },
 );
 
+export const inventoryReservationSchema = new Schema(
+  {
+    brandId: {
+      immutable: true,
+      ref: "Brand",
+      required: true,
+      type: Schema.Types.ObjectId,
+    },
+    committedAt: { default: null, type: Date },
+    committedReferenceId: { default: null, trim: true, type: String },
+    expiresAt: { immutable: true, required: true, type: Date },
+    inventoryItemId: {
+      immutable: true,
+      ref: "InventoryItem",
+      required: true,
+      type: Schema.Types.ObjectId,
+    },
+    quantity: { ...nonNegativeIntegerField(), immutable: true, min: 1 },
+    referenceId: { ...requiredString, immutable: true },
+    referenceType: {
+      enum: ["checkout", "order"],
+      immutable: true,
+      required: true,
+      type: String,
+    },
+    releasedAt: { default: null, type: Date },
+    reservationId: {
+      ...requiredString,
+      immutable: true,
+      match: reservationIdPattern,
+    },
+    status: {
+      default: "active",
+      enum: INVENTORY_RESERVATION_STATUSES,
+      required: true,
+      type: String,
+    },
+  },
+  baseSchemaOptions,
+);
+
+inventoryReservationSchema.index(
+  { brandId: 1, reservationId: 1 },
+  { name: "inventory_reservation_id_unique", unique: true },
+);
+inventoryReservationSchema.index(
+  { status: 1, expiresAt: 1 },
+  { name: "inventory_reservation_expiry" },
+);
+inventoryReservationSchema.index(
+  { brandId: 1, inventoryItemId: 1, status: 1 },
+  { name: "inventory_reservation_item_status" },
+);
+
 export type InventoryItem = InferSchemaType<typeof inventoryItemSchema>;
 export type InventoryMovement = InferSchemaType<typeof inventoryMovementSchema>;
+export type InventoryReservation = InferSchemaType<
+  typeof inventoryReservationSchema
+>;
 export const InventoryItemModel =
   (models.InventoryItem as Model<InventoryItem> | undefined) ??
   model<InventoryItem>("InventoryItem", inventoryItemSchema);
 export const InventoryMovementModel =
   (models.InventoryMovement as Model<InventoryMovement> | undefined) ??
   model<InventoryMovement>("InventoryMovement", inventoryMovementSchema);
+export const InventoryReservationModel =
+  (models.InventoryReservation as Model<InventoryReservation> | undefined) ??
+  model<InventoryReservation>(
+    "InventoryReservation",
+    inventoryReservationSchema,
+  );

@@ -22,12 +22,14 @@ import { createApiRouter } from "./routes/index.js";
 import type { PublicBrandConfigLoader } from "./services/brand-config-service.js";
 import type { PublicCatalogueServicePort } from "./services/catalogue-service.js";
 import type { CartServicePort } from "./services/cart-service.js";
+import type { InventoryServicePort } from "./services/inventory-service.js";
 
 type CreateAppOptions = Readonly<{
   databaseReadinessProbe?: () => boolean;
   catalogueService?: PublicCatalogueServicePort;
   cartService?: CartServicePort;
   enableTestRoutes?: boolean;
+  inventoryService?: InventoryServicePort;
   loadBrandConfig?: PublicBrandConfigLoader;
   logger?: Logger;
 }>;
@@ -98,6 +100,9 @@ export function createApp(
         ? {}
         : { catalogueService: options.catalogueService }),
       ...(options.enableTestRoutes === true ? { enableTestRoutes: true } : {}),
+      ...(options.inventoryService === undefined
+        ? {}
+        : { inventoryService: options.inventoryService }),
       ...(options.loadBrandConfig === undefined
         ? {}
         : { loadBrandConfig: options.loadBrandConfig }),

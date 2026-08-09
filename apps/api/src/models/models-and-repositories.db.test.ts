@@ -16,6 +16,7 @@ import {
   CollectionModel,
   InventoryItemModel,
   InventoryMovementModel,
+  InventoryReservationModel,
   OrderModel,
   ProductModel,
 } from "../models/index.js";
@@ -427,10 +428,31 @@ describe("core MongoDB models and repositories", () => {
 
   it("resets and reseeds the complete fictional demo dataset repeatably", async () => {
     const firstSummary = await seedDemoData({ demoMode: true, reset: true });
-    const secondSummary = await seedDemoData({ demoMode: true, reset: true });
     const brandId = deterministicObjectId("brand:lunarae-jewellery-demo");
+    const inventoryItem = await InventoryItemModel.findOne({ brandId })
+      .lean()
+      .exec();
+
+    if (inventoryItem === null) {
+      throw new Error("The first demo seed did not create inventory.");
+    }
+
+    await InventoryReservationModel.create({
+      brandId,
+      expiresAt: new Date(Date.now() + 60_000),
+      inventoryItemId: inventoryItem._id,
+      quantity: 1,
+      referenceId: "demo-reset-checkout",
+      referenceType: "checkout",
+      reservationId: "demo-reset-reservation",
+    });
+
+    const secondSummary = await seedDemoData({ demoMode: true, reset: true });
     const products = await ProductModel.find({ brandId }).lean().exec();
     const inventoryCount = await InventoryItemModel.countDocuments({ brandId });
+    const reservationCount = await InventoryReservationModel.countDocuments({
+      brandId,
+    });
     const variantInventoryIds = products.flatMap((product) =>
       product.variants.map((variant) => variant.inventoryItemId.toString()),
     );
@@ -444,6 +466,7 @@ describe("core MongoDB models and repositories", () => {
     expect(secondSummary.products).toBe(16);
     expect(secondSummary.variants).toBe(32);
     expect(inventoryCount).toBe(32);
+    expect(reservationCount).toBe(0);
     expect(products.flatMap((product) => product.variants)).toHaveLength(32);
     expect(new Set(variantInventoryIds).size).toBe(32);
     expect(owner?.passwordHash).not.toBe(DEMO_OWNER_PASSWORD);

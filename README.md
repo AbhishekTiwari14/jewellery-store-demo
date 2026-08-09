@@ -132,3 +132,19 @@ The cart identifier is a cryptographically random opaque value held in an HttpOn
 Cart activity does not reserve inventory or create inventory ledger movements. Reservation remains a checkout concern. Anonymous carts use a sliding 30-day expiry and MongoDB's existing TTL index.
 
 `corepack pnpm test:e2e` runs the browse, variant selection, add, update, persistence and remove flow in installed Google Chrome. It creates a temporary in-memory MongoDB and starts isolated API/storefront processes on ports 4010 and 3010; it does not read or modify the configured Atlas database. The local Chrome channel must be installed for this command.
+
+## Inventory reservations and ledger
+
+Step 8 adds a transaction-backed `InventoryService` for reserving, releasing, selling, returning and manually adjusting inventory. Currency remains unrelated to these mutations; quantities are validated integers, and available stock is always derived from `onHand - reserved`. Callers provide stable operation or reservation IDs so retries are idempotent.
+
+Each successful stock mutation and its immutable `InventoryMovement` are committed in the same MongoDB transaction. Reservation attempts use a conditional atomic update requiring enough available stock, so concurrent callers cannot both reserve the final unit. Active reservations carry an expiry; releases and sale commits are idempotent terminal transitions. A sale commit refuses an expired reservation, while manual reductions cannot make on-hand stock lower than reserved stock.
+
+Transactions require MongoDB Atlas or another replica-set deployment. The database concurrency tests start an isolated in-memory replica set and do not touch the configured database.
+
+Expired reservations can be released manually with:
+
+```bash
+curl.exe -X POST http://localhost:4000/api/v1/inventory/reservations/release-expired -H "Content-Type: application/json" -d "{\"limit\":100}"
+```
+
+The body may also be `{}` to use the default batch size of 100; the maximum is 500. This endpoint only discovers and releases already-expired active reservations. It is intentionally not scheduled yet, and no checkout UI or public inventory mutation endpoints are included in Step 8. Authentication for manual operational triggers remains part of the later admin-auth work; until then, the global API rate limiter limits exposure.
