@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { ProductImage } from "../../../../components/catalogue/product-image";
 import { ArrowIcon } from "../../../../components/icons";
+import { ProductGallery } from "../../../../components/product/product-gallery";
+import { ProductPurchasePanel } from "../../../../components/product/product-purchase-panel";
 import {
   Badge,
   ButtonLink,
@@ -14,7 +15,6 @@ import {
   Text,
 } from "../../../../components/ui/primitives";
 import { getProduct } from "../../../../lib/catalogue";
-import { formatMoneyPaise } from "../../../../lib/money";
 import { PublicApiError } from "../../../../lib/public-api-client";
 import { getStorefrontConfig } from "../../../../lib/storefront-config";
 
@@ -52,15 +52,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
     requireProduct(slug),
     getStorefrontConfig(),
   ]);
-  const startingPrice = formatMoneyPaise(
-    product.price.minPricePaise,
-    brand.currency,
-    brand.locale,
-  );
-  const priceLabel =
-    product.price.minPricePaise === product.price.maxPricePaise
-      ? startingPrice
-      : `From ${startingPrice}`;
 
   return (
     <Section className="product-detail">
@@ -80,22 +71,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
         </nav>
 
         <div className="product-detail__grid">
-          <div className="product-detail__gallery">
-            {product.media.map((media, index) => (
-              <ProductImage
-                alt={media.alt}
-                className="product-detail__image"
-                eager={index === 0}
-                key={`${media.url}-${index}`}
-                url={media.url}
-              />
-            ))}
-          </div>
+          <ProductGallery media={product.media} productName={product.name} />
 
           <div className="product-detail__content">
             <Eyebrow>{product.category}</Eyebrow>
             <Heading as="h1">{product.name}</Heading>
-            <p className="product-detail__price">{priceLabel}</p>
             <div className="product-detail__badges">
               {product.badges.map((badge) => (
                 <Badge key={badge} tone="accent">
@@ -105,46 +85,35 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </div>
             <Text>{product.description}</Text>
 
-            <section aria-labelledby="variant-heading" className="variant-list">
-              <h2 id="variant-heading">Available finishes</h2>
-              {product.variants.map((variant) => (
-                <article className="variant-card" key={variant.variantId}>
-                  <div>
-                    <h3>{variant.title}</h3>
-                    <p>
-                      {[variant.material, variant.colour, variant.finish]
-                        .filter(
-                          (detail, index, details) =>
-                            details.indexOf(detail) === index,
-                        )
-                        .join(" · ")}
-                    </p>
-                    {variant.size === undefined ? null : (
-                      <p>Size {variant.size}</p>
-                    )}
-                  </div>
-                  <div className="variant-card__price">
-                    <strong>
-                      {formatMoneyPaise(
-                        variant.pricePaise,
-                        brand.currency,
-                        brand.locale,
-                      )}
-                    </strong>
-                    <span
-                      className={
-                        variant.availability === "in_stock"
-                          ? "availability availability--in-stock"
-                          : "availability"
-                      }
-                    >
-                      {variant.availability === "in_stock"
-                        ? "In stock"
-                        : "Currently unavailable"}
-                    </span>
-                  </div>
-                </article>
-              ))}
+            <ProductPurchasePanel
+              currency={brand.currency}
+              locale={brand.locale}
+              productName={product.name}
+              variants={product.variants}
+            />
+
+            <section
+              aria-labelledby="product-details-heading"
+              className="product-facts"
+            >
+              <h2 id="product-details-heading">The details</h2>
+              <dl>
+                <div>
+                  <dt>Designed for</dt>
+                  <dd>{product.category}</dd>
+                </div>
+                <div>
+                  <dt>Finishes</dt>
+                  <dd>{product.variants.length} considered options</dd>
+                </div>
+                <div>
+                  <dt>Collection</dt>
+                  <dd>{product.collections[0]?.name ?? "Signature edit"}</dd>
+                </div>
+              </dl>
+              {product.tags.length === 0 ? null : (
+                <p className="product-facts__tags">{product.tags.join(" · ")}</p>
+              )}
             </section>
 
             <div className="product-detail__service">

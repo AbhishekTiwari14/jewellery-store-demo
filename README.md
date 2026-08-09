@@ -38,6 +38,7 @@ corepack pnpm test
 corepack pnpm lint
 corepack pnpm typecheck
 corepack pnpm build
+corepack pnpm test:e2e
 ```
 
 ## Demo database
@@ -115,4 +116,19 @@ Step 6 adds read-only public catalogue endpoints:
 
 Product-list query values are validated by shared Zod contracts. Supported discovery options include page and page size, collection, category, material, colour, integer-paise price bounds, availability, featured and badge filters, text search, and explicit sort choices. Responses expose derived availability only; SKUs, inventory identifiers, stock counts and other operational data remain private.
 
-The current replaceable search provider uses MongoDB's native text index, so it works with the Atlas free cluster used by the demo. The storefront supplies a catalogue-driven homepage, collection and search routes, responsive filter and sorting controls, pagination, empty/loading/error states, and read-only product details. Cart and checkout behavior remain intentionally absent until their requested roadmap steps.
+The current replaceable search provider uses MongoDB's native text index, so it works with the Atlas free cluster used by the demo. The storefront supplies a catalogue-driven homepage, collection and search routes, responsive filter and sorting controls, pagination, and empty/loading/error states.
+
+## Product detail and anonymous cart
+
+Step 7 adds the variant-aware product detail experience and these anonymous cart endpoints:
+
+- `GET /api/v1/cart`
+- `POST /api/v1/cart/items`
+- `PATCH /api/v1/cart/items/:variantId`
+- `DELETE /api/v1/cart/items/:variantId`
+
+The cart identifier is a cryptographically random opaque value held in an HttpOnly cookie. Local development uses `SameSite=Lax`; production uses `SameSite=None; Secure` for separately deployed storefront and API origins. The response never exposes the identifier. Cart mutations accept only validated variant IDs and quantities; the API reloads the current published product, image, price and derived availability before calculating line totals and subtotal. Items that later become unavailable remain visible for removal and do not contribute to the subtotal.
+
+Cart activity does not reserve inventory or create inventory ledger movements. Reservation remains a checkout concern. Anonymous carts use a sliding 30-day expiry and MongoDB's existing TTL index.
+
+`corepack pnpm test:e2e` runs the browse, variant selection, add, update, persistence and remove flow in installed Google Chrome. It creates a temporary in-memory MongoDB and starts isolated API/storefront processes on ports 4010 and 3010; it does not read or modify the configured Atlas database. The local Chrome channel must be installed for this command.

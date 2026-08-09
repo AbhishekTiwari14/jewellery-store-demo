@@ -21,10 +21,12 @@ import {
 import { createApiRouter } from "./routes/index.js";
 import type { PublicBrandConfigLoader } from "./services/brand-config-service.js";
 import type { PublicCatalogueServicePort } from "./services/catalogue-service.js";
+import type { CartServicePort } from "./services/cart-service.js";
 
 type CreateAppOptions = Readonly<{
   databaseReadinessProbe?: () => boolean;
   catalogueService?: PublicCatalogueServicePort;
+  cartService?: CartServicePort;
   enableTestRoutes?: boolean;
   loadBrandConfig?: PublicBrandConfigLoader;
   logger?: Logger;
@@ -88,6 +90,10 @@ export function createApp(
     createApiRouter({
       databaseReadinessProbe,
       demoMode: config.demoMode,
+      production: config.nodeEnvironment === "production",
+      ...(options.cartService === undefined
+        ? {}
+        : { cartService: options.cartService }),
       ...(options.catalogueService === undefined
         ? {}
         : { catalogueService: options.catalogueService }),

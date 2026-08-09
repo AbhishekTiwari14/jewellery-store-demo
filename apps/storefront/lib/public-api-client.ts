@@ -24,7 +24,7 @@ type RuntimeSchema<TOutput> = Readonly<{
   parse: (input: unknown) => TOutput;
 }>;
 
-function getApiBaseUrl(): string {
+export function getPublicApiBaseUrl(): string {
   const configuredUrl = process.env.NEXT_PUBLIC_API_URL;
 
   if (configuredUrl === undefined && process.env.NODE_ENV === "production") {
@@ -64,7 +64,7 @@ export async function fetchPublicApi<TOutput>(
   let response: Response;
 
   try {
-    response = await fetch(`${getApiBaseUrl()}${path}`, {
+    response = await fetch(`${getPublicApiBaseUrl()}${path}`, {
       cache: "no-store",
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(8_000),

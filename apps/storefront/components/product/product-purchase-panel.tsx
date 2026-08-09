@@ -1,0 +1,144 @@
+"use client";
+
+import type { PublicProductVariant } from "@jewellery/contracts";
+import { useMemo, useState } from "react";
+
+import { formatMoneyPaise } from "../../lib/money";
+import { useCart } from "../cart/cart-provider";
+import { Button } from "../ui/primitives";
+
+type ProductPurchasePanelProps = Readonly<{
+  currency: "INR";
+  locale: "en-IN";
+  productName: string;
+  variants: readonly PublicProductVariant[];
+}>;
+
+export function ProductPurchasePanel({
+  currency,
+  locale,
+  productName,
+  variants,
+}: ProductPurchasePanelProps) {
+  const initialVariant =
+    variants.find((variant) => variant.availability === "in_stock") ?? variants[0];
+  const [selectedId, setSelectedId] = useState(initialVariant?.variantId ?? "");
+  const [quantity, setQuantity] = useState(1);
+  const [isAdding, setIsAdding] = useState(false);
+  const quantityIsValid =
+    Number.isInteger(quantity) && quantity >= 1 && quantity <= 99;
+  const { addItem, error } = useCart();
+  const selected = useMemo(
+    () => variants.find((variant) => variant.variantId === selectedId),
+    [selectedId, variants],
+  );
+
+  if (selected === undefined) {
+    return <p className="cart-message cart-message--error">No variant is available.</p>;
+  }
+
+  const details = (variant: PublicProductVariant) =>
+    [variant.material, variant.colour, variant.finish, variant.size]
+      .filter((detail, index, all) =>
+        detail !== undefined && all.indexOf(detail) === index,
+      )
+      .join(" · ");
+
+  const addSelectedVariant = async () => {
+    setIsAdding(true);
+    await addItem(selected.variantId, quantity);
+    setIsAdding(false);
+  };
+
+  return (
+    <div className="purchase-panel">
+      <div aria-live="polite" className="purchase-panel__price">
+        <strong>{formatMoneyPaise(selected.pricePaise, currency, locale)}</strong>
+        {selected.compareAtPricePaise === undefined ? null : (
+          <del>
+            {formatMoneyPaise(selected.compareAtPricePaise, currency, locale)}
+          </del>
+        )}
+      </div>
+
+      <fieldset className="variant-picker">
+        <legend>Choose a finish</legend>
+        <div className="variant-picker__options">
+          {variants.map((variant) => (
+            <label
+              className={
+                variant.availability === "out_of_stock"
+                  ? "variant-option variant-option--unavailable"
+                  : "variant-option"
+              }
+              key={variant.variantId}
+            >
+              <input
+                checked={selectedId === variant.variantId}
+                name="product-variant"
+                onChange={() => setSelectedId(variant.variantId)}
+                type="radio"
+                value={variant.variantId}
+              />
+              <span>
+                <strong>{variant.title}</strong>
+                <small>{details(variant)}</small>
+                <small>
+                  {formatMoneyPaise(variant.pricePaise, currency, locale)}
+                  {variant.availability === "out_of_stock" ? " · Unavailable" : ""}
+                </small>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <p
+        className={
+          selected.availability === "in_stock"
+            ? "availability availability--in-stock"
+            : "availability"
+        }
+        role="status"
+      >
+        {selected.availability === "in_stock"
+          ? "Ready to add to your shopping bag"
+          : "This finish is currently unavailable"}
+      </p>
+
+      <div className="purchase-panel__actions">
+        <label>
+          <span>Quantity</span>
+          <input
+            aria-label={`Quantity for ${productName}`}
+            aria-invalid={!quantityIsValid || undefined}
+            inputMode="numeric"
+            max={99}
+            min={1}
+            onChange={(event) => setQuantity(Number(event.target.value))}
+            type="number"
+            value={quantity}
+          />
+        </label>
+        <Button
+          disabled={
+            selected.availability !== "in_stock" ||
+            isAdding ||
+            !quantityIsValid
+          }
+          onClick={() => void addSelectedVariant()}
+        >
+          {isAdding ? "Adding…" : "Add to bag"}
+        </Button>
+      </div>
+      {error === null ? null : (
+        <p className="cart-message cart-message--error" role="alert">
+          {error}
+        </p>
+      )}
+      <p className="purchase-panel__assurance">
+        Price and availability are confirmed securely when your bag is updated.
+      </p>
+    </div>
+  );
+}

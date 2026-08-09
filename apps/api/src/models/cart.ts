@@ -42,6 +42,14 @@ export const cartSchema = new Schema(
   baseSchemaOptions,
 );
 
+cartSchema.pre("validate", function validateUniqueCartItems() {
+  const variantIds = this.items.map((item) => item.variantId.toString());
+
+  if (new Set(variantIds).size !== variantIds.length) {
+    this.invalidate("items", "Cart variants must be unique.");
+  }
+});
+
 cartSchema.index(
   { brandId: 1, cartId: 1 },
   { name: "cart_brand_id_unique", unique: true },

@@ -14,7 +14,8 @@
     "db:seed": "pnpm --filter api db:seed",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "test": "turbo run test"
+    "test": "turbo run test",
+    "test:e2e": "pnpm --filter storefront test:e2e"
   },
   "devDependencies": {
     "eslint": "9.39.5",

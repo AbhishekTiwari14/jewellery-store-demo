@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { BrandMark } from "./brand-mark";
+import { useCart } from "./cart/cart-provider";
 import { CloseIcon, MenuIcon } from "./icons";
 
 const navigationItems = [
@@ -19,6 +20,7 @@ type StorefrontHeaderProps = Readonly<{
 }>;
 
 export function StorefrontHeader({ brand }: StorefrontHeaderProps) {
+  const { cart, isLoading: isCartLoading, openCart } = useCart();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const firstMobileLinkRef = useRef<HTMLAnchorElement>(null);
@@ -64,25 +66,38 @@ export function StorefrontHeader({ brand }: StorefrontHeaderProps) {
           ))}
         </nav>
 
-        <Link className="header-concierge" href="/#contact">
-          Client service
-        </Link>
-
-        <button
-          aria-controls="mobile-navigation"
-          aria-expanded={isMenuOpen}
-          aria-label={isMenuOpen ? "Close navigation" : "Open navigation"}
-          className="menu-button"
-          onClick={() => setIsMenuOpen((open) => !open)}
-          ref={menuButtonRef}
-          type="button"
-        >
-          {isMenuOpen ? (
-            <CloseIcon className="menu-button__icon" />
-          ) : (
-            <MenuIcon className="menu-button__icon" />
-          )}
-        </button>
+        <div className="header-actions">
+          <Link className="header-concierge" href="/#contact">
+            Client service
+          </Link>
+          <button
+            aria-label={`Open shopping bag with ${cart?.itemCount ?? 0} items`}
+            className="header-cart"
+            disabled={isCartLoading && cart === null}
+            onClick={openCart}
+            type="button"
+          >
+            <span>Bag</span>
+            <span aria-hidden="true" className="header-cart__count">
+              {cart?.itemCount ?? 0}
+            </span>
+          </button>
+          <button
+            aria-controls="mobile-navigation"
+            aria-expanded={isMenuOpen}
+            aria-label={isMenuOpen ? "Close navigation" : "Open navigation"}
+            className="menu-button"
+            onClick={() => setIsMenuOpen((open) => !open)}
+            ref={menuButtonRef}
+            type="button"
+          >
+            {isMenuOpen ? (
+              <CloseIcon className="menu-button__icon" />
+            ) : (
+              <MenuIcon className="menu-button__icon" />
+            )}
+          </button>
+        </div>
       </div>
 
       <nav

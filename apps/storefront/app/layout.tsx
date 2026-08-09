@@ -8,7 +8,7 @@ type RootLayoutProps = Readonly<{
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="en-IN">
+    <html data-scroll-behavior="smooth" lang="en-IN">
       <body>{children}</body>
     </html>
   );

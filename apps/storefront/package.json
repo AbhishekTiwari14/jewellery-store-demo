@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3000",
+    "dev:e2e": "next dev --port 3010 --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start --port 3000",
     "lint": "eslint . --max-warnings=0",
     "pretest": "pnpm --filter @jewellery/contracts build && pnpm --filter @jewellery/config build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@jewellery/config": "workspace:*",
@@ -20,6 +22,7 @@
     "react-dom": "19.2.8"
   },
   "devDependencies": {
+    "@playwright/test": "^1.62.1",
     "@tailwindcss/postcss": "4.3.3",
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "16.3.0",

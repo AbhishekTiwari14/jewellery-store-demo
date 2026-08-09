@@ -9,6 +9,7 @@ import {
   ParcelIcon,
 } from "./icons";
 import { StorefrontHeader } from "./storefront-header";
+import { CartProvider } from "./cart/cart-provider";
 import { Container } from "./ui/primitives";
 
 type StorefrontShellProps = Readonly<{
@@ -141,7 +142,7 @@ export function StorefrontShell({
   demoMode,
 }: StorefrontShellProps) {
   return (
-    <>
+    <CartProvider locale={brand.locale}>
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
@@ -153,6 +154,6 @@ export function StorefrontShell({
       <main id="main-content">{children}</main>
       <TrustStrip />
       <Footer brand={brand} demoMode={demoMode} />
-    </>
+    </CartProvider>
   );
 }
