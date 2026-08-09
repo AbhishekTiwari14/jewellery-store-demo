@@ -4,6 +4,8 @@ import { CatalogueService } from "../services/catalogue-service.js";
 import type { PublicCatalogueServicePort } from "../services/catalogue-service.js";
 import { CartService } from "../services/cart-service.js";
 import type { CartServicePort } from "../services/cart-service.js";
+import { CheckoutService } from "../services/checkout-service.js";
+import type { CheckoutServicePort } from "../services/checkout-service.js";
 import { InventoryService } from "../services/inventory-service.js";
 import type { InventoryServicePort } from "../services/inventory-service.js";
 import { BrandConfigService } from "../services/brand-config-service.js";
@@ -11,6 +13,7 @@ import type { PublicBrandConfigLoader } from "../services/brand-config-service.j
 import { createBrandConfigRouter } from "./brand-config-routes.js";
 import { createCatalogueRouter } from "./catalogue-routes.js";
 import { createCartRouter } from "./cart-routes.js";
+import { createCheckoutRouter } from "./checkout-routes.js";
 import { createHealthRouter } from "./health-routes.js";
 import { createInventoryRouter } from "./inventory-routes.js";
 import { testRouter } from "./test-routes.js";
@@ -19,6 +22,7 @@ type ApiRouterOptions = Readonly<{
   databaseReadinessProbe: () => boolean;
   catalogueService?: PublicCatalogueServicePort;
   cartService?: CartServicePort;
+  checkoutService?: CheckoutServicePort;
   demoMode: boolean;
   enableTestRoutes?: boolean;
   inventoryService?: InventoryServicePort;
@@ -31,6 +35,8 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   const brandConfigService = new BrandConfigService();
   const catalogueService = options.catalogueService ?? new CatalogueService();
   const cartService = options.cartService ?? new CartService();
+  const checkoutService =
+    options.checkoutService ?? new CheckoutService(options.demoMode);
   const inventoryService = options.inventoryService ?? new InventoryService();
   const loadBrandConfig =
     options.loadBrandConfig ??
@@ -45,6 +51,7 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   );
   router.use(createCatalogueRouter(catalogueService));
   router.use(createCartRouter(cartService, options.production));
+  router.use(createCheckoutRouter(checkoutService));
   router.use(createInventoryRouter(inventoryService));
 
   if (options.enableTestRoutes === true) {

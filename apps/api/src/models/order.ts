@@ -15,12 +15,15 @@ import {
 const { model, models, Schema } = mongoose;
 
 const immutableOrderPaths = [
+  "checkoutFingerprint",
+  "checkoutIdempotencyKey",
   "currency",
   "customerSnapshot",
   "discountCode",
   "discountPaise",
   "items",
   "orderNumber",
+  "reservationExpiresAt",
   "shippingAddressSnapshot",
   "shippingPaise",
   "subtotalPaise",
@@ -119,6 +122,20 @@ export const orderSchema = new Schema(
   {
     brandId: { index: true, ref: "Brand", required: true, type: Schema.Types.ObjectId },
     cancelledAt: { default: null, type: Date },
+    checkoutFingerprint: {
+      default: null,
+      immutable: true,
+      select: false,
+      trim: true,
+      type: String,
+    },
+    checkoutIdempotencyKey: {
+      default: null,
+      immutable: true,
+      select: false,
+      trim: true,
+      type: String,
+    },
     currency: { default: "INR", enum: ["INR"], type: String },
     customerId: { default: null, ref: "Customer", type: Schema.Types.ObjectId },
     customerSnapshot: { immutable: true, required: true, type: customerSnapshotSchema },
@@ -135,6 +152,7 @@ export const orderSchema = new Schema(
     paymentReference: { default: null, trim: true, type: String },
     paymentStatus: { default: "pending", enum: PAYMENT_STATUSES, type: String },
     placedAt: { default: null, type: Date },
+    reservationExpiresAt: { default: null, immutable: true, type: Date },
     shippingAddressSnapshot: {
       immutable: true,
       required: true,
@@ -208,6 +226,14 @@ orderSchema.pre(
 orderSchema.index(
   { brandId: 1, orderNumber: 1 },
   { name: "order_brand_number_unique", unique: true },
+);
+orderSchema.index(
+  { brandId: 1, checkoutIdempotencyKey: 1 },
+  {
+    name: "order_checkout_idempotency_unique",
+    partialFilterExpression: { checkoutIdempotencyKey: { $type: "string" } },
+    unique: true,
+  },
 );
 orderSchema.index(
   { brandId: 1, status: 1, createdAt: -1 },

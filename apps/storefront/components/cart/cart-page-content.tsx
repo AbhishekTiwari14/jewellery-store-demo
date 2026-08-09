@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { Heading } from "../ui/primitives";
+import { ButtonLink, Heading } from "../ui/primitives";
 import { CartLineItem } from "./cart-line-item";
 import { useCart } from "./cart-provider";
 import { CartSummary } from "./cart-summary";
@@ -63,9 +63,15 @@ export function CartPageContent({ locale }: Readonly<{ locale: "en-IN" }>) {
         <aside aria-label="Order summary" className="cart-page__summary">
           <h2>Summary</h2>
           <CartSummary cart={cart} locale={locale} />
-          <p className="cart-page__checkout-note">
-            Checkout is intentionally introduced in a later implementation step.
-          </p>
+          {cart.hasInvalidItems ? (
+            <p className="cart-page__checkout-note">
+              Resolve unavailable items before checkout.
+            </p>
+          ) : (
+            <ButtonLink className="cart-page__checkout" href="/checkout">
+              Continue to checkout
+            </ButtonLink>
+          )}
         </aside>
       </div>
     </>

@@ -27,6 +27,7 @@ type CartContextValue = Readonly<{
   isLoading: boolean;
   isOpen: boolean;
   openCart: () => void;
+  refreshCart: () => Promise<boolean>;
   removeItem: (variantId: string) => Promise<boolean>;
   updateItem: (variantId: string, quantity: number) => Promise<boolean>;
 }>;
@@ -105,6 +106,7 @@ export function CartProvider({ children, locale }: CartProviderProps) {
       isLoading,
       isOpen,
       openCart,
+      refreshCart: () => mutate(() => getCart()),
       removeItem: (variantId) => mutate(() => removeCartItem(variantId)),
       updateItem: (variantId, quantity) =>
         mutate(() => updateCartItem(variantId, quantity)),

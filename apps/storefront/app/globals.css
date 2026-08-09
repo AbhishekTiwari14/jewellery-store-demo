@@ -1963,12 +1963,212 @@ h3.heading {
   font-size: 0.7rem;
 }
 
+.cart-page__checkout {
+  width: 100%;
+  margin-top: 1.25rem;
+}
+
 .cart-empty--page {
   min-height: 45vh;
 }
 
 .cart-empty--page .heading {
   font-size: clamp(2.8rem, 7vw, 5rem);
+}
+
+.checkout-page {
+  min-height: 65vh;
+  padding-top: clamp(3rem, 7vw, 6rem);
+}
+
+.checkout-heading {
+  max-width: 58rem;
+  margin-bottom: 2rem;
+}
+
+.checkout-heading .heading {
+  max-width: 15ch;
+  font-size: clamp(2.8rem, 7vw, 5.6rem);
+}
+
+.demo-payment-notice {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: clamp(2rem, 5vw, 4rem);
+  padding: 1.1rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 65%, var(--line));
+  border-radius: var(--radius-small);
+  background: color-mix(in srgb, var(--brand-accent) 14%, var(--surface));
+}
+
+.demo-payment-notice strong {
+  font-family: var(--brand-font-heading);
+  font-size: 1.2rem;
+}
+
+.demo-payment-notice span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.checkout-layout {
+  display: grid;
+  gap: 2rem;
+}
+
+.checkout-form {
+  display: grid;
+  gap: 2rem;
+}
+
+.checkout-form fieldset {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.checkout-form legend,
+.checkout-summary h2 {
+  padding-inline: 0.35rem;
+  font-family: var(--brand-font-heading);
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.checkout-form__grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.checkout-form__privacy {
+  margin: -0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.checkout-form__submit {
+  width: 100%;
+}
+
+.checkout-summary {
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  background: var(--surface-soft);
+}
+
+.checkout-summary h2 {
+  margin: 0 0 1.25rem;
+  padding: 0;
+}
+
+.checkout-summary ul {
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.checkout-summary li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.78rem;
+}
+
+.checkout-summary li div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.checkout-summary li span,
+.checkout-summary > p {
+  color: var(--muted);
+}
+
+.checkout-summary dl,
+.checkout-result dl {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+}
+
+.checkout-summary dl div,
+.checkout-result dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.checkout-summary dd,
+.checkout-result dd {
+  margin: 0;
+  text-align: right;
+}
+
+.checkout-summary dl div:last-child {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+  font-family: var(--brand-font-heading);
+  font-size: 1.2rem;
+}
+
+.checkout-summary > p {
+  margin: 1.25rem 0 0;
+  font-size: 0.7rem;
+}
+
+.checkout-state,
+.checkout-result {
+  display: grid;
+  max-width: 48rem;
+  min-height: 48vh;
+  align-content: center;
+  gap: 1.25rem;
+  margin-inline: auto;
+}
+
+.checkout-state .heading,
+.checkout-result .heading {
+  font-size: clamp(2.8rem, 7vw, 5rem);
+}
+
+.checkout-state p,
+.checkout-result > p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.checkout-state a {
+  width: fit-content;
+  border-bottom: 1px solid var(--brand-accent);
+}
+
+.checkout-result[data-payment-status="paid"] {
+  --result-accent: #2f7450;
+}
+
+.checkout-result[data-payment-status="failed"],
+.checkout-result[data-payment-status="cancelled"] {
+  --result-accent: #8d2424;
+}
+
+.checkout-result .eyebrow {
+  color: var(--result-accent, var(--brand-accent));
+}
+
+.checkout-result .button {
+  width: fit-content;
 }
 
 @media (min-width: 42rem) {
@@ -2150,6 +2350,27 @@ h3.heading {
   }
 
   .cart-page__summary {
+    position: sticky;
+    top: 7rem;
+  }
+
+  .demo-payment-notice {
+    align-items: center;
+    justify-content: space-between;
+    flex-direction: row;
+  }
+
+  .checkout-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 0.42fr);
+    align-items: start;
+    gap: clamp(3rem, 6vw, 6rem);
+  }
+
+  .checkout-form__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .checkout-summary {
     position: sticky;
     top: 7rem;
   }

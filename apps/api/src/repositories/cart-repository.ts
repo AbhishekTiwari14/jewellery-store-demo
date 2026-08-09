@@ -24,12 +24,14 @@ export type CurrentCartVariantRecord = Readonly<{
   compareAtPricePaise?: number;
   finish: string;
   image?: Readonly<{ alt: string; url: string }>;
+  inventoryItemId: string;
   material: string;
   name: string;
   pricePaise: number;
   productId: string;
   size?: string;
   slug: string;
+  sku: string;
   title: string;
   variantId: string;
 }>;
@@ -49,6 +51,10 @@ export interface CartRepositoryPort {
     brandId: string,
     variantIds: readonly string[],
   ): Promise<ReadonlyMap<string, CurrentCartVariantRecord>>;
+  markConverted(input: Readonly<{
+    brandId: string;
+    cartId: string;
+  }>): Promise<void>;
   removeItem(input: Readonly<{
     brandId: string;
     cartId: string;
@@ -94,6 +100,7 @@ type ProductCartProjection = Readonly<{
     material: string;
     pricePaise: number;
     size?: string | null;
+    sku: string;
     title: string;
   }>;
 }>;
@@ -149,6 +156,19 @@ export class CartRepository implements CartRepositoryPort {
         status: "active",
       },
       { $set: { expiresAt: input.expiresAt } },
+    ).exec();
+  }
+
+  public async markConverted(
+    input: Readonly<{ brandId: string; cartId: string }>,
+  ): Promise<void> {
+    await CartModel.updateOne(
+      {
+        brandId: new Types.ObjectId(input.brandId),
+        cartId: input.cartId,
+        status: "active",
+      },
+      { $set: { status: "converted" } },
     ).exec();
   }
 
@@ -278,11 +298,13 @@ export class CartRepository implements CartRepositoryPort {
             availability.get(variant.inventoryItemId.toString()) ?? 0,
           colour: variant.colour,
           finish: variant.finish,
+          inventoryItemId: variant.inventoryItemId.toString(),
           material: variant.material,
           name: product.name,
           pricePaise: variant.pricePaise,
           productId: product._id.toString(),
           slug: product.slug,
+          sku: variant.sku,
           title: variant.title,
           variantId: variant._id.toString(),
           ...(variant.compareAtPricePaise === null ||

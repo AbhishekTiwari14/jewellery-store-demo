@@ -1,6 +1,6 @@
 import type { Server } from "node:http";
 
-import { MongoMemoryServer } from "mongodb-memory-server-core";
+import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 
 const E2E_API_PORT = 4010;
 const environmentKeys = [
@@ -29,14 +29,16 @@ export async function startE2eApi(): Promise<E2eApi> {
   const previousEnvironment = new Map(
     environmentKeys.map((key) => [key, process.env[key]] as const),
   );
-  const mongoServer = await MongoMemoryServer.create();
+  const mongoServer = await MongoMemoryReplSet.create({
+    replSet: { count: 1, storageEngine: "wiredTiger" },
+  });
   let server: Server | undefined;
 
   try {
     process.env.CORS_ALLOWED_ORIGINS = "http://127.0.0.1:3010";
     process.env.DEMO_MODE = "true";
     process.env.LOG_LEVEL = "silent";
-    process.env.MONGODB_URI = mongoServer.getUri("jewellery-step7-e2e");
+    process.env.MONGODB_URI = mongoServer.getUri("jewellery-commerce-e2e");
     process.env.NODE_ENV = "test";
     process.env.PORT = String(E2E_API_PORT);
 

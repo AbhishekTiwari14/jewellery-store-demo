@@ -104,7 +104,7 @@ export function CartDrawer({ locale }: Readonly<{ locale: "en-IN" }>) {
           {cart !== null && cart.items.length === 0 ? (
             <div className="cart-empty">
               <p>Your shopping bag is ready for something considered.</p>
-              <Link href="/collections" onClick={closeCart}>
+              <Link href="/collections" onNavigate={closeCart}>
                 Explore collections
               </Link>
             </div>
@@ -125,7 +125,7 @@ export function CartDrawer({ locale }: Readonly<{ locale: "en-IN" }>) {
             <Link
               className="button button--primary cart-drawer__view"
               href="/cart"
-              onClick={closeCart}
+              onNavigate={closeCart}
             >
               View shopping bag
             </Link>

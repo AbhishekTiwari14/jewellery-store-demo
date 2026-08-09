@@ -131,7 +131,7 @@ The cart identifier is a cryptographically random opaque value held in an HttpOn
 
 Cart activity does not reserve inventory or create inventory ledger movements. Reservation remains a checkout concern. Anonymous carts use a sliding 30-day expiry and MongoDB's existing TTL index.
 
-`corepack pnpm test:e2e` runs the browse, variant selection, add, update, persistence and remove flow in installed Google Chrome. It creates a temporary in-memory MongoDB and starts isolated API/storefront processes on ports 4010 and 3010; it does not read or modify the configured Atlas database. The local Chrome channel must be installed for this command.
+`corepack pnpm test:e2e` runs the storefront commerce flows in installed Google Chrome. It creates a temporary in-memory MongoDB replica set and starts isolated API/storefront processes on ports 4010 and 3010; it does not read or modify the configured Atlas database. The local Chrome channel must be installed for this command.
 
 ## Inventory reservations and ledger
 
@@ -148,3 +148,13 @@ curl.exe -X POST http://localhost:4000/api/v1/inventory/reservations/release-exp
 ```
 
 The body may also be `{}` to use the default batch size of 100; the maximum is 500. This endpoint only discovers and releases already-expired active reservations. It is intentionally not scheduled yet, and no checkout UI or public inventory mutation endpoints are included in Step 8. Authentication for manual operational triggers remains part of the later admin-auth work; until then, the global API rate limiter limits exposure.
+
+## Guest checkout and demo payments
+
+Step 9 adds `POST /api/v1/checkout` and a responsive storefront route at `/checkout`. The API reads the existing anonymous cart ID from its HttpOnly cookie, validates guest contact and Indian delivery-address fields, reloads every published variant, and calculates all prices, availability and totals from MongoDB. The request accepts no price, total, stock or payment-status fields.
+
+Each client attempt supplies an opaque idempotency key. The resulting order stores an immutable request fingerprint and has unique indexes for both that key and its human-readable `ORD-YYYY-XXXXXXXXXX` number. Retries with identical details return the same order; reuse with different details returns a conflict. Successful orders convert the cart, while failed and cancelled attempts leave it available for another attempt.
+
+`DemoPaymentProvider` is enabled only when `DEMO_MODE=true` and supports success, failure, pending and cancellation simulations. The checkout page prominently states that no real payment will be charged. Successful simulations commit each reserved sale before marking the order paid and confirmed. Failure and cancellation release reservations before marking the order cancelled. Pending simulations retain their 15-minute reservations for the existing manual expiry cleanup.
+
+Shipping and tax are currently calculated by the server as zero. Discount codes are rejected because coupon configuration belongs to Step 16; the browser cannot choose a discount value. Checkout confirmation links, public order tracking and email belong to Step 10 and are intentionally absent.

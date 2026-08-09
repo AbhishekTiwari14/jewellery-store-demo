@@ -11,6 +11,7 @@ import { CartService } from "./cart-service.js";
 
 const productId = "65a000000000000000000002";
 const variantId = "65a000000000000000000003";
+const inventoryItemId = "65a000000000000000000004";
 const generatedCartId = "A".repeat(43);
 const existingCartId = "B".repeat(43);
 const fixedNow = new Date("2026-08-08T00:00:00.000Z");
@@ -24,12 +25,14 @@ const currentVariant: CurrentCartVariantRecord = {
     alt: "Moonstone ring",
     url: "https://images.example.test/ring.jpg",
   },
+  inventoryItemId,
   material: "18K Gold Vermeil",
   name: "Moonstone Ring",
   pricePaise: 3_850_000,
   productId,
   size: "14",
   slug: "moonstone-ring",
+  sku: "MOON-RING-14",
   title: "Size 14",
   variantId,
 };
@@ -79,6 +82,7 @@ function createCartRepository(options: Readonly<{
         ? new Map([[variant.variantId, variant]])
         : new Map(),
     ),
+    markConverted: vi.fn(async () => undefined),
     removeItem: vi.fn(async ({ cartId, variantId: removedVariantId }) => {
       if (cart === null || cart.cartId !== cartId) return null;
       const currentCart = cart;

@@ -5,40 +5,18 @@ import type {
   PublicCart,
   UpdateCartItemBody,
 } from "@jewellery/contracts";
-import type { Request, RequestHandler, Response } from "express";
+import type { RequestHandler, Response } from "express";
 
+import {
+  ANONYMOUS_CART_COOKIE_NAME,
+  readAnonymousCartId,
+} from "../lib/anonymous-cart-cookie.js";
 import { asyncHandler } from "../middleware/async-handler.js";
 import { getValidatedRequestInput } from "../middleware/validate-request.js";
 import type {
   CartServicePort,
   CartSession,
 } from "../services/cart-service.js";
-
-export const ANONYMOUS_CART_COOKIE_NAME = "jewellery_cart_id";
-
-function readCookie(request: Request, name: string): string | undefined {
-  const cookieHeader = request.headers.cookie;
-
-  if (cookieHeader === undefined) {
-    return undefined;
-  }
-
-  for (const cookie of cookieHeader.split(";")) {
-    const separatorIndex = cookie.indexOf("=");
-
-    if (separatorIndex < 0) {
-      continue;
-    }
-
-    const cookieName = cookie.slice(0, separatorIndex).trim();
-
-    if (cookieName === name) {
-      return cookie.slice(separatorIndex + 1).trim();
-    }
-  }
-
-  return undefined;
-}
 
 function sendCart(
   response: Response,
@@ -68,7 +46,7 @@ export function createGetCart(
 ): RequestHandler {
   return asyncHandler(async (request, response) => {
     const session = await service.getCart(
-      readCookie(request, ANONYMOUS_CART_COOKIE_NAME),
+      readAnonymousCartId(request),
     );
     sendCart(response, session, production);
   });
@@ -81,7 +59,7 @@ export function createAddCartItem(
   return asyncHandler(async (request, response) => {
     const input = getValidatedRequestInput<AddCartItemBody>(request, "body");
     const session = await service.addItem(
-      readCookie(request, ANONYMOUS_CART_COOKIE_NAME),
+      readAnonymousCartId(request),
       input,
     );
     sendCart(response, session, production);
@@ -97,7 +75,7 @@ export function createUpdateCartItem(
     const { variantId } =
       getValidatedRequestInput<CartItemPathParameters>(request, "params");
     const session = await service.updateItem(
-      readCookie(request, ANONYMOUS_CART_COOKIE_NAME),
+      readAnonymousCartId(request),
       variantId,
       input,
     );
@@ -113,7 +91,7 @@ export function createRemoveCartItem(
     const { variantId } =
       getValidatedRequestInput<CartItemPathParameters>(request, "params");
     const session = await service.removeItem(
-      readCookie(request, ANONYMOUS_CART_COOKIE_NAME),
+      readAnonymousCartId(request),
       variantId,
     );
     sendCart(response, session, production);
