@@ -1,12 +1,25 @@
 import {
   adminLogoutResultSchema,
+  adminCollectionListSchema,
+  adminCollectionOptionsSchema,
+  adminCollectionViewSchema,
   adminOverviewSchema,
+  adminProductListSchema,
+  adminProductViewSchema,
   adminRevokeOtherSessionsResultSchema,
   adminSessionViewSchema,
   apiSuccessUnknownSchema,
   type AdminLoginBody,
+  type AdminCatalogueListQuery,
+  type AdminCollectionInput,
+  type AdminCollectionList,
+  type AdminCollectionOptions,
+  type AdminCollectionView,
   type AdminLogoutResult,
   type AdminOverview,
+  type AdminProductInput,
+  type AdminProductList,
+  type AdminProductView,
   type AdminRevokeOtherSessionsResult,
   type AdminSessionView,
 } from "@jewellery/contracts";
@@ -121,6 +134,117 @@ export function getAdminSession(): Promise<AdminSessionView> {
 
 export function getAdminOverview(): Promise<AdminOverview> {
   return requestAdminApi("/api/v1/admin/overview", adminOverviewSchema);
+}
+
+function catalogueQuery(query: AdminCatalogueListQuery): string {
+  const parameters = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+    ...(query.q === undefined ? {} : { q: query.q }),
+    ...(query.status === undefined ? {} : { status: query.status }),
+  });
+  return parameters.toString();
+}
+
+export function listAdminProducts(
+  query: AdminCatalogueListQuery,
+): Promise<AdminProductList> {
+  return requestAdminApi(
+    `/api/v1/admin/catalogue/products?${catalogueQuery(query)}`,
+    adminProductListSchema,
+  );
+}
+
+export function listAdminCollections(
+  query: AdminCatalogueListQuery,
+): Promise<AdminCollectionList> {
+  return requestAdminApi(
+    `/api/v1/admin/catalogue/collections?${catalogueQuery(query)}`,
+    adminCollectionListSchema,
+  );
+}
+
+export function getAdminCollectionOptions(): Promise<AdminCollectionOptions> {
+  return requestAdminApi(
+    "/api/v1/admin/catalogue/collection-options",
+    adminCollectionOptionsSchema,
+  );
+}
+
+export function getAdminProduct(entityId: string): Promise<AdminProductView> {
+  return requestAdminApi(
+    `/api/v1/admin/catalogue/products/${encodeURIComponent(entityId)}`,
+    adminProductViewSchema,
+  );
+}
+
+export function getAdminCollection(entityId: string): Promise<AdminCollectionView> {
+  return requestAdminApi(
+    `/api/v1/admin/catalogue/collections/${encodeURIComponent(entityId)}`,
+    adminCollectionViewSchema,
+  );
+}
+
+export function saveAdminProduct(
+  input: AdminProductInput,
+  entityId?: string,
+): Promise<AdminProductView> {
+  return requestAdminApi(
+    entityId === undefined
+      ? "/api/v1/admin/catalogue/products"
+      : `/api/v1/admin/catalogue/products/${encodeURIComponent(entityId)}`,
+    adminProductViewSchema,
+    {
+      body: JSON.stringify(input),
+      method: entityId === undefined ? "POST" : "PUT",
+    },
+  );
+}
+
+export function saveAdminCollection(
+  input: AdminCollectionInput,
+  entityId?: string,
+): Promise<AdminCollectionView> {
+  return requestAdminApi(
+    entityId === undefined
+      ? "/api/v1/admin/catalogue/collections"
+      : `/api/v1/admin/catalogue/collections/${encodeURIComponent(entityId)}`,
+    adminCollectionViewSchema,
+    {
+      body: JSON.stringify(input),
+      method: entityId === undefined ? "POST" : "PUT",
+    },
+  );
+}
+
+export function transitionAdminProduct(
+  entityId: string,
+  targetStatus: "archived" | "draft" | "published",
+): Promise<AdminProductView> {
+  return requestAdminApi(
+    `/api/v1/admin/catalogue/products/${encodeURIComponent(entityId)}/lifecycle`,
+    adminProductViewSchema,
+    { body: JSON.stringify({ targetStatus }), method: "POST" },
+  );
+}
+
+export function transitionAdminCollection(
+  entityId: string,
+  targetStatus: "archived" | "draft" | "published",
+): Promise<AdminCollectionView> {
+  return requestAdminApi(
+    `/api/v1/admin/catalogue/collections/${encodeURIComponent(entityId)}/lifecycle`,
+    adminCollectionViewSchema,
+    { body: JSON.stringify({ targetStatus }), method: "POST" },
+  );
+}
+
+export function duplicateAdminProduct(entityId: string): Promise<AdminProductView> {
+  return requestAdminApi(
+    `/api/v1/admin/catalogue/products/${encodeURIComponent(entityId)}/duplicate`,
+    adminProductViewSchema,
+    { body: "{}", method: "POST" },
+  );
 }
 
 export function logoutAdmin(): Promise<AdminLogoutResult> {

@@ -2,7 +2,7 @@
 
 import type { AdminPermission, AdminSessionView } from "@jewellery/contracts";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
   type ReactNode,
@@ -27,15 +27,24 @@ export function useAdminSession(): AdminSessionView {
 }
 
 function NavigationItem({
+  currentPath,
+  href,
   label,
+  onNavigate,
   permission,
   session,
 }: Readonly<{
+  currentPath: string;
+  href?: string;
   label: string;
+  onNavigate: () => void;
   permission: AdminPermission;
   session: AdminSessionView;
 }>) {
   const permitted = session.permissions.includes(permission);
+  if (permitted && href !== undefined) {
+    return <Link aria-current={currentPath.startsWith(href) ? "page" : undefined} href={href} onClick={onNavigate}><span>{label}</span><small>Manage</small></Link>;
+  }
   return (
     <span aria-disabled="true" className="navigation-preview">
       <span>{label}</span>
@@ -44,8 +53,17 @@ function NavigationItem({
   );
 }
 
+function breadcrumbLabel(pathname: string): string {
+  if (pathname.includes("/catalogue/products/")) return pathname.endsWith("/new") ? "New product" : pathname.endsWith("/preview") ? "Product preview" : "Edit product";
+  if (pathname === "/catalogue/products") return "Products";
+  if (pathname.includes("/catalogue/collections/")) return pathname.endsWith("/new") ? "New collection" : "Edit collection";
+  if (pathname === "/catalogue/collections") return "Collections";
+  return "Overview";
+}
+
 export function ProtectedAdminShell({ children }: Readonly<{ children: ReactNode }>) {
   const router = useRouter();
+  const pathname = usePathname();
   const [session, setSession] = useState<AdminSessionView>();
   const [error, setError] = useState<string>();
   const [working, setWorking] = useState(false);
@@ -140,16 +158,17 @@ export function ProtectedAdminShell({ children }: Readonly<{ children: ReactNode
           </div>
           <nav aria-label="Admin navigation">
             <p>Workspace</p>
-            <Link aria-current="page" href="/" onClick={() => setNavigationOpen(false)}>
+            <Link aria-current={pathname === "/" ? "page" : undefined} href="/" onClick={() => setNavigationOpen(false)}>
               <span>Overview</span><small>Live</small>
             </Link>
             <p>Operations</p>
-            <NavigationItem label="Orders" permission="orders.view" session={session} />
-            <NavigationItem label="Inventory" permission="inventory.view" session={session} />
-            <NavigationItem label="Catalogue" permission="catalogue.manage" session={session} />
+            <NavigationItem currentPath={pathname} label="Orders" onNavigate={() => setNavigationOpen(false)} permission="orders.view" session={session} />
+            <NavigationItem currentPath={pathname} label="Inventory" onNavigate={() => setNavigationOpen(false)} permission="inventory.view" session={session} />
+            <NavigationItem currentPath={pathname} href="/catalogue/products" label="Products" onNavigate={() => setNavigationOpen(false)} permission="catalogue.manage" session={session} />
+            <NavigationItem currentPath={pathname} href="/catalogue/collections" label="Collections" onNavigate={() => setNavigationOpen(false)} permission="catalogue.manage" session={session} />
             <p>Growth</p>
-            <NavigationItem label="Analytics" permission="analytics.view" session={session} />
-            <NavigationItem label="Marketing" permission="marketing.manage" session={session} />
+            <NavigationItem currentPath={pathname} label="Analytics" onNavigate={() => setNavigationOpen(false)} permission="analytics.view" session={session} />
+            <NavigationItem currentPath={pathname} label="Marketing" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
           </nav>
           <div className="sidebar-account">
             <span className="account-avatar" aria-hidden="true">{session.user.name.slice(0, 1).toUpperCase()}</span>
@@ -161,7 +180,7 @@ export function ProtectedAdminShell({ children }: Readonly<{ children: ReactNode
           <header className="admin-header">
             <button aria-controls="admin-navigation" aria-expanded={navigationOpen} aria-label="Open navigation" className="mobile-navigation-trigger" onClick={() => setNavigationOpen(true)} type="button"><span /><span /></button>
             <nav aria-label="Breadcrumb" className="breadcrumbs">
-              <span>Admin</span><span aria-hidden="true">/</span><span aria-current="page">Overview</span>
+              <span>Admin</span><span aria-hidden="true">/</span><span aria-current="page">{breadcrumbLabel(pathname)}</span>
             </nav>
             <details className="account-menu">
               <summary aria-label="Open account controls">

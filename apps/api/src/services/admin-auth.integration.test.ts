@@ -11,6 +11,7 @@ import { ADMIN_SESSION_COOKIE_NAME } from "../lib/admin-session-cookie.js";
 import { createLogger } from "../lib/logger.js";
 import {
   AdminAuthAuditModel,
+  AdminCatalogueAuditModel,
   AdminSessionModel,
   AdminUserModel,
   BrandModel,
@@ -41,6 +42,10 @@ const ownerCredentials = {
 const marketingCredentials = {
   email: "marketing@admin.example.test",
   password: "MarketingPassword!2026",
+};
+const fulfilmentCredentials = {
+  email: "fulfilment@admin.example.test",
+  password: "FulfilmentPassword!2026",
 };
 
 let mongoServer: MongoMemoryReplSet | undefined;
@@ -78,6 +83,7 @@ describe.sequential("admin authentication and RBAC", () => {
     await connectToDatabase(mongoServer.getUri("jewellery-step11-admin-tests"));
     await Promise.all([
       AdminAuthAuditModel.init(),
+      AdminCatalogueAuditModel.init(),
       AdminSessionModel.init(),
       AdminUserModel.init(),
       BrandModel.init(),
@@ -93,6 +99,7 @@ describe.sequential("admin authentication and RBAC", () => {
 
   beforeEach(async () => {
     await AdminAuthAuditModel.collection.deleteMany({});
+    await AdminCatalogueAuditModel.collection.deleteMany({});
     await AdminSessionModel.collection.deleteMany({});
     await AdminUserModel.collection.deleteMany({});
     await OrderModel.collection.deleteMany({});
@@ -130,6 +137,13 @@ describe.sequential("admin authentication and RBAC", () => {
         name: "Test Marketer",
         passwordHash: await hash(marketingCredentials.password, 4),
         role: "marketing",
+      },
+      {
+        brandId,
+        email: fulfilmentCredentials.email,
+        name: "Test Fulfilment",
+        passwordHash: await hash(fulfilmentCredentials.password, 4),
+        role: "fulfilment",
       },
     ]);
   });
@@ -357,6 +371,185 @@ describe.sequential("admin authentication and RBAC", () => {
 
     expect(response.body.data.orders).toEqual({ access: "forbidden" });
     expect(response.body.data.inventory).toEqual({ access: "forbidden" });
+  });
+
+  it("manages product and collection lifecycles without accepting inventory quantities", async () => {
+    const owner = await login();
+    const collectionResponse = await request(app)
+      .post("/api/v1/admin/catalogue/collections")
+      .set("Cookie", owner.cookie)
+      .send({
+        description: "A collection managed through the admin API.",
+        heroImageUrl: "https://example.test/collection.jpg",
+        isFeatured: true,
+        name: "Admin Collection",
+        seo: { title: "Admin Collection SEO" },
+        slug: "admin-collection",
+        sortOrder: 4,
+      })
+      .expect(201);
+    const collectionId = String(collectionResponse.body.data.collectionId);
+    await request(app)
+      .post(`/api/v1/admin/catalogue/collections/${collectionId}/lifecycle`)
+      .set("Cookie", owner.cookie)
+      .send({ targetStatus: "published" })
+      .expect(200);
+
+    const productBody = {
+      badges: ["New"],
+      category: "rings",
+      collectionIds: [collectionId],
+      description: "A richly described managed jewellery product.",
+      isFeatured: true,
+      media: [
+        {
+          alt: "Admin managed ring",
+          url: "https://example.test/admin-ring.jpg",
+        },
+      ],
+      name: "Admin Managed Ring",
+      seo: {
+        description: "A premium search description.",
+        title: "Admin Managed Ring SEO",
+      },
+      shortDescription: "A considered ring.",
+      slug: "admin-managed-ring",
+      tags: ["gold", "ring"],
+      variants: [
+        {
+          colour: "Yellow Gold",
+          compareAtPricePaise: 149_900,
+          finish: "Polished",
+          isActive: true,
+          material: "Gold vermeil",
+          pricePaise: 129_900,
+          size: "7",
+          sku: "ADMIN-RING-001",
+          title: "Gold / Size 7",
+          weightGrams: 4.2,
+        },
+      ],
+    };
+    const createResponse = await request(app)
+      .post("/api/v1/admin/catalogue/products")
+      .set("Cookie", owner.cookie)
+      .send(productBody)
+      .expect(201);
+    const productId = String(createResponse.body.data.productId);
+    const variantId = String(createResponse.body.data.variants[0].variantId);
+    expect(createResponse.body.data.status).toBe("draft");
+    expect(JSON.stringify(createResponse.body.data)).not.toMatch(
+      /onHand|reserved|available|lowStockThreshold/,
+    );
+    const inventory = await InventoryItemModel.findOne({ sku: "ADMIN-RING-001" })
+      .lean()
+      .exec();
+    expect(inventory).toMatchObject({ onHand: 0, reserved: 0 });
+
+    await request(app)
+      .post("/api/v1/admin/catalogue/products")
+      .set("Cookie", owner.cookie)
+      .send({ ...productBody, name: "Duplicate Slug", variants: [{ ...productBody.variants[0], sku: "ADMIN-RING-002" }] })
+      .expect(409);
+    await request(app)
+      .put(`/api/v1/admin/catalogue/products/${productId}`)
+      .set("Cookie", owner.cookie)
+      .send({
+        ...productBody,
+        name: "Inventory Injection",
+        variants: [{ ...productBody.variants[0], onHand: 50, variantId }],
+      })
+      .expect(400);
+    await request(app)
+      .put(`/api/v1/admin/catalogue/products/${productId}`)
+      .set("Cookie", owner.cookie)
+      .send({ ...productBody, variants: [] })
+      .expect(400);
+
+    const updateResponse = await request(app)
+      .put(`/api/v1/admin/catalogue/products/${productId}`)
+      .set("Cookie", owner.cookie)
+      .send({
+        ...productBody,
+        name: "Admin Managed Ring Updated",
+        variants: [{ ...productBody.variants[0], variantId }],
+      })
+      .expect(200);
+    expect(updateResponse.body.data.name).toBe("Admin Managed Ring Updated");
+    expect(await InventoryItemModel.findById(inventory?._id).lean().exec()).toMatchObject({
+      onHand: 0,
+      reserved: 0,
+    });
+
+    await request(app)
+      .post(`/api/v1/admin/catalogue/products/${productId}/lifecycle`)
+      .set("Cookie", owner.cookie)
+      .send({ targetStatus: "published" })
+      .expect(200);
+    const duplicateResponse = await request(app)
+      .post(`/api/v1/admin/catalogue/products/${productId}/duplicate`)
+      .set("Cookie", owner.cookie)
+      .send({})
+      .expect(201);
+    const duplicateProductId = String(duplicateResponse.body.data.productId);
+    expect(duplicateResponse.body.data).toMatchObject({ status: "draft" });
+    expect(duplicateResponse.body.data.slug).toMatch(/-copy/);
+    expect(duplicateResponse.body.data.variants[0].sku).toMatch(/-COPY/);
+
+    await request(app)
+      .post(`/api/v1/admin/catalogue/products/${productId}/lifecycle`)
+      .set("Cookie", owner.cookie)
+      .send({ targetStatus: "archived" })
+      .expect(200);
+    await request(app)
+      .post(`/api/v1/admin/catalogue/products/${productId}/lifecycle`)
+      .set("Cookie", owner.cookie)
+      .send({ targetStatus: "published" })
+      .expect(409);
+
+    const listResponse = await request(app)
+      .get("/api/v1/admin/catalogue/products?q=Updated&page=1&pageSize=10")
+      .set("Cookie", owner.cookie)
+      .expect(200);
+    expect(listResponse.body.data.pagination.totalItems).toBe(2);
+    expect(
+      listResponse.body.data.items.map(
+        (item: Readonly<{ productId: string }>) => item.productId,
+      ),
+    ).toContain(productId);
+    expect(
+      await AdminCatalogueAuditModel.countDocuments({
+        brandId,
+        entityId: new Types.ObjectId(productId),
+      }),
+    ).toBeGreaterThanOrEqual(4);
+    expect(
+      await AdminCatalogueAuditModel.countDocuments({
+        brandId,
+        entityId: new Types.ObjectId(duplicateProductId),
+      }),
+    ).toBeGreaterThanOrEqual(2);
+    await expect(
+      AdminCatalogueAuditModel.updateOne(
+        { brandId, entityId: new Types.ObjectId(productId) },
+        { $set: { actorName: "Tampered actor" } },
+      ).exec(),
+    ).rejects.toThrow("Catalogue audit entries are immutable");
+  });
+
+  it("forbids catalogue management for fulfilment users", async () => {
+    const fulfilment = await login(fulfilmentCredentials);
+    const response = await request(app)
+      .get("/api/v1/admin/catalogue/products")
+      .set("Cookie", fulfilment.cookie)
+      .expect(403);
+    expect(response.body.error.code).toBe("FORBIDDEN");
+    expect(
+      await AdminAuthAuditModel.countDocuments({
+        event: "access_forbidden",
+        permission: "catalogue.manage",
+      }),
+    ).toBe(1);
   });
 
   it("rate limits repeated failed login attempts", async () => {

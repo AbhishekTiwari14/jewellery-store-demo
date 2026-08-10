@@ -13,6 +13,8 @@ import { AdminAuthService } from "../services/admin-auth-service.js";
 import type { AdminAuthServicePort } from "../services/admin-auth-service.js";
 import { AdminOverviewService } from "../services/admin-overview-service.js";
 import type { AdminOverviewServicePort } from "../services/admin-overview-service.js";
+import { AdminCatalogueService } from "../services/admin-catalogue-service.js";
+import type { AdminCatalogueServicePort } from "../services/admin-catalogue-service.js";
 import { BrandConfigService } from "../services/brand-config-service.js";
 import type { PublicBrandConfigLoader } from "../services/brand-config-service.js";
 import {
@@ -30,12 +32,14 @@ import { createInventoryRouter } from "./inventory-routes.js";
 import { createOrderExperienceRouter } from "./order-experience-routes.js";
 import { createAdminAuthRouter } from "./admin-auth-routes.js";
 import { createAdminOverviewRouter } from "./admin-overview-routes.js";
+import { createAdminCatalogueRouter } from "./admin-catalogue-routes.js";
 import { testRouter } from "./test-routes.js";
 
 type ApiRouterOptions = Readonly<{
   databaseReadinessProbe: () => boolean;
   adminAuthService?: AdminAuthServicePort;
   adminOverviewService?: AdminOverviewServicePort;
+  adminCatalogueService?: AdminCatalogueServicePort;
   catalogueService?: PublicCatalogueServicePort;
   cartService?: CartServicePort;
   checkoutService?: CheckoutServicePort;
@@ -57,6 +61,8 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   const adminAuthService = options.adminAuthService ?? new AdminAuthService();
   const adminOverviewService =
     options.adminOverviewService ?? new AdminOverviewService();
+  const adminCatalogueService =
+    options.adminCatalogueService ?? new AdminCatalogueService();
   const brandConfigService = new BrandConfigService();
   const catalogueService = options.catalogueService ?? new CatalogueService();
   const cartService = options.cartService ?? new CartService();
@@ -86,6 +92,9 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   router.use(createAdminAuthRouter(adminAuthService));
   router.use(
     createAdminOverviewRouter(adminAuthService, adminOverviewService),
+  );
+  router.use(
+    createAdminCatalogueRouter(adminAuthService, adminCatalogueService),
   );
   router.use(
     createBrandConfigRouter({

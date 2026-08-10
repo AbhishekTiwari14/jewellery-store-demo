@@ -1,5 +1,6 @@
 export * from "./admin-repository.js";
 export * from "./admin-overview-repository.js";
+export * from "./admin-catalogue-repository.js";
 export * from "./brand-config-repository.js";
 export * from "./cart-repository.js";
 export * from "./catalogue-repository.js";
