@@ -65,6 +65,7 @@ const rawEnvironmentSchema = z
     CORS_ALLOWED_ORIGINS: corsOriginsSchema.optional(),
     DEMO_MODE: booleanEnvironmentSchema.default(false),
     LOG_LEVEL: logLevelSchema.default("info"),
+    MIXPANEL_TOKEN: z.string().trim().min(1).max(200).optional(),
     MONGODB_URI: mongoUriSchema.optional(),
     NODE_ENV: nodeEnvironmentSchema.default("development"),
     ORDER_ACCESS_TOKEN_SECRET: z.string().min(32).optional(),
@@ -146,6 +147,7 @@ export type ApiEnvironment = Readonly<{
   corsAllowedOrigins: readonly string[];
   demoMode: boolean;
   logLevel: z.infer<typeof logLevelSchema>;
+  mixpanelToken?: string;
   mongodbUri: string;
   nodeEnvironment: z.infer<typeof nodeEnvironmentSchema>;
   orderAccessTokenSecret: string;
@@ -174,6 +176,9 @@ export function parseEnvironment(input: NodeJS.ProcessEnv): ApiEnvironment {
       result.data.CORS_ALLOWED_ORIGINS ?? defaultCorsAllowedOrigins,
     demoMode: result.data.DEMO_MODE,
     logLevel: result.data.LOG_LEVEL,
+    ...(result.data.MIXPANEL_TOKEN === undefined
+      ? {}
+      : { mixpanelToken: result.data.MIXPANEL_TOKEN }),
     mongodbUri: result.data.MONGODB_URI ?? defaultMongoUri,
     nodeEnvironment: result.data.NODE_ENV,
     orderAccessTokenSecret:

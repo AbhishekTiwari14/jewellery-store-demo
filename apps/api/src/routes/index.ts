@@ -20,6 +20,7 @@ import type { AdminInventoryServicePort } from "../services/admin-inventory-serv
 import { AdminBusinessService, type AdminBusinessServicePort } from "../services/admin-business-service.js";
 import { AdminOrderService } from "../services/admin-order-service.js";
 import type { AdminOrderServicePort } from "../services/admin-order-service.js";
+import { AnalyticsService, type AnalyticsServicePort } from "../services/analytics-service.js";
 import { BrandConfigService } from "../services/brand-config-service.js";
 import type { PublicBrandConfigLoader } from "../services/brand-config-service.js";
 import {
@@ -28,6 +29,8 @@ import {
   type EmailProvider,
 } from "../services/email-provider.js";
 import { OrderExperienceService } from "../services/order-experience-service.js";
+import { MixpanelNodeAdapter } from "../services/mixpanel-node-adapter.js";
+import { createAnalyticsRouter } from "./analytics-routes.js";
 import { createBrandConfigRouter } from "./brand-config-routes.js";
 import { createCatalogueRouter } from "./catalogue-routes.js";
 import { createCartRouter } from "./cart-routes.js";
@@ -51,6 +54,7 @@ type ApiRouterOptions = Readonly<{
   adminInventoryService?: AdminInventoryServicePort;
   adminBusinessService?: AdminBusinessServicePort;
   adminOrderService?: AdminOrderServicePort;
+  analyticsService?: AnalyticsServicePort;
   catalogueService?: PublicCatalogueServicePort;
   cartService?: CartServicePort;
   checkoutService?: CheckoutServicePort;
@@ -60,6 +64,7 @@ type ApiRouterOptions = Readonly<{
   inventoryService?: InventoryServicePort;
   loadBrandConfig?: PublicBrandConfigLoader;
   logger: Logger;
+  mixpanelToken?: string;
   orderAccessTokenSecret: string;
   production: boolean;
   resendApiKey?: string;
@@ -80,6 +85,14 @@ export function createApiRouter(options: ApiRouterOptions): Router {
     new AdminInventoryService({ inventoryService });
   const adminOrderService = options.adminOrderService ?? new AdminOrderService(options.demoMode, { inventoryService });
   const adminBusinessService = options.adminBusinessService ?? new AdminBusinessService();
+  const analyticsService =
+    options.analyticsService ??
+    new AnalyticsService({
+      logger: options.logger,
+      ...(options.mixpanelToken === undefined
+        ? {}
+        : { forwarder: new MixpanelNodeAdapter(options.mixpanelToken) }),
+    });
   const brandConfigService = new BrandConfigService();
   const catalogueService = options.catalogueService ?? new CatalogueService();
   const cartService = options.cartService ?? new CartService();
@@ -99,12 +112,16 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   });
   const checkoutService =
     options.checkoutService ??
-    new CheckoutService(options.demoMode, { orderExperienceService });
+    new CheckoutService(options.demoMode, {
+      analyticsService,
+      orderExperienceService,
+    });
   const loadBrandConfig =
     options.loadBrandConfig ??
     (() => brandConfigService.getPublicBrandConfig());
 
   router.use(createHealthRouter(options.databaseReadinessProbe));
+  router.use(createAnalyticsRouter(analyticsService));
   router.use(createAdminAuthRouter(adminAuthService));
   router.use(
     createAdminOverviewRouter(adminAuthService, adminOverviewService),

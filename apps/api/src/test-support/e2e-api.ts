@@ -7,6 +7,7 @@ const environmentKeys = [
   "CORS_ALLOWED_ORIGINS",
   "DEMO_MODE",
   "LOG_LEVEL",
+  "MIXPANEL_TOKEN",
   "MONGODB_URI",
   "NODE_ENV",
   "PORT",
@@ -45,6 +46,7 @@ export async function startE2eApi(
       options.corsAllowedOrigin ?? "http://127.0.0.1:3010";
     process.env.DEMO_MODE = "true";
     process.env.LOG_LEVEL = "silent";
+    Reflect.deleteProperty(process.env, "MIXPANEL_TOKEN");
     process.env.MONGODB_URI = mongoServer.getUri("jewellery-commerce-e2e");
     Reflect.set(process.env, "NODE_ENV", "test");
     process.env.PORT = String(E2E_API_PORT);
@@ -63,7 +65,9 @@ export async function startE2eApi(
 
     await connectToDatabase();
     await seedDemoData({ demoMode: true, reset: true });
-    const app = createApp(environment, { enableTestRoutes: true });
+    const e2eEnvironment = { ...environment };
+    Reflect.deleteProperty(e2eEnvironment, "mixpanelToken");
+    const app = createApp(e2eEnvironment, { enableTestRoutes: true });
     server = await new Promise<Server>((resolve, reject) => {
       const listeningServer = app.listen(E2E_API_PORT, () =>
         resolve(listeningServer),

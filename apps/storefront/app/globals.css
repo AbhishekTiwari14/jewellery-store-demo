@@ -2668,6 +2668,38 @@ h3.heading {
   }
 }
 
+.consent-banner {
+  position: fixed;
+  z-index: 100;
+  width: min(38rem, calc(100% - 2rem));
+  bottom: 1rem;
+  left: 1rem;
+  display: flex;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  padding: 1rem;
+  background: var(--brand-background);
+  box-shadow: 0 1.4rem 4rem rgb(25 18 15 / 22%);
+  gap: 1rem;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.consent-banner strong,
+.consent-banner p { display: block; margin: 0; }
+.consent-banner strong { font-family: var(--brand-font-heading); font-size: 1rem; }
+.consent-banner p { max-width: 44rem; margin-top: .35rem; color: var(--muted); font-size: .75rem; line-height: 1.55; }
+.consent-banner > div:last-child { display: flex; width: 100%; gap: .5rem; }
+.consent-banner button { border: 1px solid var(--brand-text); border-radius: 999px; padding: .65rem .85rem; background: transparent; color: var(--brand-text); font-size: .67rem; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; }
+.consent-banner button { flex: 1; }
+.consent-banner .consent-accept { background: var(--brand-text); color: var(--brand-background); }
+
+@media (max-width: 42rem) {
+  .consent-banner { align-items: stretch; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

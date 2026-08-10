@@ -17,6 +17,7 @@
     "test": "vitest run --exclude=dist/**"
   },
   "dependencies": {
+    "@jewellery/analytics": "workspace:*",
     "zod": "4.4.3"
   },
   "devDependencies": {

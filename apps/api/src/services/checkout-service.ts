@@ -37,11 +37,13 @@ import type {
   OrderExperienceServicePort,
 } from "./order-experience-service.js";
 import { DiscountService, type DiscountServicePort } from "./discount-service.js";
+import type { AnalyticsServicePort } from "./analytics-service.js";
 
 const RESERVATION_LIFETIME_MS = 15 * 60 * 1_000;
 const MAX_ORDER_NUMBER_ATTEMPTS = 5;
 
 type CheckoutServiceDependencies = Readonly<{
+  analyticsService?: Pick<AnalyticsServicePort, "recordCheckoutOutcome">;
   brandRepository?: BrandConfigRepositoryPort;
   cartRepository?: CartRepositoryPort;
   discountService?: DiscountServicePort;
@@ -74,6 +76,9 @@ function reservationId(orderId: string, inventoryItemId: string): string {
 }
 
 export class CheckoutService implements CheckoutServicePort {
+  private readonly analyticsService:
+    | Pick<AnalyticsServicePort, "recordCheckoutOutcome">
+    | undefined;
   private readonly brandRepository: BrandConfigRepositoryPort;
   private readonly cartRepository: CartRepositoryPort;
   private readonly demoMode: boolean;
@@ -92,6 +97,7 @@ export class CheckoutService implements CheckoutServicePort {
     demoMode: boolean,
     dependencies: CheckoutServiceDependencies,
   ) {
+    this.analyticsService = dependencies.analyticsService;
     this.brandRepository =
       dependencies.brandRepository ?? new BrandConfigRepository();
     this.cartRepository = dependencies.cartRepository ?? new CartRepository();
@@ -246,6 +252,7 @@ export class CheckoutService implements CheckoutServicePort {
       order,
       payment,
     });
+    await this.analyticsService?.recordCheckoutOutcome(settled);
     const communication =
       await this.orderExperienceService.afterCheckout(settled);
 

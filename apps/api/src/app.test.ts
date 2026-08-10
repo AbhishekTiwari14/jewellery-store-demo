@@ -141,6 +141,21 @@ describe("API foundation", () => {
     expect(response.body.error.details.location).toBe("query");
   });
 
+  it("rejects analytics event names outside the client allowlist", async () => {
+    const response = await request(testApp)
+      .post("/api/v1/analytics/events")
+      .send({
+        anonymousId: "9f1522d4-29d7-4c08-af84-8aa0a3808498",
+        eventId: "8c14c6d7-f43e-4fc5-93bf-09bddf89bcc2",
+        name: "Order Completed",
+        properties: { totalPaise: 1 },
+        sessionId: "71c47b0f-f25e-40d6-a7ea-41a0dce16fab",
+      })
+      .expect(400);
+
+    expect(response.body.error.code).toBe(ERROR_CODES.VALIDATION_ERROR);
+  });
+
   it("returns the standard not-found envelope", async () => {
     const response = await request(testApp).get("/api/v1/unknown").expect(404);
 

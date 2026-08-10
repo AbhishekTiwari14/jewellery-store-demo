@@ -9,6 +9,7 @@ describe("parseEnvironment", () => {
         "https://store.example.test/,https://admin.example.test,https://store.example.test",
       DEMO_MODE: "true",
       LOG_LEVEL: "debug",
+      MIXPANEL_TOKEN: "mixpanel-test-token",
       MONGODB_URI: "mongodb+srv://demo.example.test/jewellery",
       NODE_ENV: "production",
       ORDER_ACCESS_TOKEN_SECRET: "production-order-access-secret-at-least-32-characters",
@@ -25,6 +26,7 @@ describe("parseEnvironment", () => {
       corsAllowedOrigins: ["https://store.example.test", "https://admin.example.test"],
       demoMode: true,
       logLevel: "debug",
+      mixpanelToken: "mixpanel-test-token",
       mongodbUri: "mongodb+srv://demo.example.test/jewellery",
       nodeEnvironment: "production",
       orderAccessTokenSecret:

@@ -46,7 +46,7 @@ export class BrandConfigService {
           ? {}
           : { whatsappPhone: brand.contact.whatsappPhone }),
       },
-      content: brand.content,
+      content: brand.toObject().content,
       currency: brand.currency,
       features: {
         analyticsEnabled: brand.features.analyticsEnabled,

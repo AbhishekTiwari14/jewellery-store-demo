@@ -1,6 +1,9 @@
 "use client";
 
 import {
+  ANALYTICS_EVENT_NAMES,
+} from "@jewellery/analytics";
+import {
   guestCheckoutBodySchema,
   type DemoPaymentOutcome,
   type GuestCheckoutResult,
@@ -12,6 +15,7 @@ import { submitGuestCheckout } from "../../lib/checkout-api";
 import { formatMoneyPaise } from "../../lib/money";
 import { useCart } from "../cart/cart-provider";
 import { Button, FormField, Heading, Input } from "../ui/primitives";
+import { useAnalytics } from "../analytics/analytics-provider";
 
 type CheckoutPageContentProps = Readonly<{
   demoMode: boolean;
@@ -52,6 +56,7 @@ export function CheckoutPageContent({
   locale,
 }: CheckoutPageContentProps) {
   const { cart, error: cartError, isLoading, refreshCart } = useCart();
+  const track = useAnalytics();
   const idempotencyKey = useRef<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -92,10 +97,22 @@ export function CheckoutPageContent({
       return;
     }
 
+    track(ANALYTICS_EVENT_NAMES.CONTACT_SUBMITTED, {});
+    track(ANALYTICS_EVENT_NAMES.ADDRESS_SUBMITTED, {});
+    track(ANALYTICS_EVENT_NAMES.CHECKOUT_STARTED, {
+      itemCount: Math.max(1, cart?.itemCount ?? 1),
+    });
+    track(ANALYTICS_EVENT_NAMES.PAYMENT_STARTED, { provider: "demo" });
+
     setIsSubmitting(true);
 
     try {
       const checkoutResult = await submitGuestCheckout(parsed.data);
+      if (discountCode !== "") {
+        track(ANALYTICS_EVENT_NAMES.COUPON_APPLIED, {
+          accepted: checkoutResult.discountPaise > 0,
+        });
+      }
       setResult(checkoutResult);
 
       if (checkoutResult.paymentStatus === "paid") {

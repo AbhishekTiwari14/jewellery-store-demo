@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowIcon } from "../../../../components/icons";
 import { ProductGallery } from "../../../../components/product/product-gallery";
 import { ProductPurchasePanel } from "../../../../components/product/product-purchase-panel";
+import { ProductViewTracker } from "../../../../components/analytics/product-view-tracker";
 import {
   Badge,
   ButtonLink,
@@ -55,6 +56,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   return (
     <Section className="product-detail">
+      <ProductViewTracker productId={product.productId} slug={product.slug} />
       <Container>
         <nav aria-label="Breadcrumb" className="breadcrumb">
           <Link href="/">Home</Link>
@@ -88,6 +90,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             <ProductPurchasePanel
               currency={brand.currency}
               locale={brand.locale}
+              productId={product.productId}
               productName={product.name}
               variants={product.variants}
             />

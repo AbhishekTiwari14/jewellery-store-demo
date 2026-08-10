@@ -97,6 +97,12 @@ Production startup requires `CORS_ALLOWED_ORIGINS`. Set it to the deployed store
 
 The Vercel-compatible entry point is `apps/api/api/index.ts`. Local and Vercel entry points use the cached Mongoose connection. `/api/v1/health` reports process liveness, while `/api/v1/ready` returns `503 SERVICE_UNAVAILABLE` until MongoDB is connected.
 
+## Analytics and consent
+
+Storefront analytics is first-party and opt-in. Until a visitor chooses **Allow analytics**, the browser creates no analytics identifiers and sends no analytics events. Accepted events are validated against the shared typed allowlist, stripped to the safe properties defined for that event, and stored through `POST /api/v1/analytics/events`. Browser requests cannot submit purchase values or trusted order events.
+
+Mixpanel forwarding is optional. Set `NEXT_PUBLIC_MIXPANEL_TOKEN` on the storefront to forward consented browser events, and `MIXPANEL_TOKEN` on the API to forward server-authoritative paid/failed order events. Configure neither value to keep analytics entirely in MongoDB. Mixpanel delivery failures are logged and never change checkout state.
+
 ## White-label storefront shell
 
 The Step 5 storefront loads `GET /api/v1/brand-config` on the server. The endpoint exposes only the shared public `BrandConfig` projection and the `DEMO_MODE` boolean; database-only brand fields never enter the browser response. Brand colours and typography become CSS variables used throughout the shell.

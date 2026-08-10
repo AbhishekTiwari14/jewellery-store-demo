@@ -13,7 +13,7 @@ const analyticsPropertySchema = new Schema(
       validate: {
         message: "Analytics property keys must not identify sensitive data.",
         validator: (key: string): boolean =>
-          !/(?:address|card|phone|private.?note|upi)/i.test(key),
+          !/(?:address|card|email|password|phone|private.?note|token|upi)/i.test(key),
       },
     },
     numberValue: { default: null, type: Number },
@@ -53,9 +53,12 @@ export const analyticsEventSchema = new Schema(
       required: true,
       type: String,
     },
+    eventId: { default: null, trim: true, type: String },
     occurredAt: { required: true, type: Date },
     properties: { default: () => [], type: [analyticsPropertySchema] },
     sessionId: { default: null, trim: true, type: String },
+    source: { default: "client", enum: ["client", "server"], type: String },
+    sourceKey: { default: null, trim: true, type: String },
   },
   baseSchemaOptions,
 );
@@ -63,6 +66,14 @@ export const analyticsEventSchema = new Schema(
 analyticsEventSchema.index(
   { brandId: 1, name: 1, occurredAt: -1 },
   { name: "analytics_event_name_time" },
+);
+analyticsEventSchema.index(
+  { brandId: 1, sourceKey: 1 },
+  {
+    name: "analytics_event_source_unique",
+    partialFilterExpression: { sourceKey: { $type: "string" } },
+    unique: true,
+  },
 );
 analyticsEventSchema.index(
   { brandId: 1, anonymousId: 1, occurredAt: -1 },

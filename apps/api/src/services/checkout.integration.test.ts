@@ -11,6 +11,7 @@ import {
 } from "../db/connection.js";
 import { createLogger } from "../lib/logger.js";
 import {
+  AnalyticsEventModel,
   BrandModel,
   CartModel,
   CouponClaimModel,
@@ -101,6 +102,7 @@ beforeAll(async () => {
   });
   await connectToDatabase(mongoServer.getUri("jewellery-step9-checkout-tests"));
   await Promise.all([
+    AnalyticsEventModel.init(),
     BrandModel.init(),
     CartModel.init(),
     CouponClaimModel.init(),
@@ -122,6 +124,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   fakeEmailProvider.messages.length = 0;
   fakeEmailProvider.shouldFail = false;
+  await AnalyticsEventModel.collection.deleteMany({});
   await EmailDeliveryModel.collection.deleteMany({});
   await InventoryReservationModel.collection.deleteMany({});
   await InventoryMovementModel.collection.deleteMany({});
@@ -221,6 +224,39 @@ afterAll(async () => {
 });
 
 describe("guest checkout API integration", () => {
+  it("stores idempotent client events with only allowlisted properties", async () => {
+    const input = {
+      anonymousId: "9f1522d4-29d7-4c08-af84-8aa0a3808498",
+      eventId: "8c14c6d7-f43e-4fc5-93bf-09bddf89bcc2",
+      name: "Product Viewed",
+      properties: {
+        address: "must be stripped",
+        pricePaise: 1,
+        productId: productId.toString(),
+        slug: "checkout-test-ring",
+      },
+      sessionId: "71c47b0f-f25e-40d6-a7ea-41a0dce16fab",
+    };
+    await request(app).post("/api/v1/analytics/events").send(input).expect(202);
+    await request(app).post("/api/v1/analytics/events").send(input).expect(202);
+
+    const events = await AnalyticsEventModel.find({ brandId }).lean().exec();
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      anonymousId: input.anonymousId,
+      name: "Product Viewed",
+      sessionId: input.sessionId,
+      source: "client",
+    });
+    expect(events[0]?.properties).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: "productId", stringValue: productId.toString() }),
+        expect.objectContaining({ key: "slug", stringValue: "checkout-test-ring" }),
+      ]),
+    );
+    expect(events[0]?.properties).toHaveLength(2);
+  });
+
   it("creates one paid order and consumes stock only once across retries", async () => {
     const body = checkoutBody("success");
     const first = await postCheckout(body).expect(200);
@@ -273,6 +309,23 @@ describe("guest checkout API integration", () => {
     expect(inventory).toMatchObject({ onHand: 1, reserved: 0 });
     expect(cart?.status).toBe("converted");
     await expect(OrderModel.countDocuments({ brandId })).resolves.toBe(1);
+    const purchaseEvent = await AnalyticsEventModel.findOne({
+      brandId,
+      name: "Order Completed",
+    })
+      .lean()
+      .exec();
+    expect(purchaseEvent).toMatchObject({ source: "server" });
+    expect(purchaseEvent?.properties).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: "subtotalPaise", numberValue: 2_500_000 }),
+        expect.objectContaining({ key: "discountPaise", numberValue: 0 }),
+        expect.objectContaining({ key: "totalPaise", numberValue: 2_500_000 }),
+      ]),
+    );
+    await expect(
+      AnalyticsEventModel.countDocuments({ brandId, name: "Order Completed" }),
+    ).resolves.toBe(1);
     await expect(
       InventoryMovementModel.countDocuments({ type: "reservation" }),
     ).resolves.toBe(1);

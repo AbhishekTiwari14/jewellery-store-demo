@@ -13,8 +13,12 @@ const cartApi = vi.hoisted(() => ({
   removeCartItem: vi.fn(),
   updateCartItem: vi.fn(),
 }));
+const track = vi.hoisted(() => vi.fn());
 
 vi.mock("../../lib/cart-api", () => cartApi);
+vi.mock("../analytics/analytics-provider", () => ({
+  useAnalytics: () => track,
+}));
 
 const variants = [
   publicProductVariantSchema.parse({
@@ -52,6 +56,7 @@ describe("ProductPurchasePanel", () => {
         <ProductPurchasePanel
           currency="INR"
           locale="en-IN"
+          productId="65a000000000000000000001"
           productName="Moonstone Ring"
           variants={variants}
         />

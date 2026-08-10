@@ -8,6 +8,7 @@ const checkoutApi = vi.hoisted(() => ({
   submitGuestCheckout: vi.fn(),
 }));
 const refreshCart = vi.hoisted(() => vi.fn());
+const track = vi.hoisted(() => vi.fn());
 
 vi.mock("../../lib/checkout-api", () => checkoutApi);
 vi.mock("../cart/cart-provider", () => ({
@@ -17,6 +18,9 @@ vi.mock("../cart/cart-provider", () => ({
     isLoading: false,
     refreshCart,
   }),
+}));
+vi.mock("../analytics/analytics-provider", () => ({
+  useAnalytics: () => track,
 }));
 
 const paidResult = {

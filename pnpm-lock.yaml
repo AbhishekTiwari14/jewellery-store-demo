@@ -157,6 +157,9 @@ importers:
 
   apps/storefront:
     dependencies:
+      '@jewellery/analytics':
+        specifier: workspace:*
+        version: link:../../packages/analytics
       '@jewellery/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -217,6 +220,10 @@ importers:
         version: 4.1.10(@types/node@26.1.2)(jsdom@27.4.0(@noble/hashes@1.8.0)(supports-color@7.2.0))(vite@8.2.0(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.9))
 
   packages/analytics:
+    dependencies:
+      zod:
+        specifier: 4.4.3
+        version: 4.4.3
     devDependencies:
       vitest:
         specifier: 4.1.10
@@ -234,6 +241,9 @@ importers:
 
   packages/contracts:
     dependencies:
+      '@jewellery/analytics':
+        specifier: workspace:*
+        version: link:../analytics
       zod:
         specifier: 4.4.3
         version: 4.4.3

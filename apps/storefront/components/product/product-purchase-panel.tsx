@@ -1,15 +1,18 @@
 "use client";
 
 import type { PublicProductVariant } from "@jewellery/contracts";
+import { ANALYTICS_EVENT_NAMES } from "@jewellery/analytics";
 import { useMemo, useState } from "react";
 
 import { formatMoneyPaise } from "../../lib/money";
 import { useCart } from "../cart/cart-provider";
 import { Button } from "../ui/primitives";
+import { useAnalytics } from "../analytics/analytics-provider";
 
 type ProductPurchasePanelProps = Readonly<{
   currency: "INR";
   locale: "en-IN";
+  productId: string;
   productName: string;
   variants: readonly PublicProductVariant[];
 }>;
@@ -17,6 +20,7 @@ type ProductPurchasePanelProps = Readonly<{
 export function ProductPurchasePanel({
   currency,
   locale,
+  productId,
   productName,
   variants,
 }: ProductPurchasePanelProps) {
@@ -28,6 +32,7 @@ export function ProductPurchasePanel({
   const quantityIsValid =
     Number.isInteger(quantity) && quantity >= 1 && quantity <= 99;
   const { addItem, error } = useCart();
+  const track = useAnalytics();
   const selected = useMemo(
     () => variants.find((variant) => variant.variantId === selectedId),
     [selectedId, variants],
@@ -46,7 +51,14 @@ export function ProductPurchasePanel({
 
   const addSelectedVariant = async () => {
     setIsAdding(true);
-    await addItem(selected.variantId, quantity);
+    const added = await addItem(selected.variantId, quantity);
+    if (added) {
+      track(ANALYTICS_EVENT_NAMES.ADD_TO_CART, {
+        productId,
+        quantity,
+        variantId: selected.variantId,
+      });
+    }
     setIsAdding(false);
   };
 
@@ -76,7 +88,13 @@ export function ProductPurchasePanel({
               <input
                 checked={selectedId === variant.variantId}
                 name="product-variant"
-                onChange={() => setSelectedId(variant.variantId)}
+                onChange={() => {
+                  setSelectedId(variant.variantId);
+                  track(ANALYTICS_EVENT_NAMES.VARIANT_SELECTED, {
+                    productId,
+                    variantId: variant.variantId,
+                  });
+                }}
                 type="radio"
                 value={variant.variantId}
               />
