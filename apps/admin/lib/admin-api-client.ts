@@ -4,6 +4,10 @@ import {
   adminCollectionOptionsSchema,
   adminCollectionViewSchema,
   adminOverviewSchema,
+  adminInventoryItemSchema,
+  adminInventoryListSchema,
+  adminInventoryMovementListSchema,
+  adminInventoryMutationResultSchema,
   adminProductListSchema,
   adminProductViewSchema,
   adminRevokeOtherSessionsResultSchema,
@@ -17,6 +21,15 @@ import {
   type AdminCollectionView,
   type AdminLogoutResult,
   type AdminOverview,
+  type AdminInventoryAdjustmentBody,
+  type AdminInventoryExportQuery,
+  type AdminInventoryItem,
+  type AdminInventoryList,
+  type AdminInventoryListQuery,
+  type AdminInventoryMovementList,
+  type AdminInventoryMovementListQuery,
+  type AdminInventoryMutationResult,
+  type AdminInventoryThresholdBody,
   type AdminProductInput,
   type AdminProductList,
   type AdminProductView,
@@ -134,6 +147,98 @@ export function getAdminSession(): Promise<AdminSessionView> {
 
 export function getAdminOverview(): Promise<AdminOverview> {
   return requestAdminApi("/api/v1/admin/overview", adminOverviewSchema);
+}
+
+function inventoryQuery(
+  query: AdminInventoryExportQuery | AdminInventoryListQuery,
+): string {
+  const parameters = new URLSearchParams({
+    ...(query.q === undefined ? {} : { q: query.q }),
+    ...(query.stockStatus === undefined ? {} : { stockStatus: query.stockStatus }),
+    ...("page" in query
+      ? { page: String(query.page), pageSize: String(query.pageSize) }
+      : {}),
+  });
+  return parameters.toString();
+}
+
+export function listAdminInventory(
+  query: AdminInventoryListQuery,
+): Promise<AdminInventoryList> {
+  return requestAdminApi(
+    `/api/v1/admin/inventory?${inventoryQuery(query)}`,
+    adminInventoryListSchema,
+  );
+}
+
+export function getAdminInventoryItem(
+  inventoryItemId: string,
+): Promise<AdminInventoryItem> {
+  return requestAdminApi(
+    `/api/v1/admin/inventory/${encodeURIComponent(inventoryItemId)}`,
+    adminInventoryItemSchema,
+  );
+}
+
+export function listAdminInventoryMovements(
+  inventoryItemId: string,
+  query: AdminInventoryMovementListQuery,
+): Promise<AdminInventoryMovementList> {
+  const parameters = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+    ...(query.type === undefined ? {} : { type: query.type }),
+  });
+  return requestAdminApi(
+    `/api/v1/admin/inventory/${encodeURIComponent(inventoryItemId)}/movements?${parameters.toString()}`,
+    adminInventoryMovementListSchema,
+  );
+}
+
+export function adjustAdminInventory(
+  inventoryItemId: string,
+  input: AdminInventoryAdjustmentBody,
+): Promise<AdminInventoryMutationResult> {
+  return requestAdminApi(
+    `/api/v1/admin/inventory/${encodeURIComponent(inventoryItemId)}/adjustments`,
+    adminInventoryMutationResultSchema,
+    { body: JSON.stringify(input), method: "POST" },
+  );
+}
+
+export function setAdminInventoryThreshold(
+  inventoryItemId: string,
+  input: AdminInventoryThresholdBody,
+): Promise<AdminInventoryMutationResult> {
+  return requestAdminApi(
+    `/api/v1/admin/inventory/${encodeURIComponent(inventoryItemId)}/threshold`,
+    adminInventoryMutationResultSchema,
+    { body: JSON.stringify(input), method: "PATCH" },
+  );
+}
+
+export async function downloadAdminInventoryCsv(
+  query: AdminInventoryExportQuery,
+): Promise<Readonly<{ blob: Blob; filename: string }>> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}/api/v1/admin/inventory/export.csv?${inventoryQuery(query)}`,
+      { credentials: "include", signal: AbortSignal.timeout(15_000) },
+    );
+  } catch (error: unknown) {
+    throw new AdminApiError("The inventory export could not reach its API.", {
+      cause: error,
+    });
+  }
+  if (!response.ok) {
+    throw new AdminApiError(`The inventory export returned HTTP ${response.status}.`, {
+      statusCode: response.status,
+    });
+  }
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? "inventory.csv";
+  return { blob: await response.blob(), filename };
 }
 
 function catalogueQuery(query: AdminCatalogueListQuery): string {

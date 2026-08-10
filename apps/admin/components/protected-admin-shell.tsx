@@ -54,6 +54,8 @@ function NavigationItem({
 }
 
 function breadcrumbLabel(pathname: string): string {
+  if (pathname.startsWith("/inventory/")) return "Inventory item";
+  if (pathname === "/inventory") return "Inventory";
   if (pathname.includes("/catalogue/products/")) return pathname.endsWith("/new") ? "New product" : pathname.endsWith("/preview") ? "Product preview" : "Edit product";
   if (pathname === "/catalogue/products") return "Products";
   if (pathname.includes("/catalogue/collections/")) return pathname.endsWith("/new") ? "New collection" : "Edit collection";
@@ -163,7 +165,7 @@ export function ProtectedAdminShell({ children }: Readonly<{ children: ReactNode
             </Link>
             <p>Operations</p>
             <NavigationItem currentPath={pathname} label="Orders" onNavigate={() => setNavigationOpen(false)} permission="orders.view" session={session} />
-            <NavigationItem currentPath={pathname} label="Inventory" onNavigate={() => setNavigationOpen(false)} permission="inventory.view" session={session} />
+            <NavigationItem currentPath={pathname} href="/inventory" label="Inventory" onNavigate={() => setNavigationOpen(false)} permission="inventory.view" session={session} />
             <NavigationItem currentPath={pathname} href="/catalogue/products" label="Products" onNavigate={() => setNavigationOpen(false)} permission="catalogue.manage" session={session} />
             <NavigationItem currentPath={pathname} href="/catalogue/collections" label="Collections" onNavigate={() => setNavigationOpen(false)} permission="catalogue.manage" session={session} />
             <p>Growth</p>

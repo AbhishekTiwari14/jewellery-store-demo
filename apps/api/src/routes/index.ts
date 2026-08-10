@@ -15,6 +15,8 @@ import { AdminOverviewService } from "../services/admin-overview-service.js";
 import type { AdminOverviewServicePort } from "../services/admin-overview-service.js";
 import { AdminCatalogueService } from "../services/admin-catalogue-service.js";
 import type { AdminCatalogueServicePort } from "../services/admin-catalogue-service.js";
+import { AdminInventoryService } from "../services/admin-inventory-service.js";
+import type { AdminInventoryServicePort } from "../services/admin-inventory-service.js";
 import { BrandConfigService } from "../services/brand-config-service.js";
 import type { PublicBrandConfigLoader } from "../services/brand-config-service.js";
 import {
@@ -33,6 +35,7 @@ import { createOrderExperienceRouter } from "./order-experience-routes.js";
 import { createAdminAuthRouter } from "./admin-auth-routes.js";
 import { createAdminOverviewRouter } from "./admin-overview-routes.js";
 import { createAdminCatalogueRouter } from "./admin-catalogue-routes.js";
+import { createAdminInventoryRouter } from "./admin-inventory-routes.js";
 import { testRouter } from "./test-routes.js";
 
 type ApiRouterOptions = Readonly<{
@@ -40,6 +43,7 @@ type ApiRouterOptions = Readonly<{
   adminAuthService?: AdminAuthServicePort;
   adminOverviewService?: AdminOverviewServicePort;
   adminCatalogueService?: AdminCatalogueServicePort;
+  adminInventoryService?: AdminInventoryServicePort;
   catalogueService?: PublicCatalogueServicePort;
   cartService?: CartServicePort;
   checkoutService?: CheckoutServicePort;
@@ -63,6 +67,10 @@ export function createApiRouter(options: ApiRouterOptions): Router {
     options.adminOverviewService ?? new AdminOverviewService();
   const adminCatalogueService =
     options.adminCatalogueService ?? new AdminCatalogueService();
+  const inventoryService = options.inventoryService ?? new InventoryService();
+  const adminInventoryService =
+    options.adminInventoryService ??
+    new AdminInventoryService({ inventoryService });
   const brandConfigService = new BrandConfigService();
   const catalogueService = options.catalogueService ?? new CatalogueService();
   const cartService = options.cartService ?? new CartService();
@@ -83,7 +91,6 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   const checkoutService =
     options.checkoutService ??
     new CheckoutService(options.demoMode, { orderExperienceService });
-  const inventoryService = options.inventoryService ?? new InventoryService();
   const loadBrandConfig =
     options.loadBrandConfig ??
     (() => brandConfigService.getPublicBrandConfig());
@@ -95,6 +102,9 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   );
   router.use(
     createAdminCatalogueRouter(adminAuthService, adminCatalogueService),
+  );
+  router.use(
+    createAdminInventoryRouter(adminAuthService, adminInventoryService),
   );
   router.use(
     createBrandConfigRouter({

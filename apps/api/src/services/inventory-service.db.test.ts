@@ -248,4 +248,49 @@ describe("InventoryService with transactional MongoDB repository", () => {
       }),
     ).resolves.toBe(2);
   });
+
+  it("records actor-attributed threshold changes as immutable movements", async () => {
+    const inventory = await createInventory(5);
+    const actorAdminUserId = new Types.ObjectId().toString();
+    const input = {
+      ...inventory,
+      actorAdminUserId,
+      lowStockThreshold: 3,
+      operationId: "threshold_operation_0001",
+      reason: "Raised after a verified seasonal demand review.",
+    };
+
+    await expect(service.setLowStockThreshold(input)).resolves.toMatchObject({
+      changed: true,
+      inventory: { onHand: 5, reserved: 0 },
+      lowStockThreshold: 3,
+    });
+    await expect(service.setLowStockThreshold(input)).resolves.toMatchObject({
+      changed: false,
+      lowStockThreshold: 3,
+    });
+    await expect(
+      service.setLowStockThreshold({ ...input, lowStockThreshold: 4 }),
+    ).rejects.toMatchObject({ code: "CONFLICT", statusCode: 409 });
+
+    const movement = await InventoryMovementModel.findOne({
+      sourceKey: "threshold-change:threshold_operation_0001",
+    })
+      .lean()
+      .exec();
+    expect(movement).toMatchObject({
+      lowStockThresholdAfter: 3,
+      note: input.reason,
+      onHandDelta: 0,
+      reservedDelta: 0,
+      type: "threshold_change",
+    });
+    expect(movement?.actorAdminUserId?.toString()).toBe(actorAdminUserId);
+    await expect(
+      InventoryMovementModel.updateOne(
+        { _id: movement?._id },
+        { $set: { note: "Tampered reason" } },
+      ).exec(),
+    ).rejects.toThrow("immutable ledger records");
+  });
 });

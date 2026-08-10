@@ -1,4 +1,7 @@
-import { INVENTORY_RESERVATION_STATUSES } from "@jewellery/contracts";
+import {
+  INVENTORY_MOVEMENT_TYPES,
+  INVENTORY_RESERVATION_STATUSES,
+} from "@jewellery/contracts";
 import mongoose, { type InferSchemaType, type Model } from "mongoose";
 
 import {
@@ -11,16 +14,6 @@ import {
 const { model, models, Schema } = mongoose;
 
 const reservationIdPattern = /^[A-Za-z0-9_-]{8,128}$/;
-
-export const INVENTORY_MOVEMENT_TYPES = [
-  "purchase",
-  "sale",
-  "reservation",
-  "reservation_released",
-  "return",
-  "damage",
-  "manual_adjustment",
-] as const;
 
 export function calculateAvailableStock(stock: {
   onHand: number;
@@ -84,6 +77,13 @@ export const inventoryMovementSchema = new Schema(
       required: true,
       type: Schema.Types.ObjectId,
     },
+    lowStockThresholdAfter: {
+      default: null,
+      immutable: true,
+      max: Number.MAX_SAFE_INTEGER,
+      min: 0,
+      type: Number,
+    },
     note: { default: null, immutable: true, trim: true, type: String },
     occurredAt: { default: Date.now, immutable: true, required: true, type: Date },
     onHandAfter: { ...nonNegativeIntegerField(), immutable: true },
@@ -113,10 +113,46 @@ export const inventoryMovementSchema = new Schema(
 );
 
 inventoryMovementSchema.pre("validate", function validateMovement() {
-  if (this.onHandDelta === 0 && this.reservedDelta === 0) {
+  if (
+    this.onHandDelta === 0 &&
+    this.reservedDelta === 0 &&
+    this.type !== "threshold_change"
+  ) {
     this.invalidate(
       "onHandDelta",
       "An inventory movement must change on-hand or reserved stock.",
+    );
+  }
+
+  if (
+    this.type === "threshold_change" &&
+    (this.lowStockThresholdAfter === null ||
+      this.lowStockThresholdAfter === undefined)
+  ) {
+    this.invalidate(
+      "lowStockThresholdAfter",
+      "Threshold movements require the resulting low-stock threshold.",
+    );
+  }
+
+  if (
+    this.type === "threshold_change" &&
+    (this.onHandDelta !== 0 || this.reservedDelta !== 0)
+  ) {
+    this.invalidate(
+      "onHandDelta",
+      "Threshold movements cannot change stock balances.",
+    );
+  }
+
+  if (
+    this.type !== "threshold_change" &&
+    this.lowStockThresholdAfter !== null &&
+    this.lowStockThresholdAfter !== undefined
+  ) {
+    this.invalidate(
+      "lowStockThresholdAfter",
+      "Only threshold movements can record a low-stock threshold.",
     );
   }
 

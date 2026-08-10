@@ -157,6 +157,9 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
 .status-draft { border-color: #c9b99f; color: #695430; background: #fff9ee; }
 .status-published { border-color: #9fbea5; color: #315b39; background: #eff8f1; }
 .status-archived { border-color: #c5b9b2; color: #665d57; background: #f2efec; }
+.status-in_stock { border-color: #9fbea5; color: #315b39; background: #eff8f1; }
+.status-low_stock { border-color: #d5c19b; color: #72551e; background: #fff9eb; }
+.status-out_of_stock { border-color: #d3aaaa; color: #812f2f; background: #fff1f0; }
 .editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .55rem; }
 .editor-actions .danger-action { border-color: #8a4646; color: #7d2828; }
 .catalogue-form-error { border: 1px solid #b96b6b; background: #fff0ee; color: #7a2929; padding: .9rem 1rem; }
@@ -198,6 +201,27 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
 .preview-layout section > p:not(.eyebrow, .preview-price), .preview-description { color: var(--muted); line-height: 1.7; }
 .preview-variants { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.5rem 0; }
 .preview-variants span { border: 1px solid var(--line); padding: .6rem .8rem; font-size: .68rem; }
+.inventory-page .catalogue-title > button { flex: 0 0 auto; }
+.inventory-balance-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.inventory-balance-grid article { min-height: 10rem; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 1.25rem; background: var(--surface); }
+.inventory-balance-grid span { color: var(--muted); font-size: .64rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.inventory-balance-grid strong { display: block; margin-top: 2rem; font: 500 2.7rem Georgia, serif; }
+.inventory-balance-grid .inventory-balance-accent { background: var(--ink); color: white; }
+.inventory-balance-grid .inventory-balance-accent span { color: #cbbeb5; }
+.inventory-derived-note { margin: 0; border: 1px solid var(--line); border-top: 0; padding: .85rem 1rem; color: var(--muted); background: #fbf7f1; font-size: .7rem; }
+.inventory-action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+.inventory-action-form { display: grid; gap: 1rem; }
+.inventory-action-form h2 { margin: 0; font: 500 1.8rem Georgia, serif; }
+.inventory-action-form > div > p:last-child { color: var(--muted); font-size: .72rem; line-height: 1.55; }
+.inventory-action-form label, .inventory-history .catalogue-section-heading label { display: grid; gap: .45rem; color: var(--muted); font-size: .67rem; font-weight: 700; }
+.inventory-action-form input, .inventory-action-form textarea, .inventory-history select { width: 100%; border: 1px solid var(--line); border-radius: .2rem; background: white; color: var(--ink); padding: .78rem .85rem; outline: none; }
+.inventory-action-form textarea { resize: vertical; }
+.inventory-action-form button { justify-self: start; }
+.inventory-history { margin-top: 1rem; }
+.inventory-history .catalogue-loading, .inventory-history .catalogue-empty { min-height: 10rem; border: 0; }
+.inventory-history .catalogue-table-wrap { margin: 0; }
+.inventory-notice { margin: 0 0 1rem; }
+.inventory-permission { margin-top: 1rem; border: 1px solid var(--line); background: var(--surface); }
 
 @media (max-width: 1100px) {
   .overview-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -231,6 +255,8 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
   .repeater-row { grid-template-columns: 1fr 1fr; }
   .preview-layout { grid-template-columns: 1fr; }
   .preview-layout section { position: static; }
+  .inventory-balance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inventory-action-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 620px) {
@@ -243,6 +269,7 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
   .form-grid .full-field { grid-column: auto; }
   .repeater-row { grid-template-columns: 1fr; }
   .catalogue-audit li { grid-template-columns: 1fr; gap: .3rem; }
+  .inventory-balance-grid { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {

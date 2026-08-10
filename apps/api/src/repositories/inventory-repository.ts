@@ -5,6 +5,8 @@ import type {
   InventoryReserveInput,
   InventoryReturnStockInput,
   InventoryReservationStatus,
+  InventorySetThresholdInput,
+  InventoryMovementType,
 } from "@jewellery/contracts";
 import mongoose, {
   type ClientSession,
@@ -39,6 +41,7 @@ export type InventoryMovementCreateInput = Readonly<{
   actorAdminUserId?: Types.ObjectId;
   brandId: Types.ObjectId;
   inventoryItemId: Types.ObjectId;
+  lowStockThresholdAfter?: number;
   note?: string;
   occurredAt?: Date;
   onHandAfter: number;
@@ -48,14 +51,7 @@ export type InventoryMovementCreateInput = Readonly<{
   reservedAfter: number;
   reservedDelta: number;
   sourceKey: string;
-  type:
-    | "damage"
-    | "manual_adjustment"
-    | "purchase"
-    | "reservation"
-    | "reservation_released"
-    | "return"
-    | "sale";
+  type: InventoryMovementType;
 }>;
 
 export type InventoryState = Readonly<{
@@ -81,6 +77,12 @@ export type InventoryMutationRecord = Readonly<{
   changed: boolean;
   inventory: InventoryState;
   reservation?: InventoryReservationRecord;
+}>;
+
+export type InventoryThresholdMutationRecord = Readonly<{
+  changed: boolean;
+  inventory: InventoryState;
+  lowStockThreshold: number;
 }>;
 
 export type ExpiredReservationRecord = Readonly<{
@@ -131,6 +133,10 @@ export interface InventoryRepositoryPort {
     input: InventoryReserveInput,
     now: Date,
   ): Promise<InventoryMutationRecord>;
+  setLowStockThreshold(
+    input: InventorySetThresholdInput,
+    now: Date,
+  ): Promise<InventoryThresholdMutationRecord>;
   returnStock(
     input: InventoryReturnStockInput,
     now: Date,
@@ -158,6 +164,7 @@ type ReservationLeanRecord = Readonly<{
 type MovementLeanRecord = Readonly<{
   actorAdminUserId?: Types.ObjectId | null;
   inventoryItemId: Types.ObjectId;
+  lowStockThresholdAfter?: number | null;
   note?: string | null;
   onHandAfter: number;
   onHandDelta: number;
@@ -166,6 +173,9 @@ type MovementLeanRecord = Readonly<{
   reservedDelta: number;
   type: InventoryMovementCreateInput["type"];
 }>;
+
+type InventoryThresholdLeanRecord = InventoryLeanRecord &
+  Readonly<{ lowStockThreshold: number }>;
 
 function mapInventory(item: InventoryLeanRecord): InventoryState {
   return {
@@ -759,6 +769,90 @@ export class InventoryRepository implements InventoryRepositoryPort {
     });
   }
 
+  public async setLowStockThreshold(
+    input: InventorySetThresholdInput,
+    now: Date,
+  ): Promise<InventoryThresholdMutationRecord> {
+    const sourceKey = `threshold-change:${input.operationId}`;
+
+    return this.withTransaction(async (session) => {
+      const brandId = new Types.ObjectId(input.brandId);
+      const inventoryItemId = new Types.ObjectId(input.inventoryItemId);
+      const existing = await InventoryMovementModel.findOne({
+        brandId,
+        sourceKey,
+      })
+        .session(session)
+        .lean<MovementLeanRecord>()
+        .exec();
+
+      if (existing !== null) {
+        this.requireMatchingMovement(existing, {
+          actorAdminUserId: input.actorAdminUserId,
+          inventoryItemId,
+          lowStockThresholdAfter: input.lowStockThreshold,
+          note: input.reason,
+          onHandDelta: 0,
+          reservedDelta: 0,
+          type: "threshold_change",
+        });
+        const item = await this.requireInventoryThresholdState(
+          brandId,
+          inventoryItemId,
+          session,
+        );
+        return {
+          changed: false,
+          inventory: mapInventory(item),
+          lowStockThreshold: item.lowStockThreshold,
+        };
+      }
+
+      const item = await InventoryItemModel.findOneAndUpdate(
+        { _id: inventoryItemId, brandId, deletedAt: null },
+        { $set: { lowStockThreshold: input.lowStockThreshold } },
+        { new: true, runValidators: true, session },
+      )
+        .select({ lowStockThreshold: 1, onHand: 1, reserved: 1 })
+        .lean<InventoryThresholdLeanRecord>()
+        .exec();
+
+      if (item === null) {
+        await this.requireInventoryExists(brandId, inventoryItemId, session);
+        throw new InventoryRepositoryError(
+          INVENTORY_REPOSITORY_ERROR_CODES.INVALID_STOCK_STATE,
+          "Low-stock threshold could not be changed.",
+        );
+      }
+
+      await this.saveMovement(
+        {
+          actorAdminUserId: new Types.ObjectId(input.actorAdminUserId),
+          brandId,
+          inventoryItemId,
+          lowStockThresholdAfter: item.lowStockThreshold,
+          note: input.reason,
+          occurredAt: now,
+          onHandAfter: item.onHand,
+          onHandDelta: 0,
+          referenceId: input.operationId,
+          referenceType: "manual",
+          reservedAfter: item.reserved,
+          reservedDelta: 0,
+          sourceKey,
+          type: "threshold_change",
+        },
+        session,
+      );
+
+      return {
+        changed: true,
+        inventory: mapInventory(item),
+        lowStockThreshold: item.lowStockThreshold,
+      };
+    });
+  }
+
   public async findExpiredReservations(
     now: Date,
     limit: number,
@@ -881,11 +975,37 @@ export class InventoryRepository implements InventoryRepositoryPort {
     await movement.save({ session });
   }
 
+  private async requireInventoryThresholdState(
+    brandId: Types.ObjectId,
+    inventoryItemId: Types.ObjectId,
+    session: ClientSession,
+  ): Promise<InventoryThresholdLeanRecord> {
+    const item = await InventoryItemModel.findOne({
+      _id: inventoryItemId,
+      brandId,
+      deletedAt: null,
+    })
+      .select({ lowStockThreshold: 1, onHand: 1, reserved: 1 })
+      .session(session)
+      .lean<InventoryThresholdLeanRecord>()
+      .exec();
+
+    if (item === null) {
+      throw new InventoryRepositoryError(
+        INVENTORY_REPOSITORY_ERROR_CODES.INVENTORY_NOT_FOUND,
+        "Inventory item was not found.",
+      );
+    }
+
+    return item;
+  }
+
   private requireMatchingMovement(
     movement: MovementLeanRecord,
     expected: Readonly<{
       actorAdminUserId?: string | null;
       inventoryItemId: Types.ObjectId;
+      lowStockThresholdAfter?: number;
       note?: string;
       onHandDelta: number;
       referenceId?: string;
@@ -899,6 +1019,8 @@ export class InventoryRepository implements InventoryRepositoryPort {
       movement.onHandDelta !== expected.onHandDelta ||
       movement.reservedDelta !== expected.reservedDelta ||
       movement.type !== expected.type ||
+      (expected.lowStockThresholdAfter !== undefined &&
+        movement.lowStockThresholdAfter !== expected.lowStockThresholdAfter) ||
       (expected.actorAdminUserId !== undefined &&
         (movement.actorAdminUserId?.toString() ?? null) !==
           expected.actorAdminUserId) ||

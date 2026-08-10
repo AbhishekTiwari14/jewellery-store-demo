@@ -28,11 +28,13 @@ import type { EmailProvider } from "./services/email-provider.js";
 import type { AdminAuthServicePort } from "./services/admin-auth-service.js";
 import type { AdminOverviewServicePort } from "./services/admin-overview-service.js";
 import type { AdminCatalogueServicePort } from "./services/admin-catalogue-service.js";
+import type { AdminInventoryServicePort } from "./services/admin-inventory-service.js";
 
 type CreateAppOptions = Readonly<{
   adminAuthService?: AdminAuthServicePort;
   adminOverviewService?: AdminOverviewServicePort;
   adminCatalogueService?: AdminCatalogueServicePort;
+  adminInventoryService?: AdminInventoryServicePort;
   databaseReadinessProbe?: () => boolean;
   catalogueService?: PublicCatalogueServicePort;
   cartService?: CartServicePort;
@@ -49,6 +51,7 @@ function createCorsOptions(config: ApiEnvironment): CorsOptions {
 
   return {
     credentials: true,
+    exposedHeaders: ["Content-Disposition"],
     origin: (origin, callback) => {
       if (origin === undefined || allowedOrigins.has(origin)) {
         callback(null, true);
@@ -109,6 +112,9 @@ export function createApp(
       ...(options.adminCatalogueService === undefined
         ? {}
         : { adminCatalogueService: options.adminCatalogueService }),
+      ...(options.adminInventoryService === undefined
+        ? {}
+        : { adminInventoryService: options.adminInventoryService }),
       databaseReadinessProbe,
       demoMode: config.demoMode,
       logger: appLogger,

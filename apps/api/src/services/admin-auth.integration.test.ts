@@ -16,6 +16,7 @@ import {
   AdminUserModel,
   BrandModel,
   InventoryItemModel,
+  InventoryMovementModel,
   OrderModel,
   ProductModel,
 } from "../models/index.js";
@@ -88,6 +89,7 @@ describe.sequential("admin authentication and RBAC", () => {
       AdminUserModel.init(),
       BrandModel.init(),
       InventoryItemModel.init(),
+      InventoryMovementModel.init(),
       OrderModel.init(),
       ProductModel.init(),
     ]);
@@ -104,6 +106,7 @@ describe.sequential("admin authentication and RBAC", () => {
     await AdminUserModel.collection.deleteMany({});
     await OrderModel.collection.deleteMany({});
     await ProductModel.collection.deleteMany({});
+    await InventoryMovementModel.collection.deleteMany({});
     await InventoryItemModel.collection.deleteMany({});
     await BrandModel.collection.deleteMany({});
 
@@ -550,6 +553,142 @@ describe.sequential("admin authentication and RBAC", () => {
         permission: "catalogue.manage",
       }),
     ).toBe(1);
+  });
+
+  it("manages inventory through guarded actor-attributed ledger operations", async () => {
+    const owner = await login();
+    const fulfilment = await login(fulfilmentCredentials);
+    const item = await InventoryItemModel.create({
+      brandId,
+      lowStockThreshold: 1,
+      onHand: 2,
+      reserved: 0,
+      sku: "ADMIN-STOCK-001",
+    });
+
+    const listResponse = await request(app)
+      .get("/api/v1/admin/inventory?q=ADMIN-STOCK&page=1&pageSize=20")
+      .set("Cookie", owner.cookie)
+      .expect(200);
+    expect(listResponse.body.data.items).toHaveLength(1);
+    expect(listResponse.body.data.items[0]).toMatchObject({
+      available: 2,
+      inventoryItemId: item._id.toString(),
+      stockStatus: "in_stock",
+    });
+
+    await request(app)
+      .post(`/api/v1/admin/inventory/${item._id.toString()}/adjustments`)
+      .set("Cookie", owner.cookie)
+      .send({
+        delta: 1,
+        onHand: 500,
+        operationId: "admin_adjust_injection_01",
+        reason: "Attempted direct field mutation.",
+      })
+      .expect(400);
+    await request(app)
+      .post(`/api/v1/admin/inventory/${item._id.toString()}/adjustments`)
+      .set("Cookie", owner.cookie)
+      .send({
+        delta: -3,
+        operationId: "admin_adjust_negative_01",
+        reason: "Verified count would be invalid.",
+      })
+      .expect(409);
+
+    const adjustmentResponse = await request(app)
+      .post(`/api/v1/admin/inventory/${item._id.toString()}/adjustments`)
+      .set("Cookie", owner.cookie)
+      .send({
+        delta: 2,
+        operationId: "admin_adjust_valid_001",
+        reason: "Verified two units from the showroom return.",
+      })
+      .expect(200);
+    expect(adjustmentResponse.body.data).toMatchObject({
+      changed: true,
+      item: { available: 4, onHand: 4, reserved: 0 },
+    });
+
+    await request(app)
+      .patch(`/api/v1/admin/inventory/${item._id.toString()}/threshold`)
+      .set("Cookie", owner.cookie)
+      .send({
+        lowStockThreshold: 4,
+        operationId: "admin_threshold_injection_01",
+        reason: "Attempted direct reservation mutation.",
+        reserved: 50,
+      })
+      .expect(400);
+    const thresholdResponse = await request(app)
+      .patch(`/api/v1/admin/inventory/${item._id.toString()}/threshold`)
+      .set("Cookie", owner.cookie)
+      .send({
+        lowStockThreshold: 4,
+        operationId: "admin_threshold_valid_001",
+        reason: "Raised reorder point after demand review.",
+      })
+      .expect(200);
+    expect(thresholdResponse.body.data.item).toMatchObject({
+      lowStockThreshold: 4,
+      stockStatus: "low_stock",
+    });
+    const lowStockResponse = await request(app)
+      .get("/api/v1/admin/inventory?stockStatus=low_stock&page=1&pageSize=20")
+      .set("Cookie", owner.cookie)
+      .expect(200);
+    expect(lowStockResponse.body.data.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ inventoryItemId: item._id.toString() }),
+      ]),
+    );
+
+    const movementsResponse = await request(app)
+      .get(`/api/v1/admin/inventory/${item._id.toString()}/movements?page=1&pageSize=20`)
+      .set("Cookie", owner.cookie)
+      .expect(200);
+    expect(movementsResponse.body.data.pagination.totalItems).toBe(2);
+    expect(movementsResponse.body.data.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          actorName: "Test Owner",
+          reason: "Verified two units from the showroom return.",
+          type: "manual_adjustment",
+        }),
+        expect.objectContaining({
+          actorName: "Test Owner",
+          lowStockThresholdAfter: 4,
+          type: "threshold_change",
+        }),
+      ]),
+    );
+    await request(app)
+      .get("/api/v1/admin/inventory/export.csv?q=ADMIN-STOCK")
+      .set("Cookie", owner.cookie)
+      .expect("Content-Type", /text\/csv/)
+      .expect(200)
+      .expect((response) => {
+        expect(response.text).toContain("ADMIN-STOCK-001");
+      });
+
+    await request(app)
+      .get("/api/v1/admin/inventory")
+      .set("Cookie", fulfilment.cookie)
+      .expect(200);
+    await request(app)
+      .post(`/api/v1/admin/inventory/${item._id.toString()}/adjustments`)
+      .set("Cookie", fulfilment.cookie)
+      .send({
+        delta: 1,
+        operationId: "fulfilment_adjust_forbidden_01",
+        reason: "This role must not adjust stock.",
+      })
+      .expect(403);
+
+    expect(
+      await InventoryMovementModel.countDocuments({ inventoryItemId: item._id }),
+    ).toBe(2);
   });
 
   it("rate limits repeated failed login attempts", async () => {

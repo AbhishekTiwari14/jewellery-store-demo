@@ -4,6 +4,7 @@ import type {
   InventoryReleaseInput,
   InventoryReserveInput,
   InventoryReturnStockInput,
+  InventorySetThresholdInput,
 } from "@jewellery/contracts";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
@@ -63,6 +64,13 @@ function createService(): InventoryServicePort & {
       scannedCount: 2,
     })),
     reserve: vi.fn(async (_input: InventoryReserveInput) => mutation),
+    setLowStockThreshold: vi.fn(
+      async (_input: InventorySetThresholdInput) => ({
+        changed: true,
+        inventory: mutation.inventory,
+        lowStockThreshold: 2,
+      }),
+    ),
     returnStock: vi.fn(
       async (_input: InventoryReturnStockInput) => mutation,
     ),

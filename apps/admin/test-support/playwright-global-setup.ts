@@ -77,6 +77,13 @@ async function seedAdminTestData(): Promise<void> {
     { $set: { lowStockThreshold: 1, onHand: 1, reserved: 0 } },
     { runValidators: true },
   ).exec();
+  await InventoryItemModel.create({
+    brandId: brand._id,
+    lowStockThreshold: 1,
+    onHand: 2,
+    reserved: 0,
+    sku: "E2E-INVENTORY-001",
+  });
   await OrderModel.create({
     brandId: brand._id,
     customerSnapshot: {

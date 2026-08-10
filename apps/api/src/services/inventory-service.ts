@@ -5,6 +5,7 @@ import {
   inventoryReleaseInputSchema,
   inventoryReserveInputSchema,
   inventoryReturnStockInputSchema,
+  inventorySetThresholdInputSchema,
   releaseExpiredReservationsBodySchema,
   releaseExpiredReservationsResultSchema,
   type InventoryCommitSaleInput,
@@ -12,6 +13,7 @@ import {
   type InventoryReleaseInput,
   type InventoryReserveInput,
   type InventoryReturnStockInput,
+  type InventorySetThresholdInput,
   type ReleaseExpiredReservationsResult,
 } from "@jewellery/contracts";
 
@@ -22,6 +24,7 @@ import {
   InventoryRepositoryError,
   type InventoryMutationRecord,
   type InventoryRepositoryPort,
+  type InventoryThresholdMutationRecord,
 } from "../repositories/inventory-repository.js";
 
 export interface InventoryServicePort {
@@ -34,6 +37,9 @@ export interface InventoryServicePort {
     limit: number,
   ): Promise<ReleaseExpiredReservationsResult>;
   reserve(input: InventoryReserveInput): Promise<InventoryMutationRecord>;
+  setLowStockThreshold(
+    input: InventorySetThresholdInput,
+  ): Promise<InventoryThresholdMutationRecord>;
   returnStock(
     input: InventoryReturnStockInput,
   ): Promise<InventoryMutationRecord>;
@@ -96,6 +102,15 @@ export class InventoryService implements InventoryServicePort {
     return this.execute(() => this.repository.manualAdjust(parsed, this.now()));
   }
 
+  public async setLowStockThreshold(
+    input: InventorySetThresholdInput,
+  ): Promise<InventoryThresholdMutationRecord> {
+    const parsed = inventorySetThresholdInputSchema.parse(input);
+    return this.execute(() =>
+      this.repository.setLowStockThreshold(parsed, this.now()),
+    );
+  }
+
   public async releaseExpiredReservations(
     limit: number,
   ): Promise<ReleaseExpiredReservationsResult> {
@@ -122,9 +137,9 @@ export class InventoryService implements InventoryServicePort {
     });
   }
 
-  private async execute(
-    operation: () => Promise<InventoryMutationRecord>,
-  ): Promise<InventoryMutationRecord> {
+  private async execute<TResult>(
+    operation: () => Promise<TResult>,
+  ): Promise<TResult> {
     try {
       return await operation();
     } catch (error: unknown) {
