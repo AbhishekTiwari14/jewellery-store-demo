@@ -92,3 +92,41 @@ export type AdminReportList = z.infer<typeof adminReportListSchema>;
 
 export const adminReportParamsSchema = z.object({ reportId: z.string().regex(/^[a-f\d]{24}$/i) }).strict();
 export type AdminReportParams = z.infer<typeof adminReportParamsSchema>;
+
+export const reportDeliveryKindSchema = z.enum(["initial", "resend"]);
+export type ReportDeliveryKind = z.infer<typeof reportDeliveryKindSchema>;
+
+export const reportDeliveryStatusSchema = z.enum(["pending", "sent", "failed"]);
+export type ReportDeliveryStatus = z.infer<typeof reportDeliveryStatusSchema>;
+
+export const adminReportDeliveryBodySchema = z.object({
+  idempotencyKey: z.string().min(8).max(128).regex(/^[A-Za-z0-9._:-]+$/),
+}).strict();
+export type AdminReportDeliveryBody = z.infer<typeof adminReportDeliveryBodySchema>;
+
+export const reportDeliveryAttemptSchema = z.object({
+  attemptedAt: dateTimeSchema,
+  attemptNumber: z.number().int().positive(),
+  errorCode: z.string().nullable(),
+  id: z.string().min(1),
+  kind: reportDeliveryKindSchema,
+  provider: z.enum(["console", "resend", "test"]),
+  providerMessageId: z.string().nullable(),
+  recipientHash: z.string().regex(/^[a-f\d]{12}$/),
+  sentAt: dateTimeSchema.nullable(),
+  status: reportDeliveryStatusSchema,
+}).strict();
+export type ReportDeliveryAttempt = z.infer<typeof reportDeliveryAttemptSchema>;
+
+export const reportDeliveryListSchema = z.object({
+  items: z.array(reportDeliveryAttemptSchema),
+}).strict();
+export type ReportDeliveryList = z.infer<typeof reportDeliveryListSchema>;
+
+export const reportDeliveryResultSchema = z.object({
+  failedCount: countSchema,
+  items: z.array(reportDeliveryAttemptSchema),
+  skippedCount: countSchema,
+  sentCount: countSchema,
+}).strict();
+export type ReportDeliveryResult = z.infer<typeof reportDeliveryResultSchema>;

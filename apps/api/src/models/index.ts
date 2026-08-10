@@ -15,3 +15,4 @@ export * from "./inventory.js";
 export * from "./order.js";
 export * from "./product.js";
 export * from "./report.js";
+export * from "./report-delivery.js";

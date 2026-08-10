@@ -35,6 +35,7 @@ import type { AnalyticsServicePort } from "./services/analytics-service.js";
 import type { AdminAnalyticsServicePort } from "./services/admin-analytics-service.js";
 import type { AdminInsightServicePort } from "./services/admin-insight-service.js";
 import type { AdminReportServicePort } from "./services/admin-report-service.js";
+import type { ReportDeliveryServicePort } from "./services/report-delivery-service.js";
 
 type CreateAppOptions = Readonly<{
   adminAuthService?: AdminAuthServicePort;
@@ -47,6 +48,7 @@ type CreateAppOptions = Readonly<{
   adminAnalyticsService?: AdminAnalyticsServicePort;
   adminInsightService?: AdminInsightServicePort;
   adminReportService?: AdminReportServicePort;
+  reportDeliveryService?: ReportDeliveryServicePort;
   databaseReadinessProbe?: () => boolean;
   catalogueService?: PublicCatalogueServicePort;
   cartService?: CartServicePort;
@@ -143,6 +145,9 @@ export function createApp(
       ...(options.adminReportService === undefined
         ? {}
         : { adminReportService: options.adminReportService }),
+      ...(options.reportDeliveryService === undefined
+        ? {}
+        : { reportDeliveryService: options.reportDeliveryService }),
       databaseReadinessProbe,
       demoMode: config.demoMode,
       logger: appLogger,

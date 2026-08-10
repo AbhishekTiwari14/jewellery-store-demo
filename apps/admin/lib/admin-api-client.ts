@@ -11,6 +11,8 @@ import {
   adminInsightSchema,
   adminReportListSchema,
   adminReportSchema,
+  reportDeliveryListSchema,
+  reportDeliveryResultSchema,
   adminOrderDetailSchema,
   adminOrderListSchema,
   adminOrderMutationResultSchema,
@@ -45,6 +47,8 @@ import {
   type AdminReportGenerateBody,
   type AdminReportList,
   type AdminReportListQuery,
+  type ReportDeliveryList,
+  type ReportDeliveryResult,
   type AdminOrderDemoActionBody,
   type AdminOrderDetail,
   type AdminOrderExportQuery,
@@ -519,4 +523,24 @@ export function generateAdminReport(input: AdminReportGenerateBody): Promise<Adm
 
 export function regenerateAdminReport(reportId: string): Promise<AdminReport> {
   return requestAdminApi(`/api/v1/admin/reports/${encodeURIComponent(reportId)}/regenerate`, adminReportSchema, { body: "{}", method: "POST" });
+}
+
+export function listAdminReportDeliveries(reportId: string): Promise<ReportDeliveryList> {
+  return requestAdminApi(`/api/v1/admin/reports/${encodeURIComponent(reportId)}/deliveries`, reportDeliveryListSchema);
+}
+
+export function deliverAdminReport(reportId: string, idempotencyKey: string, resend: boolean): Promise<ReportDeliveryResult> {
+  return requestAdminApi(`/api/v1/admin/reports/${encodeURIComponent(reportId)}/${resend ? "resend" : "deliver"}`, reportDeliveryResultSchema, { body: JSON.stringify({ idempotencyKey }), method: "POST" });
+}
+
+export async function downloadAdminReportPdf(reportId: string): Promise<Readonly<{ blob: Blob; filename: string }>> {
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}/api/v1/admin/reports/${encodeURIComponent(reportId)}/download`, { credentials: "include", signal: AbortSignal.timeout(30_000) });
+  } catch (error: unknown) {
+    throw new AdminApiError("The report download could not reach its API.", { cause: error });
+  }
+  if (!response.ok) throw new AdminApiError(`The report download returned HTTP ${response.status}.`, { statusCode: response.status });
+  const disposition = response.headers.get("content-disposition") ?? "";
+  return { blob: await response.blob(), filename: /filename="([^"]+)"/.exec(disposition)?.[1] ?? "business-report.pdf" };
 }

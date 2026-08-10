@@ -24,6 +24,7 @@ export interface AdminReportRepositoryPort {
   fail(brandId: string, reportId: string, version: number, errorMessage: string): Promise<void>;
   findById(brandId: string, reportId: string): Promise<AdminReportRecord | null>;
   list(brandId: string, query: AdminReportListQuery): Promise<Readonly<{ items: readonly AdminReportRecord[]; totalItems: number }>>;
+  setDeliveryStatus(brandId: string, reportId: string, status: "pending" | "sent" | "failed", deliveredAt: Date | null): Promise<void>;
 }
 
 function day(dayValue: string): Date { return new Date(`${dayValue}T00:00:00.000Z`); }
@@ -42,7 +43,7 @@ export class AdminReportRepository implements AdminReportRepositoryPort {
   public async beginRegeneration(brandId: string, reportId: string): Promise<AdminReportRecord | null> {
     return ReportModel.findOneAndUpdate(
       { _id: new Types.ObjectId(reportId), brandId: new Types.ObjectId(brandId) },
-      { $inc: { version: 1 }, $set: { errorMessage: null, status: "generating" } },
+      { $inc: { version: 1 }, $set: { deliveredAt: null, deliveryStatus: "not_requested", errorMessage: null, status: "generating" } },
       { new: true, runValidators: true },
     ).lean<AdminReportRecord>().exec();
   }
@@ -74,5 +75,13 @@ export class AdminReportRepository implements AdminReportRepositoryPort {
       ReportModel.countDocuments(filter),
     ]);
     return { items, totalItems };
+  }
+
+  public async setDeliveryStatus(brandId: string, reportId: string, status: "pending" | "sent" | "failed", deliveredAt: Date | null): Promise<void> {
+    await ReportModel.updateOne(
+      { _id: new Types.ObjectId(reportId), brandId: new Types.ObjectId(brandId) },
+      { $set: { deliveredAt, deliveryStatus: status } },
+      { runValidators: true },
+    ).exec();
   }
 }

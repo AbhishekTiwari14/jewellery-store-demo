@@ -18,6 +18,7 @@ test("owner generates, opens and regenerates a stable report snapshot", async ({
   await page.route("**/api/v1/admin/reports?**", async (route) => route.fulfill({ body: JSON.stringify({ data: { items: [{ createdAt: report.createdAt, errorMessage: null, executiveSummary: report.snapshot?.executiveSummary, generatedAt: report.generatedAt, id: report.id, period: report.period, status: report.status, timezone: report.snapshot?.timezone, type: report.type, updatedAt: report.updatedAt, version: report.version }], page: 1, pageSize: 20, totalItems: 1, totalPages: 1 }, success: true }), contentType: "application/json", status: 200 }));
   await page.route("**/api/v1/admin/reports/generate", async (route) => route.fulfill({ body: JSON.stringify({ data: report, success: true }), contentType: "application/json", status: 200 }));
   await page.route(`**/api/v1/admin/reports/${reportId}/regenerate`, async (route) => route.fulfill({ body: JSON.stringify({ data: { ...report, version: 2 }, success: true }), contentType: "application/json", status: 200 }));
+  await page.route(`**/api/v1/admin/reports/${reportId}/deliveries`, async (route) => route.fulfill({ body: JSON.stringify({ data: { items: [] }, success: true }), contentType: "application/json", status: 200 }));
   await page.route(`**/api/v1/admin/reports/${reportId}`, async (route) => route.fulfill({ body: JSON.stringify({ data: report, success: true }), contentType: "application/json", status: 200 }));
   await page.goto("/reports");
   await expect(page.getByRole("heading", { name: "Reports" })).toBeVisible();

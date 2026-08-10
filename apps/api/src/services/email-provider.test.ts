@@ -23,6 +23,7 @@ const environment: ApiEnvironment = {
 };
 
 const message: EmailMessage = {
+  attachments: [{ contentBase64: "JVBERi0xLjc=", contentType: "application/pdf", filename: "report.pdf" }],
   html: "<p>Order confirmed</p>",
   idempotencyKey: "order_confirmation/507f1f77bcf86cd799439011",
   subject: "Order confirmed",
@@ -65,6 +66,10 @@ describe("email providers", () => {
         method: "POST",
       }),
     );
+    const request = fetchImplementation.mock.calls[0]?.[1];
+    expect(JSON.parse(String(request?.body))).toMatchObject({
+      attachments: [{ content: "JVBERi0xLjc=", filename: "report.pdf" }],
+    });
   });
 
   it("rejects non-successful Resend responses without leaking response bodies", async () => {

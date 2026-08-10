@@ -37,6 +37,7 @@ class FakeReportRepository implements AdminReportRepositoryPort {
   }
   public async findById(_brandId: string, _reportId: string) { return this.record; }
   public async list(_brandId: string, _query: AdminReportListQuery) { return { items: this.record === null ? [] : [this.record], totalItems: this.record === null ? 0 : 1 }; }
+  public async setDeliveryStatus(_brandId: string, _reportId: string, _status: "pending" | "sent" | "failed", _deliveredAt: Date | null) { return undefined; }
 }
 
 const inventoryRepository: AdminInsightRepositoryPort = {

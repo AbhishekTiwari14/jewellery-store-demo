@@ -37,13 +37,17 @@ describe("admin report pages", () => {
     expect(await screen.findByText("weekly report is ready at version 1.")).toBeInTheDocument();
   });
 
-  it("renders every snapshot section and regenerates without PDF or email actions", async () => {
-    const regenerate = vi.fn().mockResolvedValue(report(2)); const user = userEvent.setup();
-    render(<AdminReportDetailPage load={async () => report()} regenerate={regenerate} reportId="507f1f77bcf86cd799439099" />);
+  it("renders every snapshot section, emails the report, and regenerates the snapshot", async () => {
+    const regenerate = vi.fn().mockResolvedValue(report(2)); const deliver = vi.fn().mockResolvedValue({ failedCount: 0, items: [{ attemptedAt: "2026-08-11T00:00:00.000Z", attemptNumber: 1, errorCode: null, id: "delivery-1", kind: "initial", provider: "test", providerMessageId: "provider-1", recipientHash: "abcdef123456", sentAt: "2026-08-11T00:00:00.000Z", status: "sent" }], sentCount: 1, skippedCount: 0 }); const user = userEvent.setup();
+    render(<AdminReportDetailPage deliver={deliver} load={async () => report()} loadDeliveries={async () => ({ items: [] })} regenerate={regenerate} reportId="507f1f77bcf86cd799439099" />);
     expect(await screen.findByRole("heading", { name: /Two paid orders generated/ })).toBeInTheDocument();
     expect(screen.getByText("Moon Ring · Small")).toBeInTheDocument();
     expect(screen.getByText("High interest is not reaching cart")).toBeInTheDocument();
-    expect(screen.getByText(/no PDF created and no email sent/i)).toBeInTheDocument();
+    expect(screen.getByText(/PDF output is rendered from this immutable snapshot/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Email report" }));
+    expect(deliver).toHaveBeenCalledWith("507f1f77bcf86cd799439099", expect.stringMatching(/^report-/), false);
+    expect(await screen.findByText("1 report email sent.")).toBeInTheDocument();
+    expect(screen.getByText("provider-1")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Regenerate snapshot" }));
     expect(regenerate).toHaveBeenCalledWith("507f1f77bcf86cd799439099");
     expect(await screen.findByText("Snapshot regenerated as version 2.")).toBeInTheDocument();

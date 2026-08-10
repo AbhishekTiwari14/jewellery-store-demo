@@ -6,6 +6,11 @@ import { z } from "zod";
 import type { EmailProviderName } from "../repositories/email-delivery-repository.js";
 
 export type EmailMessage = Readonly<{
+  attachments?: readonly Readonly<{
+    contentBase64: string;
+    contentType: string;
+    filename: string;
+  }>[];
   html: string;
   idempotencyKey: string;
   subject: string;
@@ -42,6 +47,10 @@ export class ConsoleEmailProvider implements EmailProvider {
           messageId,
           recipientHash: maskedRecipient(message.to),
           subject: message.subject,
+          attachments: message.attachments?.map((attachment) => ({
+            contentType: attachment.contentType,
+            filename: attachment.filename,
+          })) ?? [],
         },
       },
       "Email delivery captured by console provider",
@@ -74,6 +83,12 @@ export class ResendEmailProvider implements EmailProvider {
   public async send(message: EmailMessage): Promise<EmailSendResult> {
     const response = await this.fetchImplementation("https://api.resend.com/emails", {
       body: JSON.stringify({
+        ...(message.attachments === undefined ? {} : {
+          attachments: message.attachments.map((attachment) => ({
+            content: attachment.contentBase64,
+            filename: attachment.filename,
+          })),
+        }),
         from: this.fromEmail,
         html: message.html,
         subject: message.subject,

@@ -24,6 +24,7 @@ import { AnalyticsService, type AnalyticsServicePort } from "../services/analyti
 import { AdminAnalyticsService, type AdminAnalyticsServicePort } from "../services/admin-analytics-service.js";
 import { AdminInsightService, type AdminInsightServicePort } from "../services/admin-insight-service.js";
 import { AdminReportService, type AdminReportServicePort } from "../services/admin-report-service.js";
+import { ReportDeliveryService, type ReportDeliveryServicePort } from "../services/report-delivery-service.js";
 import { BrandConfigService } from "../services/brand-config-service.js";
 import type { PublicBrandConfigLoader } from "../services/brand-config-service.js";
 import {
@@ -64,6 +65,7 @@ type ApiRouterOptions = Readonly<{
   adminAnalyticsService?: AdminAnalyticsServicePort;
   adminInsightService?: AdminInsightServicePort;
   adminReportService?: AdminReportServicePort;
+  reportDeliveryService?: ReportDeliveryServicePort;
   catalogueService?: PublicCatalogueServicePort;
   cartService?: CartServicePort;
   checkoutService?: CheckoutServicePort;
@@ -118,6 +120,7 @@ export function createApiRouter(options: ApiRouterOptions): Router {
           fromEmail: options.resendFromEmail,
         })
       : new ConsoleEmailProvider(options.logger));
+  const reportDeliveryService = options.reportDeliveryService ?? new ReportDeliveryService({ emailProvider });
   const orderExperienceService = new OrderExperienceService({
     emailProvider,
     logger: options.logger,
@@ -139,7 +142,7 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   router.use(createAdminAuthRouter(adminAuthService));
   router.use(createAdminAnalyticsRouter(adminAuthService, adminAnalyticsService));
   router.use(createAdminInsightRouter(adminAuthService, adminInsightService));
-  router.use(createAdminReportRouter(adminAuthService, adminReportService));
+  router.use(createAdminReportRouter(adminAuthService, adminReportService, reportDeliveryService));
   router.use(
     createAdminOverviewRouter(adminAuthService, adminOverviewService),
   );

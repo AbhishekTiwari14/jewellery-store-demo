@@ -26,6 +26,7 @@ import {
   OrderModel,
   ProductModel,
   ReportModel,
+  ReportDeliveryModel,
 } from "../models/index.js";
 import type {
   CollectionCreateInput,
@@ -106,6 +107,7 @@ const brandScopedModels = [
   OrderModel,
   ProductModel,
   ReportModel,
+  ReportDeliveryModel,
 ] as const;
 
 const modelInitializers: readonly (() => Promise<unknown>)[] = [
@@ -131,6 +133,7 @@ const modelInitializers: readonly (() => Promise<unknown>)[] = [
   () => OrderModel.init(),
   () => ProductModel.init(),
   () => ReportModel.init(),
+  () => ReportDeliveryModel.init(),
 ];
 
 export class DemoSeedRepository {
