@@ -39,3 +39,22 @@ export function createOrderAccessRateLimiter(): RateLimitRequestHandler {
     windowMs: 15 * 60 * 1_000,
   });
 }
+
+export function createAdminLoginRateLimiter(): RateLimitRequestHandler {
+  return rateLimit({
+    handler: (_request, _response, next) => {
+      next(
+        new AppError({
+          code: ERROR_CODES.RATE_LIMITED,
+          message: "Too many failed admin login attempts. Please try again later.",
+          statusCode: 429,
+        }),
+      );
+    },
+    legacyHeaders: false,
+    limit: 5,
+    skipSuccessfulRequests: true,
+    standardHeaders: "draft-8",
+    windowMs: 15 * 60 * 1_000,
+  });
+}

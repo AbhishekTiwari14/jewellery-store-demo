@@ -1,4 +1,5 @@
 export * from "./api.js";
+export * from "./admin-auth.js";
 export * from "./cart.js";
 export * from "./catalogue.js";
 export * from "./checkout.js";

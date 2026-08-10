@@ -2,11 +2,13 @@
   "name": "admin",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev --port 3001",
     "build": "next build",
     "start": "next start --port 3001",
     "lint": "eslint . --max-warnings=0",
+    "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -17,10 +19,12 @@
     "react-dom": "19.2.8"
   },
   "devDependencies": {
+    "@playwright/test": "^1.62.1",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "26.1.2",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.4",
+    "bcryptjs": "3.0.3",
     "eslint": "9.39.5",
     "eslint-config-next": "16.3.0",
     "tailwindcss": "4.3.3",

@@ -1,6 +1,7 @@
 import type { HydratedDocument, Types } from "mongoose";
 
 import {
+  AdminAuthAuditModel,
   AdminSessionModel,
   AdminUserModel,
   type AdminUser,
@@ -76,6 +77,7 @@ type OwnerSeedRecord = Readonly<{
 }>;
 
 const brandScopedModels = [
+  AdminAuthAuditModel,
   AdminSessionModel,
   AdminUserModel,
   AnalyticsEventModel,
@@ -94,6 +96,7 @@ const brandScopedModels = [
 ] as const;
 
 const modelInitializers: readonly (() => Promise<unknown>)[] = [
+  () => AdminAuthAuditModel.init(),
   () => AdminSessionModel.init(),
   () => AdminUserModel.init(),
   () => AnalyticsEventModel.init(),
