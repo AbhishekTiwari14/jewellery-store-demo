@@ -67,6 +67,7 @@ function breadcrumbLabel(pathname: string): string {
   if (pathname === "/content") return "Storefront content";
   if (pathname === "/settings") return "Business settings";
   if (pathname === "/analytics") return "Analytics";
+  if (pathname === "/insights") return "Insight inbox";
   return "Overview";
 }
 
@@ -177,6 +178,7 @@ export function ProtectedAdminShell({ children }: Readonly<{ children: ReactNode
             <NavigationItem currentPath={pathname} href="/catalogue/collections" label="Collections" onNavigate={() => setNavigationOpen(false)} permission="catalogue.manage" session={session} />
             <p>Growth</p>
             <NavigationItem currentPath={pathname} href="/analytics" label="Analytics" onNavigate={() => setNavigationOpen(false)} permission="analytics.view" session={session} />
+            <NavigationItem currentPath={pathname} href="/insights" label="Insight inbox" onNavigate={() => setNavigationOpen(false)} permission="analytics.view" session={session} />
             <NavigationItem currentPath={pathname} href="/discounts" label="Discounts" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
             <NavigationItem currentPath={pathname} href="/content" label="Storefront content" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
             <p>Business</p>

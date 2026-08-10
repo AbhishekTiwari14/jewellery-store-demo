@@ -310,6 +310,30 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
 .analytics-funnel small, .analytics-empty-inline { color: var(--muted); }
 .analytics-breakdowns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
 .analytics-table-panel h2 { margin-top: 0; font: 500 1.45rem Georgia, serif; }
+.insight-state-tabs { display: flex; flex-wrap: wrap; gap: .45rem; margin: 1rem 0; }
+.insight-state-tabs button { border: 1px solid var(--line); background: white; padding: .6rem .9rem; color: var(--muted); text-transform: capitalize; }
+.insight-state-tabs button[aria-current="page"] { border-color: var(--ink); background: var(--ink); color: white; }
+.insight-card-list { display: grid; gap: 1rem; }
+.insight-card { border: 1px solid var(--line); border-left: .3rem solid #a48763; background: white; padding: 1.35rem; }
+.insight-card.priority-high { border-left-color: #9e4a3f; }
+.insight-card.priority-low { border-left-color: #798b78; }
+.insight-card > header { display: flex; justify-content: space-between; gap: 1rem; }
+.insight-card h2 { margin: .3rem 0; font: 500 1.65rem Georgia, serif; }
+.insight-card header p, .insight-rule { margin: 0; color: var(--muted); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; }
+.insight-badges { display: flex; align-items: flex-end; flex-direction: column; gap: .35rem; }
+.insight-badges span { border: 1px solid var(--line); padding: .3rem .45rem; color: var(--muted); font-size: .65rem; text-transform: capitalize; }
+.insight-observation { max-width: 65rem; font-size: 1rem; line-height: 1.65; }
+.insight-numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 1rem 0; border: 1px solid var(--line); }
+.insight-numbers div { padding: .85rem; border-right: 1px solid var(--line); }
+.insight-numbers div:last-child { border-right: 0; }
+.insight-numbers dt { color: var(--muted); font-size: .67rem; }
+.insight-numbers dd { margin: .4rem 0 0; font: 500 1.2rem Georgia, serif; }
+.insight-explanation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; color: var(--muted); font-size: .75rem; }
+.insight-experiments h3 { margin-bottom: .4rem; font-size: .75rem; text-transform: uppercase; }
+.insight-experiments ul { margin-top: 0; padding-left: 1.2rem; color: var(--muted); font-size: .78rem; line-height: 1.6; }
+.insight-card footer { display: flex; gap: .6rem; margin-top: 1rem; }
+.insight-card footer button { border: 1px solid var(--ink); background: var(--ink); color: white; padding: .6rem .85rem; }
+.insight-card footer .secondary-button { background: transparent; color: var(--ink); }
 
 @media print {
   .admin-sidebar, .admin-header, .print-controls, .navigation-backdrop { display: none !important; }
@@ -361,6 +385,8 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
   .business-grid { grid-template-columns: 1fr; }
   .business-form { position: static; }
   .analytics-breakdowns { grid-template-columns: 1fr; }
+  .insight-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .insight-numbers div:nth-child(2n) { border-right: 0; }
 }
 
 @media (max-width: 620px) {
@@ -381,6 +407,10 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
   .analytics-metric-grid { grid-template-columns: 1fr; }
   .analytics-metric-grid article { border-right: 0; }
   .analytics-filters { align-items: stretch; flex-direction: column; }
+  .insight-card > header, .insight-explanation { align-items: flex-start; flex-direction: column; grid-template-columns: 1fr; }
+  .insight-badges { align-items: flex-start; }
+  .insight-numbers { grid-template-columns: 1fr; }
+  .insight-numbers div { border-right: 0; border-bottom: 1px solid var(--line); }
 }
 
 @media (prefers-reduced-motion: reduce) {

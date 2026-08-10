@@ -260,6 +260,9 @@ importers:
       '@jewellery/analytics':
         specifier: workspace:*
         version: link:../analytics
+      '@jewellery/contracts':
+        specifier: workspace:*
+        version: link:../contracts
     devDependencies:
       vitest:
         specifier: 4.1.10

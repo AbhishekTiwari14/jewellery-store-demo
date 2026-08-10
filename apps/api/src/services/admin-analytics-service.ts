@@ -2,6 +2,7 @@ import { ERROR_CODES, adminAnalyticsBackfillResultSchema, adminAnalyticsDashboar
 import { calculateDailyMetrics, percentageChange, type DailyMetricKey, type MetricDimension } from "@jewellery/reporting";
 
 import { AppError } from "../errors/app-error.js";
+import { previousReportingPeriod, reportingDateKeys, reportingDayBoundary, reportingDayInTimezone, shiftReportingDay } from "../lib/reporting-period.js";
 import { AdminAnalyticsRepository, type AdminAnalyticsRepositoryPort, type StoredRollup } from "../repositories/admin-analytics-repository.js";
 import type { AdminAuthenticatedPrincipal } from "./admin-auth-service.js";
 
@@ -15,47 +16,6 @@ const METRICS: Readonly<Record<AdminAnalyticsMetricKey, Readonly<{ definition: s
   aov_paise: { definition: "Revenue divided by paid orders, rounded to the nearest paise.", label: "Average order value", unit: "currency_paise" },
   conversion_percent: { definition: "Paid orders divided by unique consented sessions. Orders without a consented session remain in orders and revenue.", label: "Conversion", unit: "percent" },
 };
-
-function dateKeys(from: string, to: string): string[] {
-  const result: string[] = [];
-  const cursor = new Date(`${from}T00:00:00.000Z`);
-  const end = new Date(`${to}T00:00:00.000Z`);
-  while (cursor <= end) {
-    result.push(cursor.toISOString().slice(0, 10));
-    cursor.setUTCDate(cursor.getUTCDate() + 1);
-  }
-  return result;
-}
-
-function shiftDay(day: string, amount: number): string {
-  const value = new Date(`${day}T00:00:00.000Z`);
-  value.setUTCDate(value.getUTCDate() + amount);
-  return value.toISOString().slice(0, 10);
-}
-
-function dayInTimezone(date: Date, timezone: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", { day: "2-digit", month: "2-digit", timeZone: timezone, year: "numeric" }).formatToParts(date);
-  const value = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${value.year}-${value.month}-${value.day}`;
-}
-
-function timezoneOffset(at: Date, timezone: string): number {
-  const parts = new Intl.DateTimeFormat("en-US", { day: "2-digit", hour: "2-digit", hour12: false, hourCycle: "h23", minute: "2-digit", month: "2-digit", second: "2-digit", timeZone: timezone, year: "numeric" }).formatToParts(at);
-  const value = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return Date.UTC(Number(value.year), Number(value.month) - 1, Number(value.day), Number(value.hour) % 24, Number(value.minute), Number(value.second)) - at.getTime();
-}
-
-function dayBoundary(day: string, timezone: string): Date {
-  const guess = new Date(`${day}T00:00:00.000Z`);
-  let result = new Date(guess.getTime() - timezoneOffset(guess, timezone));
-  result = new Date(guess.getTime() - timezoneOffset(result, timezone));
-  return result;
-}
-
-function previousRange(range: AdminAnalyticsQuery): AdminAnalyticsQuery {
-  const length = dateKeys(range.from, range.to).length;
-  return { from: shiftDay(range.from, -length), to: shiftDay(range.from, -1) };
-}
 
 function sum(rows: readonly StoredRollup[], metric: DailyMetricKey, dimension: MetricDimension = "all"): number {
   return rows.filter((row) => row.dimension === dimension && row.metric === metric).reduce((total, row) => total + row.value, 0);
@@ -82,7 +42,7 @@ function breakdown(rows: readonly StoredRollup[], dimension: Exclude<MetricDimen
   for (const row of rows) if (row.dimension === dimension) keys.set(row.dimensionValue, row.label);
   return [...keys].map(([key, label]) => {
     const selected = rows.filter((row) => row.dimension === dimension && row.dimensionValue === key);
-    return { cartAdds: sum(selected, "cart_adds", dimension), key, label, orders: sum(selected, "orders", dimension), revenuePaise: sum(selected, "revenue_paise", dimension), sessions: sum(selected, "sessions", dimension), views: sum(selected, "views", dimension) };
+    return { cartAdds: sum(selected, "cart_adds", dimension), checkouts: sum(selected, "checkouts", dimension), key, label, orders: sum(selected, "orders", dimension), revenuePaise: sum(selected, "revenue_paise", dimension), sessions: sum(selected, "sessions", dimension), views: sum(selected, "views", dimension) };
   }).sort((left, right) => (right.revenuePaise + right.views + right.sessions) - (left.revenuePaise + left.views + left.sessions)).slice(0, 20);
 }
 
@@ -106,14 +66,14 @@ export class AdminAnalyticsService implements AdminAnalyticsServicePort {
   }
 
   private validateRange(range: AdminAnalyticsQuery, limit: number): string[] {
-    const days = dateKeys(range.from, range.to);
+    const days = reportingDateKeys(range.from, range.to);
     if (days.length > limit) throw new AppError({ code: ERROR_CODES.VALIDATION_ERROR, message: `Analytics range must not exceed ${limit} days.`, statusCode: 400 });
     return days;
   }
 
   private async rebuildDays(brandId: string, timezone: string, days: readonly string[]): Promise<void> {
     for (const day of days) {
-      const inputs = await this.repository.loadInputs(brandId, dayBoundary(day, timezone), dayBoundary(shiftDay(day, 1), timezone));
+      const inputs = await this.repository.loadInputs(brandId, reportingDayBoundary(day, timezone), reportingDayBoundary(shiftReportingDay(day, 1), timezone));
       await this.repository.replaceDay(brandId, day, calculateDailyMetrics(inputs.events, inputs.orders).rows);
     }
   }
@@ -127,10 +87,10 @@ export class AdminAnalyticsService implements AdminAnalyticsServicePort {
   public async getDashboard(principal: AdminAuthenticatedPrincipal, query: AdminAnalyticsQuery): Promise<AdminAnalyticsDashboard> {
     const days = this.validateRange(query, 93);
     const timezone = await this.timezone(principal.brandId);
-    const previous = previousRange(query);
-    const allDays = [...dateKeys(previous.from, previous.to), ...days];
+    const previous = previousReportingPeriod(query);
+    const allDays = [...reportingDateKeys(previous.from, previous.to), ...days];
     const complete = await this.repository.completedDays(principal.brandId, allDays);
-    const today = dayInTimezone(this.now(), timezone);
+    const today = reportingDayInTimezone(this.now(), timezone);
     const missing = allDays.filter((day) => !complete.has(day) || day === today);
     await this.rebuildDays(principal.brandId, timezone, missing);
     const [currentRows, previousRows] = await Promise.all([

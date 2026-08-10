@@ -17,6 +17,7 @@ import {
   InventoryItemModel,
   InventoryMovementModel,
   InventoryReservationModel,
+  InsightModel,
   OrderModel,
   ProductModel,
 } from "../models/index.js";
@@ -347,6 +348,34 @@ describe("core MongoDB models and repositories", () => {
         ],
       }),
     ).rejects.toThrow("must not identify sensitive data");
+  });
+
+  it("requires explainable insight evidence and supports only inbox states", async () => {
+    const period = { from: "2026-08-01", to: "2026-08-07" };
+    const baseInsight = {
+      brandId: new Types.ObjectId(),
+      comparisonPeriod: { current: period, previous: { from: "2026-07-25", to: "2026-07-31" } },
+      confidence: { basis: "100 product views provide a stable signal.", level: "high", score: 0.92 },
+      generatedAt: new Date(),
+      insightKey: "high_views_low_cart:product:test",
+      observation: "A product received 100 views but only one cart addition.",
+      periodEnd: new Date("2026-08-07T00:00:00.000Z"),
+      periodStart: new Date("2026-08-01T00:00:00.000Z"),
+      priority: "high",
+      ruleId: "high_views_low_cart",
+      subject: { id: "product-test", label: "Test Ring", type: "product" },
+      suggestedExperiments: ["Test clearer sizing guidance."],
+      supportingNumbers: [{ key: "views", label: "Views", unit: "count", value: 100 }],
+      title: "High interest is not reaching cart",
+    } as const;
+
+    await expect(InsightModel.create(baseInsight)).resolves.toMatchObject({ status: "active" });
+    await expect(
+      InsightModel.create({ ...baseInsight, insightKey: "invalid-state", status: "acted_on" }),
+    ).rejects.toThrow();
+    await expect(
+      InsightModel.create({ ...baseInsight, insightKey: "missing-evidence", supportingNumbers: [] }),
+    ).rejects.toThrow("Insights require supporting numbers");
   });
 
   it("prevents inventory ledger updates and deletes", async () => {

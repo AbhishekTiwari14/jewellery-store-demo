@@ -32,8 +32,8 @@ function BreakdownTable({ rows, title }: Readonly<{ rows: AdminAnalyticsDashboar
     <section className="analytics-table-panel">
       <h2>{title}</h2>
       {rows.length === 0 ? <p className="analytics-empty-inline">No attributed data in this period.</p> : (
-        <div className="table-scroll"><table><thead><tr><th>Name</th><th>Sessions</th><th>Views</th><th>Cart</th><th>Orders</th><th>Revenue</th></tr></thead><tbody>
-          {rows.map((row) => <tr key={row.key}><td><strong>{row.label}</strong></td><td>{row.sessions}</td><td>{row.views}</td><td>{row.cartAdds}</td><td>{row.orders}</td><td>{formatInr(row.revenuePaise)}</td></tr>)}
+        <div className="table-scroll"><table><thead><tr><th>Name</th><th>Sessions</th><th>Views</th><th>Cart</th><th>Checkout</th><th>Orders</th><th>Revenue</th></tr></thead><tbody>
+          {rows.map((row) => <tr key={row.key}><td><strong>{row.label}</strong></td><td>{row.sessions}</td><td>{row.views}</td><td>{row.cartAdds}</td><td>{row.checkouts}</td><td>{row.orders}</td><td>{formatInr(row.revenuePaise)}</td></tr>)}
         </tbody></table></div>
       )}
     </section>

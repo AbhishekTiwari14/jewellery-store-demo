@@ -32,6 +32,7 @@ describe("daily metric fixtures", () => {
       expect.objectContaining({ dimension: "product", dimensionValue: "p2", metric: "revenue_paise", value: 70_000 }),
       expect.objectContaining({ dimension: "collection", dimensionValue: "c1", label: "moonlight", value: 1 }),
       expect.objectContaining({ dimension: "source", dimensionValue: "instagram", value: 1 }),
+      expect.objectContaining({ dimension: "source", dimensionValue: "instagram", metric: "checkouts", value: 1 }),
       expect.objectContaining({ dimension: "source", dimensionValue: "direct", value: 1 }),
       expect.objectContaining({ dimension: "device", dimensionValue: "unknown", value: 1 }),
     ]));

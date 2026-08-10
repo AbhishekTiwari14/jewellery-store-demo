@@ -41,6 +41,7 @@ export const adminAnalyticsDailyPointSchema = z.object({
 
 export const adminAnalyticsBreakdownRowSchema = z.object({
   cartAdds: countSchema,
+  checkouts: countSchema.default(0),
   key: z.string().min(1),
   label: z.string().min(1),
   orders: countSchema,

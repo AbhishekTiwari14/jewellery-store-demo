@@ -75,11 +75,21 @@ export function calculateDailyMetrics(
   const productRevenue = new Map<string, number>();
   const collectionViews = new Map<string, number>();
   const sourceSessions = new Map<string, Set<string>>();
+  const sourceCheckouts = new Map<string, number>();
+  const sourceBySession = new Map<string, string>();
   const deviceSessions = new Map<string, Set<string>>();
   const labels = new Map<string, string>();
   let views = 0;
   let cartAdds = 0;
   let checkouts = 0;
+
+  for (const event of events) {
+    if (event.name !== ANALYTICS_EVENT_NAMES.STORE_VIEWED) continue;
+    const sessionId = event.sessionId ?? event.anonymousId;
+    if (sessionId !== undefined && !sourceBySession.has(sessionId)) {
+      sourceBySession.set(sessionId, stringProperty(event.properties, "source") ?? "direct");
+    }
+  }
 
   for (const event of events) {
     const sessionId = event.sessionId ?? event.anonymousId;
@@ -108,6 +118,9 @@ export function calculateDailyMetrics(
       if (productId !== undefined) increment(productCartAdds, productId);
     } else if (event.name === ANALYTICS_EVENT_NAMES.CHECKOUT_STARTED) {
       checkouts += 1;
+      if (sessionId !== undefined) {
+        increment(sourceCheckouts, sourceBySession.get(sessionId) ?? "direct");
+      }
     } else if (event.name === ANALYTICS_EVENT_NAMES.COLLECTION_VIEWED) {
       const collectionId = stringProperty(event.properties, "collectionId");
       if (collectionId !== undefined) {
@@ -155,6 +168,7 @@ export function calculateDailyMetrics(
     ...dimensionRows("product", "revenue_paise", productRevenue, labels),
     ...dimensionRows("collection", "views", collectionViews, labels),
     ...dimensionRows("source", "sessions", new Map([...sourceSessions].map(([key, value]) => [key, value.size])), labels),
+    ...dimensionRows("source", "checkouts", sourceCheckouts, labels),
     ...dimensionRows("device", "sessions", new Map([...deviceSessions].map(([key, value]) => [key, value.size])), labels),
   );
   return { aovPaise, cartAdds, checkouts, conversionPercent, orders: orderCount, revenuePaise, rows, sessions, views };

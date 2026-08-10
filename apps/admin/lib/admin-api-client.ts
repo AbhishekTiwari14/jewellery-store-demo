@@ -6,6 +6,9 @@ import {
   adminOverviewSchema,
   adminAnalyticsDashboardSchema,
   adminAnalyticsBackfillResultSchema,
+  adminInsightGenerateResultSchema,
+  adminInsightListSchema,
+  adminInsightSchema,
   adminOrderDetailSchema,
   adminOrderListSchema,
   adminOrderMutationResultSchema,
@@ -30,6 +33,12 @@ import {
   type AdminAnalyticsBackfillResult,
   type AdminAnalyticsDashboard,
   type AdminAnalyticsQuery,
+  type AdminInsight,
+  type AdminInsightGenerateBody,
+  type AdminInsightGenerateResult,
+  type AdminInsightList,
+  type AdminInsightListQuery,
+  type InsightStatus,
   type AdminOrderDemoActionBody,
   type AdminOrderDetail,
   type AdminOrderExportQuery,
@@ -183,6 +192,19 @@ export function getAdminAnalytics(query: AdminAnalyticsQuery): Promise<AdminAnal
 
 export function backfillAdminAnalytics(input: AdminAnalyticsBackfillBody): Promise<AdminAnalyticsBackfillResult> {
   return requestAdminApi("/api/v1/admin/analytics/backfill", adminAnalyticsBackfillResultSchema, { body: JSON.stringify(input), method: "POST" });
+}
+
+export function listAdminInsights(query: AdminInsightListQuery): Promise<AdminInsightList> {
+  const parameters = new URLSearchParams({ page: String(query.page), pageSize: String(query.pageSize), status: query.status });
+  return requestAdminApi(`/api/v1/admin/insights?${parameters.toString()}`, adminInsightListSchema);
+}
+
+export function generateAdminInsights(input: AdminInsightGenerateBody): Promise<AdminInsightGenerateResult> {
+  return requestAdminApi("/api/v1/admin/insights/generate", adminInsightGenerateResultSchema, { body: JSON.stringify(input), method: "POST" });
+}
+
+export function setAdminInsightStatus(insightId: string, status: InsightStatus): Promise<AdminInsight> {
+  return requestAdminApi(`/api/v1/admin/insights/${encodeURIComponent(insightId)}/status`, adminInsightSchema, { body: JSON.stringify({ status }), method: "PATCH" });
 }
 
 export function listAdminDiscounts(query: AdminDiscountListQuery): Promise<AdminDiscountList> {
