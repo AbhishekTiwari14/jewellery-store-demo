@@ -50,8 +50,8 @@ async function stopAdmin(child: ChildProcess): Promise<void> {
   clearTimeout(forceTimer);
 }
 
-async function seedMarketingUser(): Promise<void> {
-  const [{ AdminUserModel, BrandModel }] = await Promise.all([
+async function seedAdminTestData(): Promise<void> {
+  const [{ AdminUserModel, BrandModel, InventoryItemModel, OrderModel, ProductModel }] = await Promise.all([
     import("../../api/src/models/index.js"),
   ]);
   const brand = await BrandModel.findOne({ deletedAt: null }).select("_id").lean().exec();
@@ -63,11 +63,72 @@ async function seedMarketingUser(): Promise<void> {
     passwordHash: await hash("MarketingDemo!2026", 4),
     role: "marketing",
   });
+  const product = await ProductModel.findOne({
+    brandId: brand._id,
+    deletedAt: null,
+    status: "published",
+  }).exec();
+  const variant = product?.variants[0];
+  if (product === null || variant === undefined) {
+    throw new Error("A seeded E2E product variant was not found.");
+  }
+  await InventoryItemModel.updateOne(
+    { _id: variant.inventoryItemId },
+    { $set: { lowStockThreshold: 1, onHand: 1, reserved: 0 } },
+    { runValidators: true },
+  ).exec();
+  await OrderModel.create({
+    brandId: brand._id,
+    customerSnapshot: {
+      email: "overview.customer@example.test",
+      name: "Overview Customer",
+      phone: "+919876543210",
+    },
+    discountPaise: 0,
+    fulfilmentStatus: "unfulfilled",
+    items: [
+      {
+        imageUrl: product.media[0]?.url ?? null,
+        inventoryItemId: variant.inventoryItemId,
+        lineTotalPaise: variant.pricePaise,
+        productId: product._id,
+        productName: product.name,
+        quantity: 1,
+        sku: variant.sku,
+        unitPricePaise: variant.pricePaise,
+        variant: {
+          colour: variant.colour,
+          finish: variant.finish,
+          material: variant.material,
+          ...(variant.size === null || variant.size === undefined
+            ? {}
+            : { size: variant.size }),
+          title: variant.title,
+        },
+        variantId: variant._id,
+      },
+    ],
+    orderNumber: "ORD-E2E-OVERVIEW",
+    paymentStatus: "paid",
+    shippingAddressSnapshot: {
+      city: "Mumbai",
+      countryCode: "IN",
+      line1: "1 Demonstration Avenue",
+      postalCode: "400001",
+      recipientName: "Overview Customer",
+      state: "Maharashtra",
+    },
+    shippingPaise: 0,
+    status: "confirmed",
+    subtotalPaise: variant.pricePaise,
+    taxPaise: 0,
+    totalPaise: variant.pricePaise,
+  });
 }
 
 export default async function globalSetup() {
   const api = await startE2eApi({ corsAllowedOrigin: adminUrl });
-  await seedMarketingUser();
+  await seedAdminTestData();
   const admin = startAdmin();
   try {
     await waitForAdmin(admin);

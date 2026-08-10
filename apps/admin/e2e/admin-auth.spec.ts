@@ -9,7 +9,7 @@ async function login(page: Page, credentials = owner): Promise<void> {
   await page.getByLabel("Password").fill(credentials.password);
   await page.getByRole("button", { name: "Sign in securely" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Good to see you/ })).toBeVisible();
 }
 
 async function mutateCurrentSession(page: Page, action: "expire" | "revoke"): Promise<number> {
@@ -26,6 +26,7 @@ async function mutateCurrentSession(page: Page, action: "expire" | "revoke"): Pr
 
 test("owner can login and logout", async ({ page }) => {
   await login(page);
+  await page.getByLabel("Open account controls").click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/");
@@ -49,6 +50,8 @@ test("revoked session returns to login", async ({ page }) => {
 test("marketing session receives forbidden for owner session controls", async ({ page }) => {
   await login(page, marketing);
   await expect(page.getByRole("button", { name: "Revoke other sessions" })).toHaveCount(0);
+  await expect(page.getByText("Order data is restricted").first()).toBeVisible();
+  await expect(page.getByText("Inventory data is restricted").first()).toBeVisible();
   const status = await page.evaluate(async () => {
     const response = await fetch("http://127.0.0.1:4010/api/v1/admin/auth/sessions/revoke-others", {
       body: "{}",
@@ -59,4 +62,20 @@ test("marketing session receives forbidden for owner session controls", async ({
     return response.status;
   });
   expect(status).toBe(403);
+});
+
+test("owner sees real operations, planned analytics labels and responsive protected navigation", async ({ page }) => {
+  await login(page);
+  await expect(page.getByRole("heading", { name: "Recent orders" })).toBeVisible();
+  await expect(page.getByText("ORD-E2E-OVERVIEW")).toBeVisible();
+  await expect(page.getByText("Overview Customer")).toBeVisible();
+  await expect(page.getByText("Not active yet")).toHaveCount(3);
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Overview");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  const navigation = page.getByRole("navigation", { name: "Admin navigation" });
+  await expect(navigation.getByText("Overview")).toBeVisible();
+  await expect(navigation.getByText("Orders")).toBeVisible();
+  await page.getByRole("button", { name: "Close navigation" }).first().click();
 });

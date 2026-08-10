@@ -1,10 +1,12 @@
 import {
   adminLogoutResultSchema,
+  adminOverviewSchema,
   adminRevokeOtherSessionsResultSchema,
   adminSessionViewSchema,
   apiSuccessUnknownSchema,
   type AdminLoginBody,
   type AdminLogoutResult,
+  type AdminOverview,
   type AdminRevokeOtherSessionsResult,
   type AdminSessionView,
 } from "@jewellery/contracts";
@@ -115,6 +117,10 @@ export function loginAdmin(input: AdminLoginBody): Promise<AdminSessionView> {
 
 export function getAdminSession(): Promise<AdminSessionView> {
   return requestAdminApi("/api/v1/admin/auth/session", adminSessionViewSchema);
+}
+
+export function getAdminOverview(): Promise<AdminOverview> {
+  return requestAdminApi("/api/v1/admin/overview", adminOverviewSchema);
 }
 
 export function logoutAdmin(): Promise<AdminLogoutResult> {

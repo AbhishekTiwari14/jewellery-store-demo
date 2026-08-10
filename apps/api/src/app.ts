@@ -26,9 +26,11 @@ import type { CheckoutServicePort } from "./services/checkout-service.js";
 import type { InventoryServicePort } from "./services/inventory-service.js";
 import type { EmailProvider } from "./services/email-provider.js";
 import type { AdminAuthServicePort } from "./services/admin-auth-service.js";
+import type { AdminOverviewServicePort } from "./services/admin-overview-service.js";
 
 type CreateAppOptions = Readonly<{
   adminAuthService?: AdminAuthServicePort;
+  adminOverviewService?: AdminOverviewServicePort;
   databaseReadinessProbe?: () => boolean;
   catalogueService?: PublicCatalogueServicePort;
   cartService?: CartServicePort;
@@ -99,6 +101,9 @@ export function createApp(
       ...(options.adminAuthService === undefined
         ? {}
         : { adminAuthService: options.adminAuthService }),
+      ...(options.adminOverviewService === undefined
+        ? {}
+        : { adminOverviewService: options.adminOverviewService }),
       databaseReadinessProbe,
       demoMode: config.demoMode,
       logger: appLogger,

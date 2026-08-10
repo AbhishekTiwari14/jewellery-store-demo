@@ -14,6 +14,9 @@ import {
   AdminSessionModel,
   AdminUserModel,
   BrandModel,
+  InventoryItemModel,
+  OrderModel,
+  ProductModel,
 } from "../models/index.js";
 import { hashOpaqueSessionToken } from "../repositories/admin-repository.js";
 
@@ -42,6 +45,7 @@ const marketingCredentials = {
 
 let mongoServer: MongoMemoryReplSet | undefined;
 let app: ReturnType<typeof createApp>;
+let brandId: Types.ObjectId;
 
 function readSessionCookie(response: Readonly<{ headers: Record<string, unknown> }>): {
   cookie: string;
@@ -77,6 +81,9 @@ describe.sequential("admin authentication and RBAC", () => {
       AdminSessionModel.init(),
       AdminUserModel.init(),
       BrandModel.init(),
+      InventoryItemModel.init(),
+      OrderModel.init(),
+      ProductModel.init(),
     ]);
     app = createApp(environment, {
       databaseReadinessProbe: () => true,
@@ -88,9 +95,12 @@ describe.sequential("admin authentication and RBAC", () => {
     await AdminAuthAuditModel.collection.deleteMany({});
     await AdminSessionModel.collection.deleteMany({});
     await AdminUserModel.collection.deleteMany({});
+    await OrderModel.collection.deleteMany({});
+    await ProductModel.collection.deleteMany({});
+    await InventoryItemModel.collection.deleteMany({});
     await BrandModel.collection.deleteMany({});
 
-    const brandId = new Types.ObjectId();
+    brandId = new Types.ObjectId();
     await BrandModel.create({
       _id: brandId,
       brandKey: "admin-test-brand",
@@ -221,6 +231,132 @@ describe.sequential("admin authentication and RBAC", () => {
         permission: "admin.sessions.revoke",
       }),
     ).toBe(1);
+  });
+
+  it("returns trusted order and derived inventory data for an owner overview", async () => {
+    const inventoryItemId = new Types.ObjectId();
+    const productId = new Types.ObjectId();
+    const variantId = new Types.ObjectId();
+    await InventoryItemModel.create({
+      _id: inventoryItemId,
+      brandId,
+      lowStockThreshold: 1,
+      onHand: 1,
+      reserved: 1,
+      sku: "ADMIN-LOW-01",
+    });
+    await ProductModel.create({
+      _id: productId,
+      brandId,
+      category: "rings",
+      description: "A test overview piece.",
+      media: [{ alt: "Test ring", sortOrder: 0, url: "https://example.test/ring.jpg" }],
+      name: "Overview Ring",
+      shortDescription: "A test ring.",
+      slug: "overview-ring",
+      status: "published",
+      variants: [
+        {
+          _id: variantId,
+          colour: "Gold",
+          finish: "Polished",
+          inventoryItemId,
+          isActive: true,
+          material: "Gold vermeil",
+          pricePaise: 129_900,
+          size: "7",
+          sku: "ADMIN-LOW-01",
+          title: "Gold / Size 7",
+          weightGrams: 4.2,
+        },
+      ],
+    });
+    await OrderModel.create({
+      brandId,
+      customerSnapshot: {
+        email: "customer@example.test",
+        name: "Overview Customer",
+        phone: "+919876543210",
+      },
+      discountPaise: 0,
+      fulfilmentStatus: "unfulfilled",
+      items: [
+        {
+          inventoryItemId,
+          lineTotalPaise: 129_900,
+          productId,
+          productName: "Overview Ring",
+          quantity: 1,
+          sku: "ADMIN-LOW-01",
+          unitPricePaise: 129_900,
+          variant: {
+            colour: "Gold",
+            finish: "Polished",
+            material: "Gold vermeil",
+            size: "7",
+            title: "Gold / Size 7",
+          },
+          variantId,
+        },
+      ],
+      orderNumber: "ORD-ADMIN-001",
+      paymentStatus: "paid",
+      shippingAddressSnapshot: {
+        city: "Mumbai",
+        countryCode: "IN",
+        line1: "1 Test Avenue",
+        postalCode: "400001",
+        recipientName: "Overview Customer",
+        state: "Maharashtra",
+      },
+      shippingPaise: 0,
+      status: "confirmed",
+      subtotalPaise: 129_900,
+      taxPaise: 0,
+      totalPaise: 129_900,
+    });
+    const owner = await login();
+
+    const response = await request(app)
+      .get("/api/v1/admin/overview")
+      .set("Cookie", owner.cookie)
+      .expect(200);
+
+    expect(response.headers["cache-control"]).toBe("no-store");
+    expect(response.body.data.orders).toMatchObject({
+      access: "granted",
+      awaitingFulfilment: 1,
+      paidOrderValuePaise: 129_900,
+      totalOrders: 1,
+    });
+    expect(response.body.data.orders.recentOrders[0]).toMatchObject({
+      customerName: "Overview Customer",
+      orderNumber: "ORD-ADMIN-001",
+    });
+    expect(response.body.data.inventory).toMatchObject({
+      access: "granted",
+      availableUnits: 0,
+      lowStockItems: 1,
+      outOfStockItems: 1,
+      reservedUnits: 1,
+    });
+    expect(response.body.data.inventory.alerts[0]).toMatchObject({
+      available: 0,
+      productName: "Overview Ring",
+      sku: "ADMIN-LOW-01",
+    });
+    expect(response.body.data.analytics.status).toBe("planned");
+  });
+
+  it("returns section permission states without querying restricted data", async () => {
+    const marketing = await login(marketingCredentials);
+    const response = await request(app)
+      .get("/api/v1/admin/overview")
+      .set("Cookie", marketing.cookie)
+      .expect(200);
+
+    expect(response.body.data.orders).toEqual({ access: "forbidden" });
+    expect(response.body.data.inventory).toEqual({ access: "forbidden" });
   });
 
   it("rate limits repeated failed login attempts", async () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import type { AdminSessionView } from "@jewellery/contracts";
+import type { AdminPermission, AdminSessionView } from "@jewellery/contracts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -14,6 +14,7 @@ import {
 import {
   getAdminSession,
   logoutAdmin,
+  revokeOtherAdminSessions,
   rotateAdminSession,
 } from "../lib/admin-api-client";
 
@@ -25,11 +26,31 @@ export function useAdminSession(): AdminSessionView {
   return session;
 }
 
+function NavigationItem({
+  label,
+  permission,
+  session,
+}: Readonly<{
+  label: string;
+  permission: AdminPermission;
+  session: AdminSessionView;
+}>) {
+  const permitted = session.permissions.includes(permission);
+  return (
+    <span aria-disabled="true" className="navigation-preview">
+      <span>{label}</span>
+      <small>{permitted ? "Later step" : "Restricted"}</small>
+    </span>
+  );
+}
+
 export function ProtectedAdminShell({ children }: Readonly<{ children: ReactNode }>) {
   const router = useRouter();
   const [session, setSession] = useState<AdminSessionView>();
   const [error, setError] = useState<string>();
   const [working, setWorking] = useState(false);
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const [notice, setNotice] = useState<string>();
 
   useEffect(() => {
     let active = true;
@@ -67,10 +88,25 @@ export function ProtectedAdminShell({ children }: Readonly<{ children: ReactNode
   async function rotate() {
     setWorking(true);
     setError(undefined);
+    setNotice(undefined);
     try {
       setSession(await rotateAdminSession());
+      setNotice("Your secure session token was rotated.");
     } catch (caught: unknown) {
       setError(caught instanceof Error ? caught.message : "Session rotation failed.");
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  async function revokeOthers() {
+    setWorking(true);
+    setError(undefined);
+    try {
+      const result = await revokeOtherAdminSessions();
+      setNotice(`${result.revokedCount} other session${result.revokedCount === 1 ? "" : "s"} revoked.`);
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : "Sessions could not be revoked.");
     } finally {
       setWorking(false);
     }
@@ -91,30 +127,57 @@ export function ProtectedAdminShell({ children }: Readonly<{ children: ReactNode
     return <main aria-busy="true" className="state-page">Checking your secure session…</main>;
   }
 
+  const canRevokeSessions = session.permissions.includes("admin.sessions.revoke");
+
   return (
     <SessionContext.Provider value={session}>
       <div className="admin-layout">
-        <aside className="admin-sidebar">
-          <div>
+        <aside className={`admin-sidebar${navigationOpen ? " is-open" : ""}`} id="admin-navigation">
+          <div className="sidebar-brand">
             <p className="eyebrow">Private workspace</p>
             <p className="brand-name">{session.brand.name}</p>
+            <button aria-label="Close navigation" className="sidebar-close" onClick={() => setNavigationOpen(false)} type="button">×</button>
           </div>
           <nav aria-label="Admin navigation">
-            <Link aria-current="page" href="/">Overview</Link>
+            <p>Workspace</p>
+            <Link aria-current="page" href="/" onClick={() => setNavigationOpen(false)}>
+              <span>Overview</span><small>Live</small>
+            </Link>
+            <p>Operations</p>
+            <NavigationItem label="Orders" permission="orders.view" session={session} />
+            <NavigationItem label="Inventory" permission="inventory.view" session={session} />
+            <NavigationItem label="Catalogue" permission="catalogue.manage" session={session} />
+            <p>Growth</p>
+            <NavigationItem label="Analytics" permission="analytics.view" session={session} />
+            <NavigationItem label="Marketing" permission="marketing.manage" session={session} />
           </nav>
           <div className="sidebar-account">
-            <p>{session.user.name}</p>
-            <span>{session.user.role}</span>
-            <button disabled={working} onClick={rotate} type="button">Rotate session</button>
-            <button disabled={working} onClick={logout} type="button">Sign out</button>
+            <span className="account-avatar" aria-hidden="true">{session.user.name.slice(0, 1).toUpperCase()}</span>
+            <div><p>{session.user.name}</p><span>{session.user.role}</span></div>
           </div>
         </aside>
+        {navigationOpen ? <button aria-label="Close navigation" className="navigation-backdrop" onClick={() => setNavigationOpen(false)} type="button" /> : null}
         <div className="admin-main">
           <header className="admin-header">
-            <span>Secure administration</span>
-            <span>{session.user.email}</span>
+            <button aria-controls="admin-navigation" aria-expanded={navigationOpen} aria-label="Open navigation" className="mobile-navigation-trigger" onClick={() => setNavigationOpen(true)} type="button"><span /><span /></button>
+            <nav aria-label="Breadcrumb" className="breadcrumbs">
+              <span>Admin</span><span aria-hidden="true">/</span><span aria-current="page">Overview</span>
+            </nav>
+            <details className="account-menu">
+              <summary aria-label="Open account controls">
+                <span>{session.user.name}</span><small>{session.user.role}</small><span aria-hidden="true">⌄</span>
+              </summary>
+              <div className="account-popover">
+                <p>{session.user.email}</p>
+                <span>Session expires {new Date(session.expiresAt).toLocaleString()}</span>
+                <button disabled={working} onClick={rotate} type="button">Rotate secure session</button>
+                {canRevokeSessions ? <button disabled={working} onClick={revokeOthers} type="button">Revoke other sessions</button> : null}
+                <button disabled={working} onClick={logout} type="button">Sign out</button>
+              </div>
+            </details>
           </header>
           {error === undefined ? null : <p className="shell-alert" role="alert">{error}</p>}
+          {notice === undefined ? null : <p className="shell-notice" aria-live="polite">{notice}</p>}
           {children}
         </div>
       </div>

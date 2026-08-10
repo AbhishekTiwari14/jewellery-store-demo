@@ -11,6 +11,8 @@ import { InventoryService } from "../services/inventory-service.js";
 import type { InventoryServicePort } from "../services/inventory-service.js";
 import { AdminAuthService } from "../services/admin-auth-service.js";
 import type { AdminAuthServicePort } from "../services/admin-auth-service.js";
+import { AdminOverviewService } from "../services/admin-overview-service.js";
+import type { AdminOverviewServicePort } from "../services/admin-overview-service.js";
 import { BrandConfigService } from "../services/brand-config-service.js";
 import type { PublicBrandConfigLoader } from "../services/brand-config-service.js";
 import {
@@ -27,11 +29,13 @@ import { createHealthRouter } from "./health-routes.js";
 import { createInventoryRouter } from "./inventory-routes.js";
 import { createOrderExperienceRouter } from "./order-experience-routes.js";
 import { createAdminAuthRouter } from "./admin-auth-routes.js";
+import { createAdminOverviewRouter } from "./admin-overview-routes.js";
 import { testRouter } from "./test-routes.js";
 
 type ApiRouterOptions = Readonly<{
   databaseReadinessProbe: () => boolean;
   adminAuthService?: AdminAuthServicePort;
+  adminOverviewService?: AdminOverviewServicePort;
   catalogueService?: PublicCatalogueServicePort;
   cartService?: CartServicePort;
   checkoutService?: CheckoutServicePort;
@@ -51,6 +55,8 @@ type ApiRouterOptions = Readonly<{
 export function createApiRouter(options: ApiRouterOptions): Router {
   const router = Router();
   const adminAuthService = options.adminAuthService ?? new AdminAuthService();
+  const adminOverviewService =
+    options.adminOverviewService ?? new AdminOverviewService();
   const brandConfigService = new BrandConfigService();
   const catalogueService = options.catalogueService ?? new CatalogueService();
   const cartService = options.cartService ?? new CartService();
@@ -78,6 +84,9 @@ export function createApiRouter(options: ApiRouterOptions): Router {
 
   router.use(createHealthRouter(options.databaseReadinessProbe));
   router.use(createAdminAuthRouter(adminAuthService));
+  router.use(
+    createAdminOverviewRouter(adminAuthService, adminOverviewService),
+  );
   router.use(
     createBrandConfigRouter({
       demoMode: options.demoMode,
