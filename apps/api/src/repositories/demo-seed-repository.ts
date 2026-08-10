@@ -3,6 +3,7 @@ import type { HydratedDocument, Types } from "mongoose";
 import {
   AdminAuthAuditModel,
   AdminCatalogueAuditModel,
+  AdminOrderEventModel,
   AdminSessionModel,
   AdminUserModel,
   type AdminUser,
@@ -80,6 +81,7 @@ type OwnerSeedRecord = Readonly<{
 const brandScopedModels = [
   AdminAuthAuditModel,
   AdminCatalogueAuditModel,
+  AdminOrderEventModel,
   AdminSessionModel,
   AdminUserModel,
   AnalyticsEventModel,
@@ -100,6 +102,7 @@ const brandScopedModels = [
 const modelInitializers: readonly (() => Promise<unknown>)[] = [
   () => AdminAuthAuditModel.init(),
   () => AdminCatalogueAuditModel.init(),
+  () => AdminOrderEventModel.init(),
   () => AdminSessionModel.init(),
   () => AdminUserModel.init(),
   () => AnalyticsEventModel.init(),

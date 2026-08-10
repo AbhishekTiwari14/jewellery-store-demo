@@ -223,6 +223,57 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
 .inventory-notice { margin: 0 0 1rem; }
 .inventory-permission { margin-top: 1rem; border: 1px solid var(--line); background: var(--surface); }
 
+.order-filters { grid-template-columns: minmax(15rem, 1fr) repeat(3, minmax(8rem, .34fr)) auto; }
+.demo-operation-banner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; border: 1px solid #d6b98e; padding: .85rem 1rem; background: #fff8e8; color: #5b4326; }
+.demo-operation-banner strong { font: 500 1rem Georgia, serif; }
+.demo-operation-banner span { font-size: .7rem; }
+.order-notice { margin: 0 0 1rem; }
+.order-status-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); margin-bottom: 1rem; }
+.order-status-grid article { min-height: 8.5rem; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 1.2rem; background: var(--surface); }
+.order-status-grid span { color: var(--muted); font-size: .62rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.order-status-grid strong { display: block; margin-top: 1.8rem; font: 500 1.55rem Georgia, serif; text-transform: capitalize; }
+.order-detail-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(18rem, .65fr); gap: 1rem; }
+.order-detail-grid h2, .order-timeline h2, .print-document h2 { margin: 0 0 1rem; font: 500 1.8rem Georgia, serif; }
+.order-side-stack { display: grid; align-content: start; gap: 1rem; }
+.order-side-stack p { color: var(--muted); font-size: .72rem; line-height: 1.65; }
+.order-totals { width: min(24rem, 100%); margin: 1.25rem 0 0 auto; }
+.order-totals div { display: flex; justify-content: space-between; gap: 2rem; border-bottom: 1px solid var(--line); padding: .55rem 0; font-size: .72rem; }
+.order-totals div:last-child { color: var(--ink); font-weight: 800; }
+.order-totals dt { color: var(--muted); }
+.order-totals dd { margin: 0; }
+.order-actions > div { display: grid; gap: .5rem; border-top: 1px solid var(--line); padding: 1rem 0; }
+.order-actions > div > span { color: var(--muted); font-size: .62rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.order-actions label { color: var(--muted); font-size: .62rem; font-weight: 700; }
+.order-actions textarea { width: 100%; border: 1px solid var(--line); padding: .7rem; resize: vertical; }
+.order-actions button, .order-timeline form button, .print-controls a, .print-controls button { border: 1px solid var(--ink); border-radius: 999px; background: transparent; color: var(--ink); padding: .68rem .85rem; font-size: .64rem; font-weight: 750; letter-spacing: .05em; text-decoration: none; text-transform: uppercase; }
+.order-actions .danger-action { border-color: #8a4646; color: #7d2828; }
+.order-timeline { margin-top: 1rem; }
+.order-timeline form { display: grid; gap: .6rem; max-width: 42rem; margin-bottom: 1.5rem; }
+.order-timeline form label { color: var(--muted); font-size: .67rem; font-weight: 700; }
+.order-timeline textarea { border: 1px solid var(--line); padding: .8rem; resize: vertical; }
+.order-timeline form button { justify-self: start; background: var(--ink); color: white; }
+.order-timeline ol { margin: 0; padding: 0; list-style: none; }
+.order-timeline li { display: grid; grid-template-columns: minmax(9rem, .3fr) 1fr; gap: 1rem; border-top: 1px solid var(--line); padding: 1rem 0; }
+.order-timeline time, .order-timeline span { color: var(--muted); font-size: .64rem; }
+.order-timeline strong { font: 500 1rem Georgia, serif; text-transform: capitalize; }
+.order-timeline p { margin: .35rem 0; font-size: .73rem; }
+.print-document { max-width: 60rem; min-height: calc(100vh - 4.35rem); margin: 0 auto; padding: clamp(2rem, 6vw, 5rem); background: white; }
+.print-controls { display: flex; justify-content: flex-end; gap: .5rem; margin-bottom: 2rem; }
+.print-document > header { display: flex; justify-content: space-between; gap: 2rem; border-bottom: 2px solid var(--ink); padding-bottom: 1.5rem; }
+.print-document h1 { margin: 0; font: 500 3rem Georgia, serif; }
+.print-document > header > div:last-child { display: grid; align-content: end; text-align: right; font-size: .72rem; }
+.print-document section { margin: 2rem 0; }
+.print-document address { color: var(--muted); font-size: .75rem; font-style: normal; line-height: 1.6; }
+.print-document table { border: 1px solid var(--line); }
+.print-document footer, .packing-note { margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 1rem; color: var(--muted); font-size: .65rem; }
+
+@media print {
+  .admin-sidebar, .admin-header, .print-controls, .navigation-backdrop { display: none !important; }
+  .admin-layout, .admin-main { display: block; }
+  .print-document { max-width: none; min-height: 0; padding: 0; }
+  body { background: white; }
+}
+
 @media (max-width: 1100px) {
   .overview-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .overview-card-wide { grid-column: span 1; }
@@ -257,6 +308,10 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
   .preview-layout section { position: static; }
   .inventory-balance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .inventory-action-grid { grid-template-columns: 1fr; }
+  .order-filters { grid-template-columns: 1fr; }
+  .order-status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .order-detail-grid { grid-template-columns: 1fr; }
+  .demo-operation-banner { align-items: flex-start; flex-direction: column; }
 }
 
 @media (max-width: 620px) {
@@ -270,6 +325,10 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
   .repeater-row { grid-template-columns: 1fr; }
   .catalogue-audit li { grid-template-columns: 1fr; gap: .3rem; }
   .inventory-balance-grid { grid-template-columns: 1fr; }
+  .order-status-grid { grid-template-columns: 1fr; }
+  .order-timeline li { grid-template-columns: 1fr; gap: .35rem; }
+  .print-document > header { flex-direction: column; }
+  .print-document > header > div:last-child { text-align: left; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -4,6 +4,9 @@ import {
   adminCollectionOptionsSchema,
   adminCollectionViewSchema,
   adminOverviewSchema,
+  adminOrderDetailSchema,
+  adminOrderListSchema,
+  adminOrderMutationResultSchema,
   adminInventoryItemSchema,
   adminInventoryListSchema,
   adminInventoryMovementListSchema,
@@ -21,6 +24,15 @@ import {
   type AdminCollectionView,
   type AdminLogoutResult,
   type AdminOverview,
+  type AdminOrderDemoActionBody,
+  type AdminOrderDetail,
+  type AdminOrderExportQuery,
+  type AdminOrderFulfilmentBody,
+  type AdminOrderList,
+  type AdminOrderListQuery,
+  type AdminOrderMutationResult,
+  type AdminOrderNoteBody,
+  type AdminOrderStatusBody,
   type AdminInventoryAdjustmentBody,
   type AdminInventoryExportQuery,
   type AdminInventoryItem,
@@ -147,6 +159,50 @@ export function getAdminSession(): Promise<AdminSessionView> {
 
 export function getAdminOverview(): Promise<AdminOverview> {
   return requestAdminApi("/api/v1/admin/overview", adminOverviewSchema);
+}
+
+function orderQuery(query: AdminOrderExportQuery | AdminOrderListQuery): string {
+  return new URLSearchParams({
+    ...(query.q === undefined ? {} : { q: query.q }),
+    ...(query.orderStatus === undefined ? {} : { orderStatus: query.orderStatus }),
+    ...(query.paymentStatus === undefined ? {} : { paymentStatus: query.paymentStatus }),
+    ...(query.fulfilmentStatus === undefined ? {} : { fulfilmentStatus: query.fulfilmentStatus }),
+    ...( "page" in query ? { page: String(query.page), pageSize: String(query.pageSize) } : {}),
+  }).toString();
+}
+
+export function listAdminOrders(query: AdminOrderListQuery): Promise<AdminOrderList> {
+  return requestAdminApi(`/api/v1/admin/orders?${orderQuery(query)}`, adminOrderListSchema);
+}
+
+export function getAdminOrder(orderId: string): Promise<AdminOrderDetail> {
+  return requestAdminApi(`/api/v1/admin/orders/${encodeURIComponent(orderId)}`, adminOrderDetailSchema);
+}
+
+function mutateAdminOrder(orderId: string, action: string,
+  input: AdminOrderDemoActionBody | AdminOrderFulfilmentBody | AdminOrderNoteBody | AdminOrderStatusBody,
+): Promise<AdminOrderMutationResult> {
+  return requestAdminApi(`/api/v1/admin/orders/${encodeURIComponent(orderId)}/${action}`,
+    adminOrderMutationResultSchema, { body: JSON.stringify(input), method: "POST" });
+}
+
+export function addAdminOrderNote(orderId: string, input: AdminOrderNoteBody) { return mutateAdminOrder(orderId, "notes", input); }
+export function transitionAdminOrder(orderId: string, input: AdminOrderStatusBody) { return mutateAdminOrder(orderId, "status", input); }
+export function transitionAdminOrderFulfilment(orderId: string, input: AdminOrderFulfilmentBody) { return mutateAdminOrder(orderId, "fulfilment", input); }
+export function cancelAdminOrder(orderId: string, input: AdminOrderDemoActionBody) { return mutateAdminOrder(orderId, "cancel", input); }
+export function refundAdminOrder(orderId: string, input: AdminOrderDemoActionBody) { return mutateAdminOrder(orderId, "refund", input); }
+
+export async function downloadAdminOrdersCsv(query: AdminOrderExportQuery): Promise<Readonly<{ blob: Blob; filename: string }>> {
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}/api/v1/admin/orders/export.csv?${orderQuery(query)}`,
+      { credentials: "include", signal: AbortSignal.timeout(15_000) });
+  } catch (error: unknown) {
+    throw new AdminApiError("The order export could not reach its API.", { cause: error });
+  }
+  if (!response.ok) throw new AdminApiError(`The order export returned HTTP ${response.status}.`, { statusCode: response.status });
+  const disposition = response.headers.get("content-disposition") ?? "";
+  return { blob: await response.blob(), filename: /filename="([^"]+)"/.exec(disposition)?.[1] ?? "orders.csv" };
 }
 
 function inventoryQuery(

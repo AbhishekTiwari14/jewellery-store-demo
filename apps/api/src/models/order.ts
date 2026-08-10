@@ -160,6 +160,7 @@ export const orderSchema = new Schema(
     paymentStatus: { default: "pending", enum: PAYMENT_STATUSES, type: String },
     placedAt: { default: null, type: Date },
     reservationExpiresAt: { default: null, immutable: true, type: Date },
+    refundedAt: { default: null, type: Date },
     shippingAddressSnapshot: {
       immutable: true,
       required: true,

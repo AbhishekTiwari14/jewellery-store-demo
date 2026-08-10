@@ -30,5 +30,7 @@ describe("admin role permissions", () => {
     expect(roleHasPermission("fulfilment", "inventory.view")).toBe(true);
     expect(roleHasPermission("fulfilment", "inventory.adjust")).toBe(false);
     expect(roleHasPermission("marketing", "orders.fulfil")).toBe(false);
+    expect(roleHasPermission("manager", "orders.refund")).toBe(true);
+    expect(roleHasPermission("fulfilment", "orders.refund")).toBe(false);
   });
 });

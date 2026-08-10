@@ -13,6 +13,7 @@ export const ADMIN_PERMISSIONS = [
   "inventory.view",
   "marketing.manage",
   "orders.fulfil",
+  "orders.refund",
   "orders.view",
 ] as const;
 export const adminPermissionSchema = z.enum(ADMIN_PERMISSIONS);

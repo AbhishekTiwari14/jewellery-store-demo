@@ -19,6 +19,7 @@ export const ADMIN_ROLE_PERMISSIONS = {
     "inventory.view",
     "marketing.manage",
     "orders.fulfil",
+    "orders.refund",
     "orders.view",
   ],
   marketing: [
