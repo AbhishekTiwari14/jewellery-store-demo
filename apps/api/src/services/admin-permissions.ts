@@ -18,6 +18,7 @@ export const ADMIN_ROLE_PERMISSIONS = {
     "inventory.adjust",
     "inventory.view",
     "marketing.manage",
+    "reports.view",
     "orders.fulfil",
     "orders.refund",
     "orders.view",
@@ -27,6 +28,7 @@ export const ADMIN_ROLE_PERMISSIONS = {
     "analytics.view",
     "catalogue.manage",
     "marketing.manage",
+    "reports.view",
   ],
   owner: ADMIN_PERMISSIONS,
 } as const satisfies Readonly<Record<AdminRole, readonly AdminPermission[]>>;

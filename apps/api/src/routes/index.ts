@@ -23,6 +23,7 @@ import type { AdminOrderServicePort } from "../services/admin-order-service.js";
 import { AnalyticsService, type AnalyticsServicePort } from "../services/analytics-service.js";
 import { AdminAnalyticsService, type AdminAnalyticsServicePort } from "../services/admin-analytics-service.js";
 import { AdminInsightService, type AdminInsightServicePort } from "../services/admin-insight-service.js";
+import { AdminReportService, type AdminReportServicePort } from "../services/admin-report-service.js";
 import { BrandConfigService } from "../services/brand-config-service.js";
 import type { PublicBrandConfigLoader } from "../services/brand-config-service.js";
 import {
@@ -35,6 +36,7 @@ import { MixpanelNodeAdapter } from "../services/mixpanel-node-adapter.js";
 import { createAnalyticsRouter } from "./analytics-routes.js";
 import { createAdminAnalyticsRouter } from "./admin-analytics-routes.js";
 import { createAdminInsightRouter } from "./admin-insight-routes.js";
+import { createAdminReportRouter } from "./admin-report-routes.js";
 import { createBrandConfigRouter } from "./brand-config-routes.js";
 import { createCatalogueRouter } from "./catalogue-routes.js";
 import { createCartRouter } from "./cart-routes.js";
@@ -61,6 +63,7 @@ type ApiRouterOptions = Readonly<{
   analyticsService?: AnalyticsServicePort;
   adminAnalyticsService?: AdminAnalyticsServicePort;
   adminInsightService?: AdminInsightServicePort;
+  adminReportService?: AdminReportServicePort;
   catalogueService?: PublicCatalogueServicePort;
   cartService?: CartServicePort;
   checkoutService?: CheckoutServicePort;
@@ -103,6 +106,7 @@ export function createApiRouter(options: ApiRouterOptions): Router {
     options.adminAnalyticsService ?? new AdminAnalyticsService();
   const adminInsightService =
     options.adminInsightService ?? new AdminInsightService({ analytics: adminAnalyticsService });
+  const adminReportService = options.adminReportService ?? new AdminReportService({ analytics: adminAnalyticsService, insights: adminInsightService });
   const brandConfigService = new BrandConfigService();
   const catalogueService = options.catalogueService ?? new CatalogueService();
   const cartService = options.cartService ?? new CartService();
@@ -135,6 +139,7 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   router.use(createAdminAuthRouter(adminAuthService));
   router.use(createAdminAnalyticsRouter(adminAuthService, adminAnalyticsService));
   router.use(createAdminInsightRouter(adminAuthService, adminInsightService));
+  router.use(createAdminReportRouter(adminAuthService, adminReportService));
   router.use(
     createAdminOverviewRouter(adminAuthService, adminOverviewService),
   );

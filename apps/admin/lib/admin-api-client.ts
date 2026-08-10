@@ -9,6 +9,8 @@ import {
   adminInsightGenerateResultSchema,
   adminInsightListSchema,
   adminInsightSchema,
+  adminReportListSchema,
+  adminReportSchema,
   adminOrderDetailSchema,
   adminOrderListSchema,
   adminOrderMutationResultSchema,
@@ -39,6 +41,10 @@ import {
   type AdminInsightList,
   type AdminInsightListQuery,
   type InsightStatus,
+  type AdminReport,
+  type AdminReportGenerateBody,
+  type AdminReportList,
+  type AdminReportListQuery,
   type AdminOrderDemoActionBody,
   type AdminOrderDetail,
   type AdminOrderExportQuery,
@@ -488,4 +494,29 @@ export function revokeOtherAdminSessions(): Promise<AdminRevokeOtherSessionsResu
     adminRevokeOtherSessionsResultSchema,
     { body: "{}", method: "POST" },
   );
+}
+
+function reportQuery(query: AdminReportListQuery): string {
+  return new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+    ...(query.status === undefined ? {} : { status: query.status }),
+    ...(query.type === undefined ? {} : { type: query.type }),
+  }).toString();
+}
+
+export function listAdminReports(query: AdminReportListQuery): Promise<AdminReportList> {
+  return requestAdminApi(`/api/v1/admin/reports?${reportQuery(query)}`, adminReportListSchema);
+}
+
+export function getAdminReport(reportId: string): Promise<AdminReport> {
+  return requestAdminApi(`/api/v1/admin/reports/${encodeURIComponent(reportId)}`, adminReportSchema);
+}
+
+export function generateAdminReport(input: AdminReportGenerateBody): Promise<AdminReport> {
+  return requestAdminApi("/api/v1/admin/reports/generate", adminReportSchema, { body: JSON.stringify(input), method: "POST" });
+}
+
+export function regenerateAdminReport(reportId: string): Promise<AdminReport> {
+  return requestAdminApi(`/api/v1/admin/reports/${encodeURIComponent(reportId)}/regenerate`, adminReportSchema, { body: "{}", method: "POST" });
 }

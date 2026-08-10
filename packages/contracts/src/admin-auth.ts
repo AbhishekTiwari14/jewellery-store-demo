@@ -16,6 +16,8 @@ export const ADMIN_PERMISSIONS = [
   "orders.fulfil",
   "orders.refund",
   "orders.view",
+  "reports.generate",
+  "reports.view",
 ] as const;
 export const adminPermissionSchema = z.enum(ADMIN_PERMISSIONS);
 export type AdminPermission = z.infer<typeof adminPermissionSchema>;

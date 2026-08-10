@@ -20,6 +20,7 @@ import {
   InsightModel,
   OrderModel,
   ProductModel,
+  ReportModel,
 } from "../models/index.js";
 import {
   AdminRepository,
@@ -376,6 +377,19 @@ describe("core MongoDB models and repositories", () => {
     await expect(
       InsightModel.create({ ...baseInsight, insightKey: "missing-evidence", supportingNumbers: [] }),
     ).rejects.toThrow("Insights require supporting numbers");
+  });
+
+  it("enforces idempotent report periods and ready snapshot invariants", async () => {
+    const brandId = new Types.ObjectId();
+    const reportKey = { brandId, periodEnd: new Date("2026-08-09T00:00:00.000Z"), periodStart: new Date("2026-08-03T00:00:00.000Z"), type: "weekly" as const };
+    await ReportModel.create({ ...reportKey, status: "generating", version: 1 });
+    await expect(ReportModel.create({ ...reportKey, status: "generating", version: 1 })).rejects.toMatchObject({ code: 11_000 });
+    await expect(ReportModel.create({ brandId, periodEnd: new Date("2026-08-10T00:00:00.000Z"), periodStart: new Date("2026-08-10T00:00:00.000Z"), status: "ready", type: "daily", version: 1 })).rejects.toThrow("Ready reports require a generated snapshot");
+    const ready = await ReportModel.create({
+      brandId, generatedAt: new Date("2026-08-11T00:00:00.000Z"), periodEnd: new Date("2026-08-11T00:00:00.000Z"), periodStart: new Date("2026-08-11T00:00:00.000Z"), status: "ready", type: "daily", version: 1,
+      snapshot: { comparisons: [], executiveSummary: "A stable daily report snapshot.", funnel: [], inventoryRisks: [], kpis: [], previousPeriod: { from: "2026-08-10", to: "2026-08-10" }, products: [], sources: [], timezone: "Asia/Kolkata", insights: [{ comparisonPeriod: { current: { from: "2026-08-11", to: "2026-08-11" }, previous: { from: "2026-08-10", to: "2026-08-10" } }, confidence: { basis: "Authoritative fixture evidence.", level: "high", score: 0.95 }, generatedAt: "2026-08-11T00:00:00.000Z", id: new Types.ObjectId().toString(), insightKey: "low_stock:i1", observation: "Inventory reached its low-stock threshold.", priority: "high", ruleId: "low_stock", status: "active", subject: { id: "i1", label: "Moon Ring", type: "inventory" }, suggestedExperiments: ["Review replenishment timing."], supportingNumbers: [{ key: "available", label: "Available", unit: "units", value: 1 }], title: "Stock is low" }] },
+    });
+    expect(ready.get("snapshot.insights.0.generatedAt")).toBe("2026-08-11T00:00:00.000Z");
   });
 
   it("prevents inventory ledger updates and deletes", async () => {
