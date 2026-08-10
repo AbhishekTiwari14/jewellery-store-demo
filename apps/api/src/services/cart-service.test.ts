@@ -18,6 +18,8 @@ const fixedNow = new Date("2026-08-08T00:00:00.000Z");
 
 const currentVariant: CurrentCartVariantRecord = {
   availableQuantity: 5,
+  category: "rings",
+  collectionIds: [],
   colour: "Warm Gold",
   compareAtPricePaise: 4_500_000,
   finish: "High Polish",

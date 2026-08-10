@@ -58,6 +58,18 @@ export async function seedDemoData(
       phone: "+919000000001",
       whatsappPhone: "+919000000002",
     },
+    content: {
+      announcement: { enabled: true, text: "Complimentary insured delivery across India." },
+      collections: { body: "Distinct worlds, united by thoughtful proportion and an eye for lasting detail.", eyebrow: "Signature stories", heading: "Explore the collections." },
+      footerDescription: "Modern heirlooms, imagined under moonlight and selected with intention.",
+      hero: { body: "Modern heirlooms, imagined under moonlight.", eyebrow: "The new jewellery atelier", heading: "Jewellery for rituals, milestones and every day.", primaryCtaLabel: "Explore the collections", primaryCtaPath: "/collections", secondaryCtaLabel: "Search every piece", secondaryCtaPath: "/search" },
+      productSections: {
+        bestSellers: { body: "Enduring favourites that return to the jewellery box day after day.", eyebrow: "Most loved", heading: "Best sellers." },
+        featured: { body: "A house selection of silhouettes chosen for their balance, light and character.", eyebrow: "The edit", heading: "Featured pieces." },
+        newArrivals: { body: "Fresh forms and finishes, newly added to the atelier.", eyebrow: "Just arrived", heading: "New arrivals." },
+      },
+      trustItems: [{ body: "Details presented with clarity and care.", title: "Considered craft" }, { body: "A reassuring journey from order to arrival.", title: "Attentive delivery" }, { body: "Direct support when a little guidance helps.", title: "Personal service" }],
+    },
     currency: "INR",
     features: {
       analyticsEnabled: true,
@@ -68,6 +80,7 @@ export async function seedDemoData(
     legalName: "Lunarae Jewellery Demo Private Limited (Fictional)",
     locale: "en-IN",
     name: "Lunarae Jewellery Demo",
+    reportRecipients: ["owner@lunarae.example"],
     tagline: "Modern heirlooms, imagined under moonlight.",
     theme: {
       accentColour: "#B8894A",
@@ -79,6 +92,11 @@ export async function seedDemoData(
       textColour: "#332925",
     },
     timezone: "Asia/Kolkata",
+  });
+  await repository.upsertDiscount({
+    _id: deterministicObjectId("discount:WELCOME10"), brandId, code: "WELCOME10",
+    description: "Ten percent off eligible demo orders, capped at ₹5,000.", discountType: "percentage",
+    maximumDiscountPaise: 500_000, minimumOrderPaise: 1_000_000, name: "Welcome 10%", percentageBps: 1_000, usageLimit: 10_000,
   });
 
   const collectionIds = new Map<string, Types.ObjectId>();

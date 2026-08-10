@@ -52,25 +52,18 @@ export default async function StorefrontHome() {
         <Container className="catalogue-hero__grid">
           <div className="catalogue-hero__copy">
             {demoMode ? <Badge tone="accent">Store preview</Badge> : null}
-            <Eyebrow>The new jewellery atelier</Eyebrow>
-            <Heading as="h1">{brand.name}</Heading>
-            <Text>
-              {brand.tagline ??
-                "A considered home for jewellery selected with intention."}
-            </Text>
+            <Eyebrow>{brand.content.hero.eyebrow}</Eyebrow>
+            <Heading as="h1">{brand.content.hero.heading}</Heading>
+            <Text>{brand.content.hero.body}</Text>
             <div className="hero__actions">
               <ButtonLink
-                href={
-                  heroCollection === undefined
-                    ? "/collections"
-                    : `/collections/${heroCollection.slug}`
-                }
+                href={brand.content.hero.primaryCtaPath}
               >
-                Explore the collection
+                {brand.content.hero.primaryCtaLabel}
                 <ArrowIcon className="button__icon" />
               </ButtonLink>
-              <ButtonLink href="/search" variant="text">
-                Search every piece
+              <ButtonLink href={brand.content.hero.secondaryCtaPath} variant="text">
+                {brand.content.hero.secondaryCtaLabel}
               </ButtonLink>
             </div>
           </div>
@@ -104,12 +97,9 @@ export default async function StorefrontHome() {
           <Container>
             <div className="catalogue-section__heading">
               <div>
-                <Eyebrow>Signature stories</Eyebrow>
-                <Heading>Explore the collections.</Heading>
-                <Text>
-                  Distinct worlds, united by thoughtful proportion and an eye
-                  for lasting detail.
-                </Text>
+                <Eyebrow>{brand.content.collections.eyebrow}</Eyebrow>
+                <Heading>{brand.content.collections.heading}</Heading>
+                <Text>{brand.content.collections.body}</Text>
               </div>
               <Link className="text-link" href="/collections">
                 View all collections
@@ -131,27 +121,27 @@ export default async function StorefrontHome() {
 
       <ProductSection
         brand={brand}
-        eyebrow="The edit"
+        eyebrow={brand.content.productSections.featured.eyebrow}
         href="/search?featured=true"
         products={featured.items}
-        text="A house selection of silhouettes chosen for their balance, light and character."
-        title="Featured pieces."
+        text={brand.content.productSections.featured.body}
+        title={brand.content.productSections.featured.heading}
       />
       <ProductSection
         brand={brand}
-        eyebrow="Most loved"
+        eyebrow={brand.content.productSections.bestSellers.eyebrow}
         href="/search?badge=Bestseller"
         products={bestSellers.items}
-        text="Enduring favourites that return to the jewellery box day after day."
-        title="Best sellers."
+        text={brand.content.productSections.bestSellers.body}
+        title={brand.content.productSections.bestSellers.heading}
       />
       <ProductSection
         brand={brand}
-        eyebrow="Just arrived"
+        eyebrow={brand.content.productSections.newArrivals.eyebrow}
         href="/search?badge=New&sort=newest"
         products={newArrivals.items}
-        text="Fresh forms and finishes, newly added to the atelier."
-        title="New arrivals."
+        text={brand.content.productSections.newArrivals.body}
+        title={brand.content.productSections.newArrivals.heading}
       />
     </>
   );

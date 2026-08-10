@@ -13,6 +13,8 @@ import { createLogger } from "../lib/logger.js";
 import {
   BrandModel,
   CartModel,
+  CouponClaimModel,
+  DiscountModel,
   EmailDeliveryModel,
   InventoryItemModel,
   InventoryMovementModel,
@@ -101,6 +103,8 @@ beforeAll(async () => {
   await Promise.all([
     BrandModel.init(),
     CartModel.init(),
+    CouponClaimModel.init(),
+    DiscountModel.init(),
     EmailDeliveryModel.init(),
     InventoryItemModel.init(),
     InventoryMovementModel.init(),
@@ -123,6 +127,8 @@ beforeEach(async () => {
   await InventoryMovementModel.collection.deleteMany({});
   await OrderModel.collection.deleteMany({});
   await CartModel.collection.deleteMany({});
+  await CouponClaimModel.collection.deleteMany({});
+  await DiscountModel.collection.deleteMany({});
   await ProductModel.collection.deleteMany({});
   await InventoryItemModel.collection.deleteMany({});
   await BrandModel.collection.deleteMany({});
@@ -456,19 +462,43 @@ describe("guest checkout API integration", () => {
     await expect(OrderModel.countDocuments({ brandId })).resolves.toBe(0);
   });
 
-  it("rejects discounts and browser-supplied totals", async () => {
+  it("applies server-priced coupons and rejects browser-supplied totals", async () => {
+    await DiscountModel.create({
+      active: true,
+      brandId,
+      claimedCount: 0,
+      code: "DEMO10",
+      description: "Ten percent off the checkout test product.",
+      discountType: "percentage",
+      maximumDiscountPaise: 300_000,
+      minimumOrderPaise: 1_000_000,
+      name: "Demo ten percent",
+      percentageBps: 1_000,
+      redeemedCount: 0,
+      restrictions: { categories: ["rings"], collectionIds: [], productIds: [] },
+      usageLimit: 5,
+    });
     const discount = await postCheckout({
       ...checkoutBody("success", "checkout_discount_operation_0001"),
       discountCode: "DEMO10",
-    }).expect(409);
+    }).expect(200);
     const total = await postCheckout({
       ...checkoutBody("success", "checkout_total_operation_0001"),
       totalPaise: 1,
     }).expect(400);
 
-    expect(discount.body.error.code).toBe("CONFLICT");
+    expect(discount.body.data).toMatchObject({
+      discountPaise: 250_000,
+      subtotalPaise: 2_500_000,
+      totalPaise: 2_250_000,
+    });
     expect(total.body.error.code).toBe("VALIDATION_ERROR");
-    await expect(OrderModel.countDocuments({ brandId })).resolves.toBe(0);
+    await expect(OrderModel.countDocuments({ brandId })).resolves.toBe(1);
+    await expect(
+      CouponClaimModel.countDocuments({ brandId, status: "committed" }),
+    ).resolves.toBe(1);
+    const storedDiscount = await DiscountModel.findOne({ brandId }).lean().exec();
+    expect(storedDiscount).toMatchObject({ claimedCount: 1, redeemedCount: 1 });
   });
 
   it("requires a valid cart cookie and validated guest contact data", async () => {

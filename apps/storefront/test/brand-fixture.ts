@@ -1,4 +1,4 @@
-import type { BrandConfig } from "@jewellery/config";
+import { DEFAULT_STOREFRONT_CONTENT, type BrandConfig } from "@jewellery/config";
 
 export const brandFixture: BrandConfig = {
   brandId: "brand-test-id",
@@ -8,6 +8,7 @@ export const brandFixture: BrandConfig = {
     phone: "+919000000001",
     whatsappPhone: "+919000000002",
   },
+  content: DEFAULT_STOREFRONT_CONTENT,
   currency: "INR",
   features: {
     analyticsEnabled: true,

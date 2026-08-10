@@ -15,6 +15,7 @@ import { Button, FormField, Heading, Input } from "../ui/primitives";
 
 type CheckoutPageContentProps = Readonly<{
   demoMode: boolean;
+  discountCodesEnabled: boolean;
   locale: "en-IN";
 }>;
 
@@ -47,6 +48,7 @@ function resultMessage(result: GuestCheckoutResult): string {
 
 export function CheckoutPageContent({
   demoMode,
+  discountCodesEnabled,
   locale,
 }: CheckoutPageContentProps) {
   const { cart, error: cartError, isLoading, refreshCart } = useCart();
@@ -61,6 +63,7 @@ export function CheckoutPageContent({
     const formData = new FormData(event.currentTarget);
     idempotencyKey.current ??= createIdempotencyKey();
     const line2 = readRequired(formData, "line2").trim();
+    const discountCode = readRequired(formData, "discountCode").trim();
     const parsed = guestCheckoutBodySchema.safeParse({
       address: {
         city: readRequired(formData, "city"),
@@ -80,6 +83,7 @@ export function CheckoutPageContent({
         formData,
         "demoPaymentOutcome",
       ) as DemoPaymentOutcome,
+      ...(discountCode === "" ? {} : { discountCode }),
       idempotencyKey: idempotencyKey.current,
     });
 
@@ -143,6 +147,7 @@ export function CheckoutPageContent({
             <dt>Total</dt>
             <dd>{formatMoneyPaise(result.totalPaise, result.currency, locale)}</dd>
           </div>
+          {result.discountPaise === 0 ? null : <div><dt>Discount</dt><dd>−{formatMoneyPaise(result.discountPaise, result.currency, locale)}</dd></div>}
         </dl>
         {result.paymentStatus === "paid" ? (
           <Link
@@ -241,6 +246,7 @@ export function CheckoutPageContent({
 
           <fieldset disabled={isSubmitting}>
             <legend>Demo payment</legend>
+            {discountCodesEnabled ? <FormField hint="Eligibility and value are calculated by the store API." inputId="checkout-discount" label="Discount code (optional)"><Input autoComplete="off" id="checkout-discount" name="discountCode" /></FormField> : null}
             <FormField
               hint="Choose the result the fictional provider should return."
               inputId="checkout-outcome"

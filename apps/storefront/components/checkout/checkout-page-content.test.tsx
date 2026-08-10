@@ -60,7 +60,7 @@ afterEach(() => {
 
 describe("guest checkout page", () => {
   it("shows the payment disclosure and submits accessible guest details", async () => {
-    render(<CheckoutPageContent demoMode locale="en-IN" />);
+    render(<CheckoutPageContent demoMode discountCodesEnabled locale="en-IN" />);
 
     expect(
       screen.getByText("No real payment will be charged."),
@@ -114,7 +114,7 @@ describe("guest checkout page", () => {
   });
 
   it("does not expose the demo checkout form outside DEMO_MODE", () => {
-    render(<CheckoutPageContent demoMode={false} locale="en-IN" />);
+    render(<CheckoutPageContent demoMode={false} discountCodesEnabled locale="en-IN" />);
 
     expect(
       screen.getByRole("heading", { name: "Checkout is not configured." }),

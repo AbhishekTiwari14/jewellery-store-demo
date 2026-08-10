@@ -1,4 +1,4 @@
-import type { BrandConfig } from "@jewellery/config";
+import { DEFAULT_STOREFRONT_CONTENT, type BrandConfig } from "@jewellery/config";
 import {
   ERROR_CODES,
   publicCollectionDetailSchema,
@@ -33,6 +33,7 @@ const environment: ApiEnvironment = {
 const brandConfig: BrandConfig = {
   brandId: "65a000000000000000000000",
   contact: { email: "care@example.test", phone: "+919000000001" },
+  content: DEFAULT_STOREFRONT_CONTENT,
   currency: "INR",
   features: {
     analyticsEnabled: true,

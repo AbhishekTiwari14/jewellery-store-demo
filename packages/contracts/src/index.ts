@@ -1,6 +1,7 @@
 export * from "./api.js";
 export * from "./admin-auth.js";
 export * from "./admin-catalogue.js";
+export * from "./admin-discounts.js";
 export * from "./admin-overview.js";
 export * from "./admin-orders.js";
 export * from "./cart.js";

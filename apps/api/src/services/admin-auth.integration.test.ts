@@ -1,4 +1,5 @@
 import { hash } from "bcryptjs";
+import { DEFAULT_STOREFRONT_CONTENT } from "@jewellery/config";
 import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 import { Types } from "mongoose";
 import request from "supertest";
@@ -12,9 +13,12 @@ import { createLogger } from "../lib/logger.js";
 import {
   AdminAuthAuditModel,
   AdminCatalogueAuditModel,
+  AdminConfigurationAuditModel,
   AdminSessionModel,
   AdminUserModel,
   BrandModel,
+  CouponClaimModel,
+  DiscountModel,
   InventoryItemModel,
   InventoryMovementModel,
   OrderModel,
@@ -85,9 +89,12 @@ describe.sequential("admin authentication and RBAC", () => {
     await Promise.all([
       AdminAuthAuditModel.init(),
       AdminCatalogueAuditModel.init(),
+      AdminConfigurationAuditModel.init(),
       AdminSessionModel.init(),
       AdminUserModel.init(),
       BrandModel.init(),
+      CouponClaimModel.init(),
+      DiscountModel.init(),
       InventoryItemModel.init(),
       InventoryMovementModel.init(),
       OrderModel.init(),
@@ -102,8 +109,11 @@ describe.sequential("admin authentication and RBAC", () => {
   beforeEach(async () => {
     await AdminAuthAuditModel.collection.deleteMany({});
     await AdminCatalogueAuditModel.collection.deleteMany({});
+    await AdminConfigurationAuditModel.collection.deleteMany({});
     await AdminSessionModel.collection.deleteMany({});
     await AdminUserModel.collection.deleteMany({});
+    await CouponClaimModel.collection.deleteMany({});
+    await DiscountModel.collection.deleteMany({});
     await OrderModel.collection.deleteMany({});
     await ProductModel.collection.deleteMany({});
     await InventoryMovementModel.collection.deleteMany({});
@@ -689,6 +699,89 @@ describe.sequential("admin authentication and RBAC", () => {
     expect(
       await InventoryMovementModel.countDocuments({ inventoryItemId: item._id }),
     ).toBe(2);
+  });
+
+  it("enforces discount, content and private settings permission boundaries", async () => {
+    const marketing = await login(marketingCredentials);
+    const fulfilment = await login(fulfilmentCredentials);
+    const owner = await login(ownerCredentials);
+
+    const created = await request(app)
+      .post("/api/v1/admin/discounts")
+      .set("Cookie", marketing.cookie)
+      .send({
+        active: true,
+        code: "STEP16_20",
+        description: "Twenty percent off for the Step 16 integration test.",
+        discountType: "percentage",
+        maximumDiscountPaise: 50_000,
+        minimumOrderPaise: 100_000,
+        name: "Step 16 twenty percent",
+        percentageBps: 2_000,
+        restrictions: { categories: [], collectionIds: [], productIds: [] },
+        usageLimit: 25,
+      })
+      .expect(201);
+    expect(created.body.data).toMatchObject({ code: "STEP16_20", redeemedCount: 0 });
+
+    const list = await request(app)
+      .get("/api/v1/admin/discounts?page=1&pageSize=20&q=STEP16")
+      .set("Cookie", marketing.cookie)
+      .expect(200);
+    expect(list.body.data.pagination.totalItems).toBe(1);
+
+    await request(app)
+      .put("/api/v1/admin/content")
+      .set("Cookie", marketing.cookie)
+      .send({
+        ...DEFAULT_STOREFRONT_CONTENT,
+        announcement: {
+          enabled: true,
+          text: "A securely managed Step 16 announcement.",
+        },
+      })
+      .expect(200);
+
+    await request(app)
+      .get("/api/v1/admin/settings")
+      .set("Cookie", marketing.cookie)
+      .expect(403);
+    await request(app)
+      .get("/api/v1/admin/discounts?page=1&pageSize=20")
+      .set("Cookie", fulfilment.cookie)
+      .expect(403);
+
+    const settings = await request(app)
+      .put("/api/v1/admin/settings")
+      .set("Cookie", owner.cookie)
+      .send({
+        contact: { email: "owner-reports@example.test", phone: "+919000000001" },
+        features: {
+          analyticsEnabled: false,
+          discountCodesEnabled: true,
+          orderTrackingEnabled: true,
+          searchEnabled: true,
+        },
+        legalName: "Admin Test Jewellery Private Limited",
+        name: "Admin Test Jewellery",
+        reportRecipients: ["owner-reports@example.test"],
+        tagline: "Private operational settings test.",
+        theme: {
+          accentColour: "#B8894A",
+          backgroundColour: "#FAF7F2",
+          bodyFontFamily: "Inter",
+          headingFontFamily: "Georgia",
+          primaryColour: "#241B18",
+          secondaryColour: "#E9DED2",
+          textColour: "#332925",
+        },
+        timezone: "Asia/Kolkata",
+      })
+      .expect(200);
+    expect(settings.body.data.reportRecipients).toEqual([
+      "owner-reports@example.test",
+    ]);
+    expect(await AdminConfigurationAuditModel.countDocuments({ brandId })).toBe(3);
   });
 
   it("rate limits repeated failed login attempts", async () => {

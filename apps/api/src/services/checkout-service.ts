@@ -36,6 +36,7 @@ import type {
   CheckoutCommunicationResult,
   OrderExperienceServicePort,
 } from "./order-experience-service.js";
+import { DiscountService, type DiscountServicePort } from "./discount-service.js";
 
 const RESERVATION_LIFETIME_MS = 15 * 60 * 1_000;
 const MAX_ORDER_NUMBER_ATTEMPTS = 5;
@@ -43,6 +44,7 @@ const MAX_ORDER_NUMBER_ATTEMPTS = 5;
 type CheckoutServiceDependencies = Readonly<{
   brandRepository?: BrandConfigRepositoryPort;
   cartRepository?: CartRepositoryPort;
+  discountService?: DiscountServicePort;
   generateOrderSuffix?: () => string;
   inventoryService?: InventoryServicePort;
   now?: () => Date;
@@ -75,6 +77,7 @@ export class CheckoutService implements CheckoutServicePort {
   private readonly brandRepository: BrandConfigRepositoryPort;
   private readonly cartRepository: CartRepositoryPort;
   private readonly demoMode: boolean;
+  private readonly discountService: DiscountServicePort;
   private readonly generateOrderSuffix: () => string;
   private readonly inventoryService: InventoryServicePort;
   private readonly now: () => Date;
@@ -93,6 +96,7 @@ export class CheckoutService implements CheckoutServicePort {
       dependencies.brandRepository ?? new BrandConfigRepository();
     this.cartRepository = dependencies.cartRepository ?? new CartRepository();
     this.demoMode = demoMode;
+    this.discountService = dependencies.discountService ?? new DiscountService();
     this.generateOrderSuffix =
       dependencies.generateOrderSuffix ??
       (() => randomBytes(5).toString("hex").toUpperCase());
@@ -130,14 +134,6 @@ export class CheckoutService implements CheckoutServicePort {
 
     const parsed = guestCheckoutBodySchema.parse(input);
 
-    if (parsed.discountCode !== undefined) {
-      throw new AppError({
-        code: ERROR_CODES.CONFLICT,
-        message: "Discount codes are not available in this checkout yet.",
-        statusCode: 409,
-      });
-    }
-
     const brand = await this.brandRepository.findActiveBrand();
 
     if (brand === null) {
@@ -145,6 +141,14 @@ export class CheckoutService implements CheckoutServicePort {
         code: ERROR_CODES.SERVICE_UNAVAILABLE,
         message: "Storefront configuration is not available.",
         statusCode: 503,
+      });
+    }
+
+    if (parsed.discountCode !== undefined && !brand.features.discountCodesEnabled) {
+      throw new AppError({
+        code: ERROR_CODES.CONFLICT,
+        message: "Discount codes are not enabled for this storefront.",
+        statusCode: 409,
       });
     }
 
@@ -172,14 +176,13 @@ export class CheckoutService implements CheckoutServicePort {
       }
     }
 
-    const order =
-      existing ??
-      (await this.createPendingOrder({
-        brandId,
-        cartId: cartIdResult.data,
-        fingerprint,
-        input: parsed,
-      }));
+    let order: CheckoutOrderRecord;
+    try {
+      order = existing ?? (await this.createPendingOrder({ brandId, cartId: cartIdResult.data, fingerprint, input: parsed }));
+    } catch (error: unknown) {
+      if (parsed.discountCode !== undefined) await this.discountService.release(brandId, parsed.idempotencyKey);
+      throw error;
+    }
     const acquiredReservationIds: string[] = [];
 
     try {
@@ -198,6 +201,7 @@ export class CheckoutService implements CheckoutServicePort {
       }
     } catch (error: unknown) {
       await this.releaseReservations(brandId, acquiredReservationIds);
+      if (parsed.discountCode !== undefined) await this.discountService.release(brandId, parsed.idempotencyKey);
       await this.orderRepository.recordCheckoutPayment({
         brandId,
         checkoutIdempotencyKey: parsed.idempotencyKey,
@@ -222,6 +226,7 @@ export class CheckoutService implements CheckoutServicePort {
       });
     } catch (error: unknown) {
       await this.releaseReservations(brandId, acquiredReservationIds);
+      if (parsed.discountCode !== undefined) await this.discountService.release(brandId, parsed.idempotencyKey);
       const failedOrder = await this.orderRepository.recordCheckoutPayment({
         brandId,
         checkoutIdempotencyKey: parsed.idempotencyKey,
@@ -283,6 +288,14 @@ export class CheckoutService implements CheckoutServicePort {
     if (!Number.isSafeInteger(subtotalPaise)) {
       throw new Error("Checkout subtotal exceeded the safe integer range.");
     }
+    const discount = input.input.discountCode === undefined ? undefined : await this.discountService.claim(
+      input.brandId, input.input.idempotencyKey, input.input.discountCode, subtotalPaise,
+      cart.items.map((item) => {
+        const variant = variants.get(item.variantId);
+        if (variant === undefined) throw new AppError({ code: ERROR_CODES.CONFLICT, message: "A cart item is no longer available.", statusCode: 409 });
+        return { category: variant.category, collectionIds: variant.collectionIds, lineTotalPaise: variant.pricePaise * item.quantity, productId: variant.productId };
+      }),
+    );
 
     const reservationExpiresAt = new Date(
       now.getTime() + RESERVATION_LIFETIME_MS,
@@ -295,7 +308,8 @@ export class CheckoutService implements CheckoutServicePort {
           checkoutFingerprint: input.fingerprint,
           checkoutIdempotencyKey: input.input.idempotencyKey,
           customerSnapshot: input.input.contact,
-          discountPaise: 0,
+          ...(discount === undefined ? {} : { discountCode: discount.code }),
+          discountPaise: discount?.discountPaise ?? 0,
           items,
           orderNumber: `ORD-${now.getUTCFullYear()}-${this.generateOrderSuffix()}`,
           paymentProvider: "demo",
@@ -316,7 +330,7 @@ export class CheckoutService implements CheckoutServicePort {
           status: "payment_pending",
           subtotalPaise,
           taxPaise: 0,
-          totalPaise: subtotalPaise,
+          totalPaise: subtotalPaise - (discount?.discountPaise ?? 0),
         });
       } catch (error: unknown) {
         if (!isDuplicateKeyError(error)) throw error;
@@ -401,6 +415,7 @@ export class CheckoutService implements CheckoutServicePort {
           ),
         });
       }
+      await this.discountService.commit(input.brandId, input.order.checkoutIdempotencyKey);
     } else if (
       input.payment.paymentStatus === "failed" ||
       input.payment.paymentStatus === "cancelled"
@@ -411,6 +426,7 @@ export class CheckoutService implements CheckoutServicePort {
           reservationId(input.order._id, item.inventoryItemId.toString()),
         ),
       );
+      await this.discountService.release(input.brandId, input.order.checkoutIdempotencyKey);
     }
 
     const settled = await this.orderRepository.recordCheckoutPayment({

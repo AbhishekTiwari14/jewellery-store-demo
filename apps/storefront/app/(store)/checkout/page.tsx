@@ -14,7 +14,7 @@ export default async function CheckoutPage() {
   return (
     <Section className="checkout-page">
       <Container>
-        <CheckoutPageContent demoMode={demoMode} locale={brand.locale} />
+        <CheckoutPageContent demoMode={demoMode} discountCodesEnabled={brand.features.discountCodesEnabled} locale={brand.locale} />
       </Container>
     </Section>
   );

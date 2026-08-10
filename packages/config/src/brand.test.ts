@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { publicBrandConfigSchema } from "./brand.js";
+import {
+  DEFAULT_STOREFRONT_CONTENT,
+  privateBrandSettingsSchema,
+  publicBrandConfigSchema,
+} from "./brand.js";
 
 const validBrandConfig = {
   brandId: "demo-jewellery",
@@ -10,6 +14,7 @@ const validBrandConfig = {
     phone: "+919876543210",
     whatsappPhone: "+919876543210",
   },
+  content: DEFAULT_STOREFRONT_CONTENT,
   currency: "INR",
   features: {
     analyticsEnabled: true,
@@ -55,6 +60,44 @@ describe("publicBrandConfigSchema", () => {
     const result = publicBrandConfigSchema.safeParse({
       ...validBrandConfig,
       paymentSecret: "must-not-be-public",
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("keeps reporting recipients out of the public brand DTO", () => {
+    expect(
+      publicBrandConfigSchema.safeParse({
+        ...validBrandConfig,
+        reportRecipients: ["owner@example.test"],
+      }).success,
+    ).toBe(false);
+    expect(
+      privateBrandSettingsSchema.parse({
+        brandId: "64f1234567890abcdef12345",
+        contact: validBrandConfig.contact,
+        features: validBrandConfig.features,
+        legalName: "Demo Jewellery Private Limited",
+        name: validBrandConfig.name,
+        reportRecipients: ["owner@example.test"],
+        tagline: "Private settings test",
+        theme: validBrandConfig.theme,
+        timezone: validBrandConfig.timezone,
+      }).reportRecipients,
+    ).toEqual(["owner@example.test"]);
+  });
+
+  it("rejects invalid reporting timezones", () => {
+    const result = privateBrandSettingsSchema.safeParse({
+      brandId: "64f1234567890abcdef12345",
+      contact: validBrandConfig.contact,
+      features: validBrandConfig.features,
+      legalName: "Demo Jewellery Private Limited",
+      name: validBrandConfig.name,
+      reportRecipients: [],
+      tagline: "Private settings test",
+      theme: validBrandConfig.theme,
+      timezone: "Moon/Sea-of-Tranquility",
     });
 
     expect(result.success).toBe(false);

@@ -1,8 +1,10 @@
+import type { StorefrontContent } from "@jewellery/config";
 import type { HydratedDocument, Types } from "mongoose";
 
 import {
   AdminAuthAuditModel,
   AdminCatalogueAuditModel,
+  AdminConfigurationAuditModel,
   AdminOrderEventModel,
   AdminSessionModel,
   AdminUserModel,
@@ -12,6 +14,8 @@ import {
   CartModel,
   CollectionModel,
   CustomerModel,
+  CouponClaimModel,
+  DiscountModel,
   EmailDeliveryModel,
   InsightModel,
   InventoryItemModel,
@@ -41,6 +45,7 @@ type BrandSeedRecord = Readonly<{
     phone: string;
     whatsappPhone: string;
   }>;
+  content: StorefrontContent;
   currency: "INR";
   features: Readonly<{
     analyticsEnabled: boolean;
@@ -51,6 +56,7 @@ type BrandSeedRecord = Readonly<{
   legalName: string;
   locale: "en-IN";
   name: string;
+  reportRecipients: readonly string[];
   tagline: string;
   theme: Readonly<{
     accentColour: string;
@@ -81,13 +87,16 @@ type OwnerSeedRecord = Readonly<{
 const brandScopedModels = [
   AdminAuthAuditModel,
   AdminCatalogueAuditModel,
+  AdminConfigurationAuditModel,
   AdminOrderEventModel,
   AdminSessionModel,
   AdminUserModel,
   AnalyticsEventModel,
   CartModel,
+  CouponClaimModel,
   CollectionModel,
   CustomerModel,
+  DiscountModel,
   EmailDeliveryModel,
   InsightModel,
   InventoryMovementModel,
@@ -102,14 +111,17 @@ const brandScopedModels = [
 const modelInitializers: readonly (() => Promise<unknown>)[] = [
   () => AdminAuthAuditModel.init(),
   () => AdminCatalogueAuditModel.init(),
+  () => AdminConfigurationAuditModel.init(),
   () => AdminOrderEventModel.init(),
   () => AdminSessionModel.init(),
   () => AdminUserModel.init(),
   () => AnalyticsEventModel.init(),
   () => BrandModel.init(),
   () => CartModel.init(),
+  () => CouponClaimModel.init(),
   () => CollectionModel.init(),
   () => CustomerModel.init(),
+  () => DiscountModel.init(),
   () => EmailDeliveryModel.init(),
   () => InsightModel.init(),
   () => InventoryItemModel.init(),
@@ -142,6 +154,11 @@ export class DemoSeedRepository {
       { $set: brand, $setOnInsert: { _id } },
       { runValidators: true, upsert: true },
     ).exec();
+  }
+
+  public async upsertDiscount(input: Readonly<{ _id: Types.ObjectId; brandId: Types.ObjectId; code: string; description: string; discountType: "percentage"; maximumDiscountPaise: number; minimumOrderPaise: number; name: string; percentageBps: number; usageLimit: number }>): Promise<void> {
+    const { _id, ...discount } = input;
+    await DiscountModel.updateOne({ _id }, { $set: { ...discount, active: true, deletedAt: null, expiresAt: null, fixedAmountPaise: null, restrictions: { categories: [], collectionIds: [], productIds: [] }, startsAt: null }, $setOnInsert: { _id, claimedCount: 0, redeemedCount: 0 } }, { runValidators: true, upsert: true });
   }
 
   public async upsertCollection(input: CollectionSeedRecord): Promise<void> {

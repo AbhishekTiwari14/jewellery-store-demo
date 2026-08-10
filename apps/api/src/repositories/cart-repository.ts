@@ -20,6 +20,8 @@ export type CartRecord = Readonly<{
 
 export type CurrentCartVariantRecord = Readonly<{
   availableQuantity: number;
+  category: "bracelets" | "earrings" | "necklaces" | "rings";
+  collectionIds: readonly string[];
   colour: string;
   compareAtPricePaise?: number;
   finish: string;
@@ -87,6 +89,8 @@ type CartLeanRecord = Readonly<{
 
 type ProductCartProjection = Readonly<{
   _id: Types.ObjectId;
+  category: "bracelets" | "earrings" | "necklaces" | "rings";
+  collectionIds: Types.ObjectId[];
   media: Array<{ alt: string; sortOrder: number; url: string }>;
   name: string;
   slug: string;
@@ -259,7 +263,7 @@ export class CartRepository implements CartRepositoryPort {
       status: "published",
       "variants._id": mongoose.trusted({ $in: objectVariantIds }),
     })
-      .select({ media: 1, name: 1, slug: 1, variants: 1 })
+      .select({ category: 1, collectionIds: 1, media: 1, name: 1, slug: 1, variants: 1 })
       .lean<ProductCartProjection[]>()
       .exec();
     const matchingVariants = products.flatMap((product) =>
@@ -296,6 +300,8 @@ export class CartRepository implements CartRepositoryPort {
         const record: CurrentCartVariantRecord = {
           availableQuantity:
             availability.get(variant.inventoryItemId.toString()) ?? 0,
+          category: product.category,
+          collectionIds: product.collectionIds.map(String),
           colour: variant.colour,
           finish: variant.finish,
           inventoryItemId: variant.inventoryItemId.toString(),

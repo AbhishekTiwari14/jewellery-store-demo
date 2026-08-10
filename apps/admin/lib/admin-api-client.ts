@@ -47,7 +47,16 @@ import {
   type AdminProductView,
   type AdminRevokeOtherSessionsResult,
   type AdminSessionView,
+  adminDiscountDeleteResultSchema,
+  adminDiscountListSchema,
+  adminDiscountViewSchema,
+  type AdminDiscountDeleteResult,
+  type AdminDiscountInput,
+  type AdminDiscountList,
+  type AdminDiscountListQuery,
+  type AdminDiscountView,
 } from "@jewellery/contracts";
+import { privateBrandSettingsSchema, storefrontContentSchema, type PrivateBrandSettings, type PrivateBrandSettingsInput, type StorefrontContent } from "@jewellery/config";
 
 const localApiUrl = "http://localhost:4000";
 
@@ -160,6 +169,18 @@ export function getAdminSession(): Promise<AdminSessionView> {
 export function getAdminOverview(): Promise<AdminOverview> {
   return requestAdminApi("/api/v1/admin/overview", adminOverviewSchema);
 }
+
+export function listAdminDiscounts(query: AdminDiscountListQuery): Promise<AdminDiscountList> {
+  const parameters = new URLSearchParams({ page: String(query.page), pageSize: String(query.pageSize), ...(query.q === undefined ? {} : { q: query.q }), ...(query.active === undefined ? {} : { active: String(query.active) }) });
+  return requestAdminApi(`/api/v1/admin/discounts?${parameters.toString()}`, adminDiscountListSchema);
+}
+export function getAdminDiscount(id: string): Promise<AdminDiscountView> { return requestAdminApi(`/api/v1/admin/discounts/${encodeURIComponent(id)}`, adminDiscountViewSchema); }
+export function saveAdminDiscount(input: AdminDiscountInput, id?: string): Promise<AdminDiscountView> { return requestAdminApi(id === undefined ? "/api/v1/admin/discounts" : `/api/v1/admin/discounts/${encodeURIComponent(id)}`, adminDiscountViewSchema, { body: JSON.stringify(input), method: id === undefined ? "POST" : "PUT" }); }
+export function archiveAdminDiscount(id: string): Promise<AdminDiscountDeleteResult> { return requestAdminApi(`/api/v1/admin/discounts/${encodeURIComponent(id)}`, adminDiscountDeleteResultSchema, { method: "DELETE" }); }
+export function getAdminContent(): Promise<StorefrontContent> { return requestAdminApi("/api/v1/admin/content", storefrontContentSchema); }
+export function saveAdminContent(input: StorefrontContent): Promise<StorefrontContent> { return requestAdminApi("/api/v1/admin/content", storefrontContentSchema, { body: JSON.stringify(input), method: "PUT" }); }
+export function getAdminSettings(): Promise<PrivateBrandSettings> { return requestAdminApi("/api/v1/admin/settings", privateBrandSettingsSchema); }
+export function saveAdminSettings(input: PrivateBrandSettingsInput): Promise<PrivateBrandSettings> { return requestAdminApi("/api/v1/admin/settings", privateBrandSettingsSchema, { body: JSON.stringify(input), method: "PUT" }); }
 
 function orderQuery(query: AdminOrderExportQuery | AdminOrderListQuery): string {
   return new URLSearchParams({

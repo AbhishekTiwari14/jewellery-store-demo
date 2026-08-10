@@ -267,6 +267,22 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
 .print-document table { border: 1px solid var(--line); }
 .print-document footer, .packing-note { margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 1rem; color: var(--muted); font-size: .65rem; }
 
+.business-notice { margin: 0 0 1rem; }
+.business-search { grid-template-columns: minmax(15rem, 1fr) auto; }
+.business-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(22rem, .85fr); gap: 1rem; align-items: start; }
+.business-grid .catalogue-table-wrap { margin-top: 1rem; }
+.business-grid .catalogue-table-wrap > p { margin: 0; padding: 1.25rem; color: var(--muted); font-size: .72rem; }
+.business-grid td button { border: 1px solid var(--line); border-radius: 999px; background: transparent; padding: .45rem .7rem; color: var(--ink); font-size: .62rem; font-weight: 700; text-transform: uppercase; }
+.business-form { position: sticky; top: 5.35rem; margin-top: 1rem; }
+.business-form h2, .business-content-form h2 { margin: 0 0 1.25rem; font: 500 1.8rem Georgia, serif; }
+.business-content-form { display: grid; gap: 1rem; }
+.business-content-form > .primary-action { justify-self: start; }
+.checkbox-group { display: flex; flex-wrap: wrap; gap: .75rem 1rem; border: 1px solid var(--line); padding: 1rem; }
+.checkbox-group legend { padding: 0 .4rem; color: var(--muted); font-size: .67rem; font-weight: 700; }
+.checkbox-group label { display: inline-flex; align-items: center; gap: .4rem; color: var(--ink); font-size: .7rem; }
+.feature-checkboxes { margin: 0; }
+.theme-fields input[type="color"] { min-height: 2.85rem; padding: .25rem; }
+
 @media print {
   .admin-sidebar, .admin-header, .print-controls, .navigation-backdrop { display: none !important; }
   .admin-layout, .admin-main { display: block; }
@@ -312,6 +328,8 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
   .order-status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .order-detail-grid { grid-template-columns: 1fr; }
   .demo-operation-banner { align-items: flex-start; flex-direction: column; }
+  .business-grid { grid-template-columns: 1fr; }
+  .business-form { position: static; }
 }
 
 @media (max-width: 620px) {

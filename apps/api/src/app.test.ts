@@ -1,5 +1,5 @@
 import { ERROR_CODES } from "@jewellery/contracts";
-import type { BrandConfig } from "@jewellery/config";
+import { DEFAULT_STOREFRONT_CONTENT, type BrandConfig } from "@jewellery/config";
 import express from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
@@ -29,6 +29,7 @@ const testBrandConfig: BrandConfig = {
     email: "care@example.test",
     phone: "+919000000001",
   },
+  content: DEFAULT_STOREFRONT_CONTENT,
   currency: "INR",
   features: {
     analyticsEnabled: true,

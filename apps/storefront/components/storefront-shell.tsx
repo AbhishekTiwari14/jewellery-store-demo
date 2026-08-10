@@ -32,47 +32,31 @@ function DemoBanner() {
   );
 }
 
-function AnnouncementBar({ tagline }: Readonly<{ tagline?: string }>) {
+function AnnouncementBar({ brand }: Readonly<{ brand: BrandConfig }>) {
+  if (!brand.content.announcement.enabled) return null;
   return (
     <div className="announcement-bar">
       <Container>
-        <p>{tagline ?? "Jewellery, considered in every detail."}</p>
+        <p>{brand.content.announcement.text}</p>
       </Container>
     </div>
   );
 }
 
-const trustItems = [
-  {
-    description: "Details presented with clarity and care.",
-    icon: FacetIcon,
-    title: "Considered craft",
-  },
-  {
-    description: "A reassuring journey from order to arrival.",
-    icon: ParcelIcon,
-    title: "Attentive delivery",
-  },
-  {
-    description: "Direct support when a little guidance helps.",
-    icon: ConversationIcon,
-    title: "Personal service",
-  },
-] as const;
-
-function TrustStrip() {
+const trustIcons = [FacetIcon, ParcelIcon, ConversationIcon] as const;
+function TrustStrip({ brand }: Readonly<{ brand: BrandConfig }>) {
   return (
     <section aria-label="Store service commitments" className="trust-strip" id="service">
       <Container className="trust-strip__grid">
-        {trustItems.map((item) => {
-          const Icon = item.icon;
+        {brand.content.trustItems.map((item, index) => {
+          const Icon = trustIcons[index % trustIcons.length] ?? FacetIcon;
 
           return (
             <div className="trust-item" key={item.title}>
               <Icon className="trust-item__icon" />
               <div>
                 <h2>{item.title}</h2>
-                <p>{item.description}</p>
+                <p>{item.body}</p>
               </div>
             </div>
           );
@@ -101,6 +85,7 @@ function Footer({
               <BrandMark brand={brand} />
             </Link>
             {brand.tagline === undefined ? null : <p>{brand.tagline}</p>}
+            <p>{brand.content.footerDescription}</p>
           </div>
 
           <div className="site-footer__links">
@@ -148,12 +133,10 @@ export function StorefrontShell({
         Skip to content
       </a>
       {demoMode ? <DemoBanner /> : null}
-      <AnnouncementBar
-        {...(brand.tagline === undefined ? {} : { tagline: brand.tagline })}
-      />
+      <AnnouncementBar brand={brand} />
       <StorefrontHeader brand={brand} />
       <main id="main-content">{children}</main>
-      <TrustStrip />
+      <TrustStrip brand={brand} />
       <Footer brand={brand} demoMode={demoMode} />
     </CartProvider>
   );
