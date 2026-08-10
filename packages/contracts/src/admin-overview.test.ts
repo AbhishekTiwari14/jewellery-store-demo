@@ -6,8 +6,11 @@ describe("admin overview contracts", () => {
   it("accepts trusted operational data in integer paise", () => {
     const result = adminOverviewSchema.parse({
       analytics: {
-        metrics: ["storefront_conversion"],
-        status: "planned",
+        access: "granted",
+        conversionPercent: 5,
+        orders: 1,
+        revenuePaise: 129_900,
+        sessions: 20,
       },
       generatedAt: "2026-08-10T10:00:00.000Z",
       inventory: {
@@ -30,19 +33,12 @@ describe("admin overview contracts", () => {
     });
 
     expect(result.orders.access).toBe("granted");
-    expect(result.analytics.status).toBe("planned");
+    expect(result.analytics.access).toBe("granted");
   });
 
   it("supports permission states without exposing restricted data", () => {
     const result = adminOverviewSchema.parse({
-      analytics: {
-        metrics: [
-          "product_engagement",
-          "returning_customer_rate",
-          "storefront_conversion",
-        ],
-        status: "planned",
-      },
+      analytics: { access: "forbidden" },
       generatedAt: "2026-08-10T10:00:00.000Z",
       inventory: { access: "forbidden" },
       orders: { access: "forbidden" },
@@ -55,7 +51,7 @@ describe("admin overview contracts", () => {
   it("rejects fabricated decimal currency values", () => {
     expect(() =>
       adminOverviewSchema.parse({
-        analytics: { metrics: [], status: "planned" },
+        analytics: { access: "forbidden" },
         generatedAt: "2026-08-10T10:00:00.000Z",
         inventory: { access: "forbidden" },
         orders: {

@@ -7,6 +7,7 @@ export const ADMIN_PERMISSIONS = [
   "admin.sessions.revoke",
   "admin.users.manage",
   "analytics.view",
+  "analytics.backfill",
   "brand.manage",
   "catalogue.manage",
   "inventory.adjust",

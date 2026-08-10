@@ -64,12 +64,12 @@ test("marketing session receives forbidden for owner session controls", async ({
   expect(status).toBe(403);
 });
 
-test("owner sees real operations, planned analytics labels and responsive protected navigation", async ({ page }) => {
+test("owner sees real operations, analytics values and responsive protected navigation", async ({ page }) => {
   await login(page);
   await expect(page.getByRole("heading", { name: "Recent orders" })).toBeVisible();
   await expect(page.getByText("ORD-E2E-OVERVIEW")).toBeVisible();
   await expect(page.getByText("Overview Customer")).toBeVisible();
-  await expect(page.getByText("Not active yet")).toHaveCount(3);
+  await expect(page.getByRole("link", { name: "Open analytics" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Overview");
 
   await page.setViewportSize({ width: 390, height: 844 });

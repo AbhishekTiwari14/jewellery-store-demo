@@ -11,13 +11,14 @@
     "start": "node dist/src/server.js",
     "lint": "eslint api src --max-warnings=0",
     "typecheck": "tsc --noEmit",
-    "pretest": "pnpm --filter @jewellery/contracts build && pnpm --filter @jewellery/config build && pnpm --filter @jewellery/analytics build",
+    "pretest": "pnpm --filter @jewellery/contracts build && pnpm --filter @jewellery/config build && pnpm --filter @jewellery/analytics build && pnpm --filter @jewellery/reporting build",
     "test": "vitest run"
   },
   "dependencies": {
     "@jewellery/analytics": "workspace:*",
     "@jewellery/config": "workspace:*",
     "@jewellery/contracts": "workspace:*",
+    "@jewellery/reporting": "workspace:*",
     "bcryptjs": "3.0.3",
     "cors": "2.8.6",
     "dotenv": "17.4.2",

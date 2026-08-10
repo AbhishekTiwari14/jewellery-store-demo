@@ -66,7 +66,19 @@ export function AnalyticsProvider({
 
   useEffect(() => {
     if (consent !== "accepted") return;
-    track(ANALYTICS_EVENT_NAMES.STORE_VIEWED, { path: pathname });
+    const width = window.innerWidth;
+    const device = width < 768 ? "mobile" : width < 1100 ? "tablet" : "desktop";
+    const campaignSource = new URLSearchParams(window.location.search).get("utm_source");
+    let source = campaignSource ?? "direct";
+    if (campaignSource === null && document.referrer !== "") {
+      try {
+        const referrer = new URL(document.referrer);
+        source = referrer.origin === window.location.origin ? "direct" : referrer.hostname;
+      } catch (error: unknown) {
+        console.warn("Analytics referrer could not be classified.", error);
+      }
+    }
+    track(ANALYTICS_EVENT_NAMES.STORE_VIEWED, { device, path: pathname, source });
   }, [consent, pathname, track]);
 
   function choose(next: "accepted" | "declined") {

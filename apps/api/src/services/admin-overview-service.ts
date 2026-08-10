@@ -1,5 +1,4 @@
 import {
-  ADMIN_PLANNED_ANALYTICS_METRICS,
   adminOverviewSchema,
   type AdminOverview,
 } from "@jewellery/contracts";
@@ -38,20 +37,24 @@ export class AdminOverviewService implements AdminOverviewServicePort {
       principal,
       "inventory.view",
     );
-    const [orders, inventory] = await Promise.all([
+    const canViewAnalytics = principalHasPermission(principal, "analytics.view");
+    const analyticsFrom = new Date(this.now());
+    analyticsFrom.setUTCDate(analyticsFrom.getUTCDate() - 29);
+    analyticsFrom.setUTCHours(0, 0, 0, 0);
+    const [orders, inventory, analytics] = await Promise.all([
       canViewOrders
         ? this.repository.loadOrderOverview(principal.brandId)
         : Promise.resolve({ access: "forbidden" } as const),
       canViewInventory
         ? this.repository.loadInventoryOverview(principal.brandId)
         : Promise.resolve({ access: "forbidden" } as const),
+      canViewAnalytics
+        ? this.repository.loadAnalyticsOverview(principal.brandId, analyticsFrom)
+        : Promise.resolve({ access: "forbidden" } as const),
     ]);
 
     return adminOverviewSchema.parse({
-      analytics: {
-        metrics: ADMIN_PLANNED_ANALYTICS_METRICS,
-        status: "planned",
-      },
+      analytics,
       generatedAt: this.now().toISOString(),
       inventory,
       orders,

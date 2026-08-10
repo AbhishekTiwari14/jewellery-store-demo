@@ -32,6 +32,7 @@ import type { AdminInventoryServicePort } from "./services/admin-inventory-servi
 import type { AdminOrderServicePort } from "./services/admin-order-service.js";
 import type { AdminBusinessServicePort } from "./services/admin-business-service.js";
 import type { AnalyticsServicePort } from "./services/analytics-service.js";
+import type { AdminAnalyticsServicePort } from "./services/admin-analytics-service.js";
 
 type CreateAppOptions = Readonly<{
   adminAuthService?: AdminAuthServicePort;
@@ -41,6 +42,7 @@ type CreateAppOptions = Readonly<{
   adminOrderService?: AdminOrderServicePort;
   adminBusinessService?: AdminBusinessServicePort;
   analyticsService?: AnalyticsServicePort;
+  adminAnalyticsService?: AdminAnalyticsServicePort;
   databaseReadinessProbe?: () => boolean;
   catalogueService?: PublicCatalogueServicePort;
   cartService?: CartServicePort;
@@ -128,6 +130,9 @@ export function createApp(
       ...(options.analyticsService === undefined
         ? {}
         : { analyticsService: options.analyticsService }),
+      ...(options.adminAnalyticsService === undefined
+        ? {}
+        : { adminAnalyticsService: options.adminAnalyticsService }),
       databaseReadinessProbe,
       demoMode: config.demoMode,
       logger: appLogger,

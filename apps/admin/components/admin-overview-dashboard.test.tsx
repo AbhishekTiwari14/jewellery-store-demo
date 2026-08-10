@@ -25,12 +25,11 @@ vi.mock("./protected-admin-shell", () => ({
 function overview(overrides: Partial<AdminOverview> = {}): AdminOverview {
   return adminOverviewSchema.parse({
     analytics: {
-      metrics: [
-        "product_engagement",
-        "returning_customer_rate",
-        "storefront_conversion",
-      ],
-      status: "planned",
+      access: "granted",
+      conversionPercent: 0,
+      orders: 0,
+      revenuePaise: 0,
+      sessions: 0,
     },
     generatedAt: "2026-08-10T10:00:00.000Z",
     inventory: {
@@ -65,13 +64,13 @@ describe("AdminOverviewDashboard", () => {
     );
   });
 
-  it("shows empty states and labels future analytics without fabricated values", async () => {
+  it("shows empty operational states and real zero analytics", async () => {
     render(<AdminOverviewDashboard loadOverview={async () => overview()} />);
 
     expect(await screen.findByText("No orders yet")).toBeInTheDocument();
     expect(screen.getByText("Stock levels look considered")).toBeInTheDocument();
-    expect(screen.getAllByText("Not active yet")).toHaveLength(3);
-    expect(screen.queryByText("0%", { exact: true })).not.toBeInTheDocument();
+    expect(screen.getByText("0.00%", { exact: true })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open analytics" })).toHaveAttribute("href", "/analytics");
   });
 
   it("shows permission states without operational tables", async () => {

@@ -4,6 +4,8 @@ import {
   adminCollectionOptionsSchema,
   adminCollectionViewSchema,
   adminOverviewSchema,
+  adminAnalyticsDashboardSchema,
+  adminAnalyticsBackfillResultSchema,
   adminOrderDetailSchema,
   adminOrderListSchema,
   adminOrderMutationResultSchema,
@@ -24,6 +26,10 @@ import {
   type AdminCollectionView,
   type AdminLogoutResult,
   type AdminOverview,
+  type AdminAnalyticsBackfillBody,
+  type AdminAnalyticsBackfillResult,
+  type AdminAnalyticsDashboard,
+  type AdminAnalyticsQuery,
   type AdminOrderDemoActionBody,
   type AdminOrderDetail,
   type AdminOrderExportQuery,
@@ -168,6 +174,15 @@ export function getAdminSession(): Promise<AdminSessionView> {
 
 export function getAdminOverview(): Promise<AdminOverview> {
   return requestAdminApi("/api/v1/admin/overview", adminOverviewSchema);
+}
+
+export function getAdminAnalytics(query: AdminAnalyticsQuery): Promise<AdminAnalyticsDashboard> {
+  const parameters = new URLSearchParams(query);
+  return requestAdminApi(`/api/v1/admin/analytics?${parameters.toString()}`, adminAnalyticsDashboardSchema);
+}
+
+export function backfillAdminAnalytics(input: AdminAnalyticsBackfillBody): Promise<AdminAnalyticsBackfillResult> {
+  return requestAdminApi("/api/v1/admin/analytics/backfill", adminAnalyticsBackfillResultSchema, { body: JSON.stringify(input), method: "POST" });
 }
 
 export function listAdminDiscounts(query: AdminDiscountListQuery): Promise<AdminDiscountList> {

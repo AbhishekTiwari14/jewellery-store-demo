@@ -23,6 +23,7 @@ function principal(role: AdminAuthenticatedPrincipal["user"]["role"]): AdminAuth
 describe("AdminOverviewService", () => {
   it("returns real order and inventory summaries for operational roles", async () => {
     const repository: AdminOverviewRepositoryPort = {
+      loadAnalyticsOverview: vi.fn().mockResolvedValue({ access: "granted", conversionPercent: 10, orders: 2, revenuePaise: 185_000, sessions: 20 }),
       loadInventoryOverview: vi.fn().mockResolvedValue({
         access: "granted",
         alerts: [],
@@ -56,21 +57,15 @@ describe("AdminOverviewService", () => {
       access: "granted",
       availableUnits: 12,
     });
-    expect(overview.analytics).toEqual({
-      metrics: [
-        "product_engagement",
-        "returning_customer_rate",
-        "storefront_conversion",
-      ],
-      status: "planned",
-    });
+    expect(overview.analytics).toEqual({ access: "granted", conversionPercent: 10, orders: 2, revenuePaise: 185_000, sessions: 20 });
   });
 
   it("does not query or expose operational data without section permissions", async () => {
     const loadInventoryOverview = vi.fn();
     const loadOrderOverview = vi.fn();
+    const loadAnalyticsOverview = vi.fn().mockResolvedValue({ access: "granted", conversionPercent: 0, orders: 0, revenuePaise: 0, sessions: 0 });
     const service = new AdminOverviewService({
-      repository: { loadInventoryOverview, loadOrderOverview },
+      repository: { loadAnalyticsOverview, loadInventoryOverview, loadOrderOverview },
     });
 
     const overview = await service.getOverview(principal("marketing"));
@@ -79,5 +74,6 @@ describe("AdminOverviewService", () => {
     expect(overview.inventory).toEqual({ access: "forbidden" });
     expect(loadOrderOverview).not.toHaveBeenCalled();
     expect(loadInventoryOverview).not.toHaveBeenCalled();
+    expect(loadAnalyticsOverview).toHaveBeenCalledOnce();
   });
 });

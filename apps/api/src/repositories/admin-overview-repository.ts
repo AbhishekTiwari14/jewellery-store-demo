@@ -8,6 +8,7 @@ import mongoose, { Types } from "mongoose";
 
 import {
   InventoryItemModel,
+  MetricRollupModel,
   OrderModel,
   ProductModel,
 } from "../models/index.js";
@@ -40,9 +41,18 @@ type ProductInventoryLean = Readonly<{
 }>;
 
 export interface AdminOverviewRepositoryPort {
+  loadAnalyticsOverview(brandId: string, from: Date): Promise<AdminAnalyticsOverviewRecord>;
   loadInventoryOverview(brandId: string): Promise<AdminInventoryOverview>;
   loadOrderOverview(brandId: string): Promise<AdminOrderOverviewRecord>;
 }
+
+export type AdminAnalyticsOverviewRecord = Readonly<{
+  access: "granted";
+  conversionPercent: number;
+  orders: number;
+  revenuePaise: number;
+  sessions: number;
+}>;
 
 export type AdminOrderOverviewRecord = Readonly<{
   access: "granted";
@@ -63,6 +73,25 @@ export type AdminOrderOverviewRecord = Readonly<{
 }>;
 
 export class AdminOverviewRepository implements AdminOverviewRepositoryPort {
+  public async loadAnalyticsOverview(brandId: string, from: Date): Promise<AdminAnalyticsOverviewRecord> {
+    const rows = await MetricRollupModel.find({
+      brandId: new Types.ObjectId(brandId),
+      day: mongoose.trusted({ $gte: from }),
+      dimensionKey: "all",
+      metricKey: mongoose.trusted({ $in: ["orders", "revenue_paise", "sessions"] }),
+    }).select("metricKey value").lean<readonly { metricKey: string; value: number }[]>().exec();
+    const value = (metric: string) => rows.filter((row) => row.metricKey === metric).reduce((sum, row) => sum + row.value, 0);
+    const sessions = value("sessions");
+    const orders = value("orders");
+    return {
+      access: "granted",
+      conversionPercent: sessions === 0 ? 0 : Number(((orders / sessions) * 100).toFixed(2)),
+      orders,
+      revenuePaise: value("revenue_paise"),
+      sessions,
+    };
+  }
+
   public async loadOrderOverview(
     brandId: string,
   ): Promise<AdminOrderOverviewRecord> {

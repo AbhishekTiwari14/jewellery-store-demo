@@ -109,7 +109,11 @@ export const clientAnalyticsPropertySchemas = {
   [ANALYTICS_EVENT_NAMES.SEARCH_RESULT_CLICKED]: z.object({ position: positiveCount, productId: entityId }),
   [ANALYTICS_EVENT_NAMES.SHIPPING_METHOD_SELECTED]: z.object({ method: shortCode }),
   [ANALYTICS_EVENT_NAMES.SIZE_GUIDE_VIEWED]: z.object({ productId: entityId }),
-  [ANALYTICS_EVENT_NAMES.STORE_VIEWED]: z.object({ path: relativePath }),
+  [ANALYTICS_EVENT_NAMES.STORE_VIEWED]: z.object({
+    device: z.enum(["desktop", "mobile", "tablet"]).optional(),
+    path: relativePath,
+    source: shortCode.optional(),
+  }),
   [ANALYTICS_EVENT_NAMES.VARIANT_SELECTED]: z.object({ productId: entityId, variantId: entityId }),
   [ANALYTICS_EVENT_NAMES.WHATSAPP_REFERRAL_OPENED]: z.object({ path: relativePath }),
 } as const satisfies Record<ClientAnalyticsEventName, z.ZodObject<z.ZodRawShape>>;

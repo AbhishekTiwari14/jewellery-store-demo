@@ -27,6 +27,8 @@ describe("admin role permissions", () => {
   it("keeps sensitive administration owner-only", () => {
     expect(roleHasPermission("owner", "admin.sessions.revoke")).toBe(true);
     expect(roleHasPermission("manager", "admin.sessions.revoke")).toBe(false);
+    expect(roleHasPermission("owner", "analytics.backfill")).toBe(true);
+    expect(roleHasPermission("manager", "analytics.backfill")).toBe(false);
     expect(roleHasPermission("fulfilment", "inventory.view")).toBe(true);
     expect(roleHasPermission("fulfilment", "inventory.adjust")).toBe(false);
     expect(roleHasPermission("marketing", "orders.fulfil")).toBe(false);

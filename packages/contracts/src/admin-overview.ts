@@ -62,26 +62,17 @@ export const adminInventoryOverviewSchema = z
   })
   .strict();
 
-export const ADMIN_PLANNED_ANALYTICS_METRICS = [
-  "product_engagement",
-  "returning_customer_rate",
-  "storefront_conversion",
-] as const;
-export const adminPlannedAnalyticsMetricSchema = z.enum(
-  ADMIN_PLANNED_ANALYTICS_METRICS,
-);
-export type AdminPlannedAnalyticsMetric = z.infer<
-  typeof adminPlannedAnalyticsMetricSchema
->;
+export const adminOverviewAnalyticsSchema = z.object({
+  access: z.literal("granted"),
+  conversionPercent: z.number().nonnegative(),
+  orders: nonNegativeIntegerSchema,
+  revenuePaise: moneyPaiseSchema,
+  sessions: nonNegativeIntegerSchema,
+}).strict();
 
 export const adminOverviewSchema = z
   .object({
-    analytics: z
-      .object({
-        metrics: z.array(adminPlannedAnalyticsMetricSchema),
-        status: z.literal("planned"),
-      })
-      .strict(),
+    analytics: z.union([adminOverviewAnalyticsSchema, adminOverviewForbiddenSectionSchema]),
     generatedAt: z.iso.datetime(),
     inventory: z.union([
       adminInventoryOverviewSchema,

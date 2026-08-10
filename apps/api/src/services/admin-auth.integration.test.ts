@@ -372,7 +372,7 @@ describe.sequential("admin authentication and RBAC", () => {
       productName: "Overview Ring",
       sku: "ADMIN-LOW-01",
     });
-    expect(response.body.data.analytics.status).toBe("planned");
+    expect(response.body.data.analytics).toMatchObject({ access: "granted", conversionPercent: 0 });
   });
 
   it("returns section permission states without querying restricted data", async () => {

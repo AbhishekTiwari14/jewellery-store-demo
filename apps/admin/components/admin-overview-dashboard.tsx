@@ -3,20 +3,14 @@
 import {
   formatInr,
   type AdminOverview,
-  type AdminPlannedAnalyticsMetric,
 } from "@jewellery/contracts";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { getAdminOverview } from "../lib/admin-api-client";
 import { useAdminSession } from "./protected-admin-shell";
 
 export type AdminOverviewLoader = () => Promise<AdminOverview>;
-
-const analyticsLabels: Readonly<Record<AdminPlannedAnalyticsMetric, string>> = {
-  product_engagement: "Product engagement",
-  returning_customer_rate: "Returning customer rate",
-  storefront_conversion: "Storefront conversion",
-};
 
 function StatusPill({ value }: Readonly<{ value: string }>) {
   return <span className={`status-pill status-${value}`}>{value.replaceAll("_", " ")}</span>;
@@ -202,18 +196,17 @@ export function AdminOverviewDashboard({
 
       <section aria-labelledby="analytics-title" className="analytics-preview">
         <div className="panel-heading">
-          <div><p className="eyebrow">Planned analytics</p><h2 id="analytics-title">Customer intelligence</h2></div>
-          <span>Instrumentation activates in a later step</span>
+          <div><p className="eyebrow">Last 30 days</p><h2 id="analytics-title">Customer intelligence</h2></div>
+          {overview.analytics.access === "granted" ? <Link href="/analytics">Open analytics</Link> : null}
         </div>
-        <div className="analytics-grid">
-          {overview.analytics.metrics.map((metric) => (
-            <article key={metric}>
-              <span>{analyticsLabels[metric]}</span>
-              <strong>Not active yet</strong>
-              <p>No value is shown until the required analytics events are collected.</p>
-            </article>
-          ))}
-        </div>
+        {overview.analytics.access === "forbidden" ? <PermissionState subject="Analytics" /> : (
+          <div className="analytics-grid">
+            <article><span>Sessions</span><strong>{overview.analytics.sessions}</strong><p>Unique consented storefront sessions.</p></article>
+            <article><span>Paid orders</span><strong>{overview.analytics.orders}</strong><p>Server-authoritative paid orders.</p></article>
+            <article><span>Revenue</span><strong>{formatInr(overview.analytics.revenuePaise)}</strong><p>Trusted order totals in integer paise.</p></article>
+            <article><span>Conversion</span><strong>{overview.analytics.conversionPercent.toFixed(2)}%</strong><p>Paid orders divided by consented sessions.</p></article>
+          </div>
+        )}
       </section>
     </main>
   );
