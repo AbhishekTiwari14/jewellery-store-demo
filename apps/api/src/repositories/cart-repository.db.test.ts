@@ -12,6 +12,7 @@ import {
   ProductModel,
 } from "../models/index.js";
 import { seedDemoData } from "../seeds/demo-seed-service.js";
+import { DEMO_TEST_OWNER_PASSWORD } from "../test-support/demo-credentials.js";
 import { CartService } from "../services/cart-service.js";
 
 let mongoServer: MongoMemoryServer | undefined;
@@ -20,7 +21,7 @@ let cartService: CartService;
 beforeAll(async () => {
   mongoServer = await MongoMemoryServer.create();
   await connectToDatabase(mongoServer.getUri("jewellery-step7-cart-tests"));
-  await seedDemoData({ demoMode: true, reset: true });
+  await seedDemoData({ demoMode: true, ownerPassword: DEMO_TEST_OWNER_PASSWORD, reset: true });
   cartService = new CartService();
 }, 600_000);
 

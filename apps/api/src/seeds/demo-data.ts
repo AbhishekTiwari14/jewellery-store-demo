@@ -1,6 +1,7 @@
 export const DEMO_BRAND_KEY = "lunarae-jewellery-demo";
 export const DEMO_OWNER_EMAIL = "owner@lunarae.example";
-export const DEMO_OWNER_PASSWORD = "LunaraeDemo!2026";
+export const DEMO_VIEWER_EMAIL = "viewer@lunarae.example";
+export const DEMO_VIEWER_PASSWORD = "LunaraeViewer!2026";
 
 export type DemoCollectionDefinition = Readonly<{
   description: string;

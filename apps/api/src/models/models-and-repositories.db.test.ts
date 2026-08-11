@@ -32,8 +32,10 @@ import {
 } from "../repositories/index.js";
 import {
   DEMO_OWNER_EMAIL,
-  DEMO_OWNER_PASSWORD,
+  DEMO_VIEWER_EMAIL,
+  DEMO_VIEWER_PASSWORD,
 } from "../seeds/demo-data.js";
+import { DEMO_TEST_OWNER_PASSWORD } from "../test-support/demo-credentials.js";
 import {
   deterministicObjectId,
   seedDemoData,
@@ -478,7 +480,7 @@ describe("core MongoDB models and repositories", () => {
   });
 
   it("resets and reseeds the complete fictional demo dataset repeatably", async () => {
-    const firstSummary = await seedDemoData({ demoMode: true, reset: true });
+    const firstSummary = await seedDemoData({ demoMode: true, ownerPassword: DEMO_TEST_OWNER_PASSWORD, reset: true });
     const brandId = deterministicObjectId("brand:lunarae-jewellery-demo");
     const inventoryItem = await InventoryItemModel.findOne({ brandId })
       .lean()
@@ -498,7 +500,7 @@ describe("core MongoDB models and repositories", () => {
       reservationId: "demo-reset-reservation",
     });
 
-    const secondSummary = await seedDemoData({ demoMode: true, reset: true });
+    const secondSummary = await seedDemoData({ demoMode: true, ownerPassword: DEMO_TEST_OWNER_PASSWORD, reset: true });
     const products = await ProductModel.find({ brandId }).lean().exec();
     const inventoryCount = await InventoryItemModel.countDocuments({ brandId });
     const reservationCount = await InventoryReservationModel.countDocuments({
@@ -511,6 +513,7 @@ describe("core MongoDB models and repositories", () => {
       .select("+passwordHash")
       .lean()
       .exec();
+    const viewer = await AdminUserModel.findOne({ brandId, email: DEMO_VIEWER_EMAIL }).select("+passwordHash").lean().exec();
 
     expect(firstSummary.collections).toBe(4);
     expect(secondSummary).toEqual(firstSummary);
@@ -520,14 +523,16 @@ describe("core MongoDB models and repositories", () => {
     expect(reservationCount).toBe(0);
     expect(products.flatMap((product) => product.variants)).toHaveLength(32);
     expect(new Set(variantInventoryIds).size).toBe(32);
-    expect(owner?.passwordHash).not.toBe(DEMO_OWNER_PASSWORD);
+    expect(owner?.passwordHash).not.toBe(DEMO_TEST_OWNER_PASSWORD);
     await expect(
-      comparePassword(DEMO_OWNER_PASSWORD, owner?.passwordHash ?? ""),
+      comparePassword(DEMO_TEST_OWNER_PASSWORD, owner?.passwordHash ?? ""),
     ).resolves.toBe(true);
+    expect(viewer?.role).toBe("viewer");
+    await expect(comparePassword(DEMO_VIEWER_PASSWORD, viewer?.passwordHash ?? "")).resolves.toBe(true);
   }, 120_000);
 
   it("blocks demo seed behavior when DEMO_MODE is disabled", async () => {
-    await expect(seedDemoData({ demoMode: false, reset: true })).rejects.toThrow(
+    await expect(seedDemoData({ demoMode: false, ownerPassword: DEMO_TEST_OWNER_PASSWORD, reset: true })).rejects.toThrow(
       "DEMO_MODE=true",
     );
     await expect(CollectionModel.countDocuments()).resolves.toBe(0);

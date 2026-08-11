@@ -1,10 +1,7 @@
 import { environment } from "../config/env.js";
 import { connectToDatabase, disconnectFromDatabase } from "../db/connection.js";
 import { logger } from "../lib/logger.js";
-import {
-  DEMO_OWNER_EMAIL,
-  DEMO_OWNER_PASSWORD,
-} from "../seeds/demo-data.js";
+import { DEMO_VIEWER_EMAIL, DEMO_VIEWER_PASSWORD } from "../seeds/demo-data.js";
 import { seedDemoData } from "../seeds/demo-seed-service.js";
 
 export async function runDemoSeedCommand(reset: boolean): Promise<void> {
@@ -12,14 +9,15 @@ export async function runDemoSeedCommand(reset: boolean): Promise<void> {
     if (!environment.demoMode) {
       throw new Error("Demo seed commands require DEMO_MODE=true.");
     }
+    if (environment.demoOwnerPassword === undefined) throw new Error("Demo seed commands require a private DEMO_OWNER_PASSWORD.");
 
     await connectToDatabase();
-    const summary = await seedDemoData({ demoMode: environment.demoMode, reset });
+    const summary = await seedDemoData({ demoMode: environment.demoMode, ownerPassword: environment.demoOwnerPassword, reset });
     logger.info(
       {
-        demoCredentials: {
-          email: DEMO_OWNER_EMAIL,
-          password: DEMO_OWNER_PASSWORD,
+        publicViewerCredentials: {
+          email: DEMO_VIEWER_EMAIL,
+          password: DEMO_VIEWER_PASSWORD,
         },
         reset,
         summary,

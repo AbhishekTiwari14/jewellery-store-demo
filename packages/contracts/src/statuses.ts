@@ -43,6 +43,6 @@ export const REPORT_TYPES = ["daily", "weekly", "monthly"] as const;
 export const reportTypeSchema = z.enum(REPORT_TYPES);
 export type ReportType = z.infer<typeof reportTypeSchema>;
 
-export const ADMIN_ROLES = ["owner", "manager", "fulfilment", "marketing"] as const;
+export const ADMIN_ROLES = ["owner", "manager", "fulfilment", "marketing", "viewer"] as const;
 export const adminRoleSchema = z.enum(ADMIN_ROLES);
 export type AdminRole = z.infer<typeof adminRoleSchema>;

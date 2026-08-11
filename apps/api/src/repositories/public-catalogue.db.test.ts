@@ -7,6 +7,7 @@ import {
   disconnectFromDatabase,
 } from "../db/connection.js";
 import { seedDemoData } from "../seeds/demo-seed-service.js";
+import { DEMO_TEST_OWNER_PASSWORD } from "../test-support/demo-credentials.js";
 import { CatalogueService } from "../services/catalogue-service.js";
 
 let mongoServer: MongoMemoryServer | undefined;
@@ -17,7 +18,7 @@ beforeAll(async () => {
   await connectToDatabase(
     mongoServer.getUri("jewellery-step6-public-catalogue-tests"),
   );
-  await seedDemoData({ demoMode: true, reset: true });
+  await seedDemoData({ demoMode: true, ownerPassword: DEMO_TEST_OWNER_PASSWORD, reset: true });
   catalogueService = new CatalogueService();
 }, 600_000);
 

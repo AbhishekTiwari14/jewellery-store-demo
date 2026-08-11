@@ -7,7 +7,8 @@ import { DemoSeedRepository } from "../repositories/demo-seed-repository.js";
 import {
   DEMO_BRAND_KEY,
   DEMO_OWNER_EMAIL,
-  DEMO_OWNER_PASSWORD,
+  DEMO_VIEWER_EMAIL,
+  DEMO_VIEWER_PASSWORD,
   demoCollections,
   demoProducts,
 } from "./demo-data.js";
@@ -20,12 +21,14 @@ export type DemoSeedSummary = Readonly<{
   inventoryItems: number;
   movements: number;
   ownerEmail: string;
+  viewerEmail: string;
   products: number;
   variants: number;
 }>;
 
 type SeedDemoOptions = Readonly<{
   demoMode: boolean;
+  ownerPassword: string;
   reset: boolean;
 }>;
 
@@ -227,13 +230,22 @@ export async function seedDemoData(
     });
   }
 
-  const passwordHash = await hashPassword(DEMO_OWNER_PASSWORD, 12);
-  await repository.upsertOwner({
+  const passwordHash = await hashPassword(options.ownerPassword, 12);
+  await repository.upsertAdmin({
     _id: deterministicObjectId(`admin:${DEMO_OWNER_EMAIL}`),
     brandId,
     email: DEMO_OWNER_EMAIL,
     name: "Lunarae Demo Owner",
     passwordHash,
+    role: "owner",
+  });
+  await repository.upsertAdmin({
+    _id: deterministicObjectId(`admin:${DEMO_VIEWER_EMAIL}`),
+    brandId,
+    email: DEMO_VIEWER_EMAIL,
+    name: "Public Demo Viewer",
+    passwordHash: await hashPassword(DEMO_VIEWER_PASSWORD, 12),
+    role: "viewer",
   });
 
   const counts = await repository.countSeededRecords(brandId);
@@ -244,6 +256,7 @@ export async function seedDemoData(
     inventoryItems: counts.inventoryItems,
     movements: counts.movements,
     ownerEmail: DEMO_OWNER_EMAIL,
+    viewerEmail: DEMO_VIEWER_EMAIL,
     products: counts.products,
     variants: variantCount,
   };

@@ -2,6 +2,8 @@ import type { Server } from "node:http";
 
 import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 
+import { DEMO_TEST_OWNER_PASSWORD } from "./demo-credentials.js";
+
 const E2E_API_PORT = 4010;
 const environmentKeys = [
   "CORS_ALLOWED_ORIGINS",
@@ -64,7 +66,7 @@ export async function startE2eApi(
     ]);
 
     await connectToDatabase();
-    await seedDemoData({ demoMode: true, reset: true });
+    await seedDemoData({ demoMode: true, ownerPassword: DEMO_TEST_OWNER_PASSWORD, reset: true });
     const e2eEnvironment = { ...environment };
     Reflect.deleteProperty(e2eEnvironment, "mixpanelToken");
     const app = createApp(e2eEnvironment, { enableTestRoutes: true });

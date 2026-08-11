@@ -90,6 +90,7 @@ type OwnerSeedRecord = Readonly<{
   email: string;
   name: string;
   passwordHash: string;
+  role: "owner" | "viewer";
 }>;
 
 const brandScopedModels = [
@@ -225,20 +226,20 @@ export class DemoSeedRepository {
     ).exec();
   }
 
-  public async upsertOwner(input: OwnerSeedRecord): Promise<HydratedDocument<AdminUser>> {
-    const { _id, ...owner } = input;
+  public async upsertAdmin(input: OwnerSeedRecord): Promise<HydratedDocument<AdminUser>> {
+    const { _id, ...admin } = input;
 
     const adminUser = await AdminUserModel.findOneAndUpdate(
       { _id },
       {
-        $set: { ...owner, isActive: true, role: "owner" },
+        $set: { ...admin, isActive: true },
         $setOnInsert: { _id },
       },
       { new: true, runValidators: true, upsert: true },
     ).exec();
 
     if (adminUser === null) {
-      throw new Error("Failed to create the demo owner account.");
+      throw new Error("Failed to create a demo admin account.");
     }
 
     return adminUser;

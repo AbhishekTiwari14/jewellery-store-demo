@@ -69,6 +69,7 @@ const rawEnvironmentSchema = z
     CLOUDINARY_CLOUD_NAME: z.string().trim().regex(/^[a-zA-Z0-9_-]+$/).optional(),
     CRON_SECRET: z.string().min(16).max(256).optional(),
     DEMO_MODE: booleanEnvironmentSchema.default(false),
+    DEMO_OWNER_PASSWORD: z.string().min(12).max(128).optional(),
     LOG_LEVEL: logLevelSchema.default("info"),
     MIXPANEL_TOKEN: z.string().trim().min(1).max(200).optional(),
     MONGODB_URI: mongoUriSchema.optional(),
@@ -101,6 +102,7 @@ const rawEnvironmentSchema = z
     if (value.NODE_ENV === "production" && value.CRON_SECRET === undefined) {
       context.addIssue({ code: "custom", message: "CRON_SECRET must be set explicitly in production.", path: ["CRON_SECRET"] });
     }
+    if (value.NODE_ENV === "production" && value.DEMO_MODE && value.DEMO_OWNER_PASSWORD === undefined) context.addIssue({ code: "custom", message: "DEMO_OWNER_PASSWORD must be set explicitly for a production demo.", path: ["DEMO_OWNER_PASSWORD"] });
 
     if (value.NODE_ENV === "production" && value.MONGODB_URI === undefined) {
       context.addIssue({
@@ -169,6 +171,7 @@ export type ApiEnvironment = Readonly<{
   corsAllowedOrigins: readonly string[];
   cronSecret?: string;
   demoMode: boolean;
+  demoOwnerPassword?: string;
   logLevel: z.infer<typeof logLevelSchema>;
   mixpanelToken?: string;
   mongodbUri: string;
@@ -206,6 +209,7 @@ export function parseEnvironment(input: NodeJS.ProcessEnv): ApiEnvironment {
       result.data.CORS_ALLOWED_ORIGINS ?? defaultCorsAllowedOrigins,
     ...(result.data.CRON_SECRET === undefined ? {} : { cronSecret: result.data.CRON_SECRET }),
     demoMode: result.data.DEMO_MODE,
+    ...(result.data.DEMO_OWNER_PASSWORD === undefined ? {} : { demoOwnerPassword: result.data.DEMO_OWNER_PASSWORD }),
     logLevel: result.data.LOG_LEVEL,
     ...(result.data.MIXPANEL_TOKEN === undefined
       ? {}

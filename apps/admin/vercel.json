@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "cd ../.. && corepack pnpm turbo run build --filter=admin",
+  "installCommand": "cd ../.. && corepack pnpm install --frozen-lockfile"
+}

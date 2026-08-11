@@ -33,6 +33,13 @@ export const ADMIN_ROLE_PERMISSIONS = {
     "reports.view",
   ],
   owner: ADMIN_PERMISSIONS,
+  viewer: [
+    "admin.dashboard.view",
+    "analytics.view",
+    "inventory.view",
+    "orders.view",
+    "reports.view",
+  ],
 } as const satisfies Readonly<Record<AdminRole, readonly AdminPermission[]>>;
 
 export function permissionsForRole(

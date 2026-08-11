@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const owner = { email: "owner@lunarae.example", password: "LunaraeDemo!2026" };
 const marketing = { email: "marketing@lunarae.example", password: "MarketingDemo!2026" };
+const viewer = { email: "viewer@lunarae.example", password: "LunaraeViewer!2026" };
 
 async function login(page: Page, credentials = owner): Promise<void> {
   await page.goto("/login");
@@ -78,4 +79,16 @@ test("owner sees real operations, analytics values and responsive protected navi
   await expect(navigation.getByText("Overview")).toBeVisible();
   await expect(navigation.getByText("Orders")).toBeVisible();
   await page.getByRole("button", { name: "Close navigation" }).first().click();
+});
+
+test("public viewer can inspect operations but cannot mutate private owner controls", async ({ page }) => {
+  await login(page, viewer);
+  await expect(page.getByText("viewer", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /Orders/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Inventory/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Analytics/ })).toBeVisible();
+  await expect(page.locator(".navigation-preview").filter({ hasText: "Products" })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("button", { name: "Revoke other sessions" })).toHaveCount(0);
+  const status = await page.evaluate(async () => (await fetch("http://127.0.0.1:4010/api/v1/admin/auth/sessions/revoke-others", { body: "{}", credentials: "include", headers: { "Content-Type": "application/json" }, method: "POST" })).status);
+  expect(status).toBe(403);
 });

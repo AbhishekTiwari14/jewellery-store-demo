@@ -43,7 +43,7 @@ function NavigationItem({
 }>) {
   const permitted = session.permissions.includes(permission);
   if (permitted && href !== undefined) {
-    return <Link aria-current={currentPath.startsWith(href) ? "page" : undefined} href={href} onClick={onNavigate}><span>{label}</span><small>Manage</small></Link>;
+    return <Link aria-current={currentPath.startsWith(href) ? "page" : undefined} href={href} onClick={onNavigate}><span>{label}</span><small>{session.user.role === "viewer" ? "View" : "Manage"}</small></Link>;
   }
   return (
     <span aria-disabled="true" className="navigation-preview">

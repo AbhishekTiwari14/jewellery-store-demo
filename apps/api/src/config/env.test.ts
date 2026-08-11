@@ -9,6 +9,7 @@ describe("parseEnvironment", () => {
         "https://store.example.test/,https://admin.example.test,https://store.example.test",
       CRON_SECRET: "production-cron-secret-at-least-16",
       DEMO_MODE: "true",
+      DEMO_OWNER_PASSWORD: "private-owner-password-123",
       LOG_LEVEL: "debug",
       MIXPANEL_TOKEN: "mixpanel-test-token",
       MONGODB_URI: "mongodb+srv://demo.example.test/jewellery",
@@ -27,6 +28,7 @@ describe("parseEnvironment", () => {
       corsAllowedOrigins: ["https://store.example.test", "https://admin.example.test"],
       cronSecret: "production-cron-secret-at-least-16",
       demoMode: true,
+      demoOwnerPassword: "private-owner-password-123",
       paymentMode: "demo",
       logLevel: "debug",
       mixpanelToken: "mixpanel-test-token",
@@ -124,6 +126,10 @@ describe("parseEnvironment", () => {
     expect(() =>
       parseEnvironment({ RESEND_FROM_EMAIL: "orders@example.test" }),
     ).toThrow("RESEND_API_KEY");
+  });
+
+  it("requires a private owner password for production demo deployments", () => {
+    expect(() => parseEnvironment({ CORS_ALLOWED_ORIGINS: "https://store.example.test", CRON_SECRET: "production-cron-secret-at-least-16", DEMO_MODE: "true", MONGODB_URI: "mongodb://127.0.0.1:27017/test", NODE_ENV: "production", ORDER_ACCESS_TOKEN_SECRET: "production-order-access-secret-at-least-32-characters", STOREFRONT_URL: "https://store.example.test", TRUST_PROXY_HOPS: "0" })).toThrow("DEMO_OWNER_PASSWORD");
   });
 
   it("requires complete Test Mode Razorpay credentials and rejects live keys", () => {
