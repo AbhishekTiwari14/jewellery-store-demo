@@ -10,6 +10,7 @@ export const ADMIN_PERMISSIONS = [
   "analytics.backfill",
   "brand.manage",
   "catalogue.manage",
+  "demo.manage",
   "inventory.adjust",
   "inventory.view",
   "marketing.manage",

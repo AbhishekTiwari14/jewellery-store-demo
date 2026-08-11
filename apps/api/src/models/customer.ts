@@ -12,6 +12,7 @@ export const customerSchema = new Schema(
   {
     brandId: { index: true, ref: "Brand", required: true, type: Schema.Types.ObjectId },
     deletedAt: { default: null, type: Date },
+    demoSimulationId: { default: null, ref: "DemoSimulationRun", type: Schema.Types.ObjectId },
     email: { ...requiredString, lowercase: true },
     firstOrderAt: { default: null, type: Date },
     lastOrderAt: { default: null, type: Date },
@@ -32,6 +33,7 @@ customerSchema.index(
   { brandId: 1, lastOrderAt: -1 },
   { name: "customer_recent_order" },
 );
+customerSchema.index({ brandId: 1, demoSimulationId: 1 }, { name: "customer_demo_run", partialFilterExpression: { demoSimulationId: { $type: "objectId" } } });
 
 export type Customer = InferSchemaType<typeof customerSchema>;
 export const CustomerModel =

@@ -70,6 +70,7 @@ function breadcrumbLabel(pathname: string): string {
   if (pathname === "/insights") return "Insight inbox";
   if (pathname.startsWith("/reports/")) return "Report detail";
   if (pathname === "/reports") return "Reports";
+  if (pathname === "/demo") return "Demo Control Centre";
   return "Overview";
 }
 
@@ -186,6 +187,7 @@ export function ProtectedAdminShell({ children }: Readonly<{ children: ReactNode
             <NavigationItem currentPath={pathname} href="/content" label="Storefront content" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
             <p>Business</p>
             <NavigationItem currentPath={pathname} href="/settings" label="Settings" onNavigate={() => setNavigationOpen(false)} permission="brand.manage" session={session} />
+            <NavigationItem currentPath={pathname} href="/demo" label="Demo Control Centre" onNavigate={() => setNavigationOpen(false)} permission="demo.manage" session={session} />
           </nav>
           <div className="sidebar-account">
             <span className="account-avatar" aria-hidden="true">{session.user.name.slice(0, 1).toUpperCase()}</span>

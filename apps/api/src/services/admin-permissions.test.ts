@@ -30,6 +30,8 @@ describe("admin role permissions", () => {
     expect(roleHasPermission("owner", "analytics.backfill")).toBe(true);
     expect(roleHasPermission("manager", "analytics.backfill")).toBe(false);
     expect(roleHasPermission("owner", "reports.generate")).toBe(true);
+    expect(roleHasPermission("owner", "demo.manage")).toBe(true);
+    expect(roleHasPermission("manager", "demo.manage")).toBe(false);
     expect(roleHasPermission("manager", "reports.generate")).toBe(false);
     expect(roleHasPermission("manager", "reports.view")).toBe(true);
     expect(roleHasPermission("fulfilment", "inventory.view")).toBe(true);

@@ -20,7 +20,7 @@ export interface AnalyticsRepositoryPort {
   createEvent(input: AnalyticsEventCreateInput): Promise<boolean>;
 }
 
-function propertyDocuments(properties: AnalyticsProperties) {
+export function analyticsPropertyDocuments(properties: AnalyticsProperties) {
   return Object.entries(properties).map(([key, value]) => {
     if (value === null) return { key, valueType: "null" as const };
     if (typeof value === "boolean") {
@@ -68,7 +68,7 @@ export class AnalyticsRepository implements AnalyticsRepositoryPort {
         eventId: input.eventId,
         name: input.name,
         occurredAt: input.occurredAt,
-        properties: propertyDocuments(input.properties),
+        properties: analyticsPropertyDocuments(input.properties),
         ...(input.sessionId === undefined ? {} : { sessionId: input.sessionId }),
         source: input.source,
         sourceKey: input.sourceKey,

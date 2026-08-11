@@ -10,6 +10,7 @@ export * from "./collection.js";
 export * from "./cron-run.js";
 export * from "./customer.js";
 export * from "./discount.js";
+export * from "./demo-simulation-run.js";
 export * from "./email-delivery.js";
 export * from "./insight.js";
 export * from "./inventory.js";

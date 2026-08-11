@@ -37,6 +37,7 @@ import type { AdminInsightServicePort } from "./services/admin-insight-service.j
 import type { AdminReportServicePort } from "./services/admin-report-service.js";
 import type { ReportDeliveryServicePort } from "./services/report-delivery-service.js";
 import type { CronServicePort } from "./services/cron-service.js";
+import type { DemoSimulationServicePort } from "./services/demo-simulation-service.js";
 
 type CreateAppOptions = Readonly<{
   adminAuthService?: AdminAuthServicePort;
@@ -55,6 +56,7 @@ type CreateAppOptions = Readonly<{
   cartService?: CartServicePort;
   checkoutService?: CheckoutServicePort;
   cronService?: CronServicePort;
+  demoSimulationService?: DemoSimulationServicePort;
   enableTestRoutes?: boolean;
   emailProvider?: EmailProvider;
   inventoryService?: InventoryServicePort;
@@ -153,6 +155,7 @@ export function createApp(
       databaseReadinessProbe,
       ...(config.cronSecret === undefined ? {} : { cronSecret: config.cronSecret }),
       ...(options.cronService === undefined ? {} : { cronService: options.cronService }),
+      ...(options.demoSimulationService === undefined ? {} : { demoSimulationService: options.demoSimulationService }),
       demoMode: config.demoMode,
       logger: appLogger,
       ...(config.mixpanelToken === undefined

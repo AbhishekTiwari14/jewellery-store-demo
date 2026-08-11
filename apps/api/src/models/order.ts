@@ -148,6 +148,7 @@ export const orderSchema = new Schema(
     customerSnapshot: { immutable: true, required: true, type: customerSnapshotSchema },
     discountCode: { default: null, immutable: true, trim: true, type: String },
     discountPaise: { ...nonNegativeIntegerField(), immutable: true },
+    demoSimulationId: { default: null, ref: "DemoSimulationRun", type: Schema.Types.ObjectId },
     fulfilmentStatus: {
       default: "unfulfilled",
       enum: FULFILMENT_STATUSES,
@@ -263,6 +264,7 @@ orderSchema.index(
   { brandId: 1, customerId: 1, createdAt: -1 },
   { name: "order_customer_history" },
 );
+orderSchema.index({ brandId: 1, demoSimulationId: 1 }, { name: "order_demo_run", partialFilterExpression: { demoSimulationId: { $type: "objectId" } } });
 
 export type Order = InferSchemaType<typeof orderSchema>;
 export const OrderModel =

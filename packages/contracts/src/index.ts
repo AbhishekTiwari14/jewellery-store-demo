@@ -7,6 +7,7 @@ export * from "./admin-insights.js";
 export * from "./admin-reports.js";
 export * from "./admin-catalogue.js";
 export * from "./admin-discounts.js";
+export * from "./admin-demo.js";
 export * from "./admin-overview.js";
 export * from "./admin-orders.js";
 export * from "./cart.js";

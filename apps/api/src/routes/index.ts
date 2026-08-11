@@ -26,6 +26,7 @@ import { AdminInsightService, type AdminInsightServicePort } from "../services/a
 import { AdminReportService, type AdminReportServicePort } from "../services/admin-report-service.js";
 import { ReportDeliveryService, type ReportDeliveryServicePort } from "../services/report-delivery-service.js";
 import { CronService, type CronServicePort } from "../services/cron-service.js";
+import { DemoSimulationService, type DemoSimulationServicePort } from "../services/demo-simulation-service.js";
 import { BrandConfigService } from "../services/brand-config-service.js";
 import type { PublicBrandConfigLoader } from "../services/brand-config-service.js";
 import {
@@ -53,6 +54,7 @@ import { createAdminInventoryRouter } from "./admin-inventory-routes.js";
 import { createAdminBusinessRouter } from "./admin-business-routes.js";
 import { createAdminOrderRouter } from "./admin-order-routes.js";
 import { createAdminAutomationRouter, createCronRouter } from "./cron-routes.js";
+import { createDemoSimulationRouter } from "./demo-simulation-routes.js";
 import { testRouter } from "./test-routes.js";
 
 type ApiRouterOptions = Readonly<{
@@ -74,6 +76,7 @@ type ApiRouterOptions = Readonly<{
   cronSecret?: string;
   cronService?: CronServicePort;
   demoMode: boolean;
+  demoSimulationService?: DemoSimulationServicePort;
   emailProvider?: EmailProvider;
   enableTestRoutes?: boolean;
   inventoryService?: InventoryServicePort;
@@ -126,6 +129,7 @@ export function createApiRouter(options: ApiRouterOptions): Router {
       : new ConsoleEmailProvider(options.logger));
   const reportDeliveryService = options.reportDeliveryService ?? new ReportDeliveryService({ emailProvider });
   const cronService = options.cronService ?? new CronService({ analytics: adminAnalyticsService, cronEnabled: options.cronSecret !== undefined, delivery: reportDeliveryService, inventory: inventoryService, reports: adminReportService });
+  const demoSimulationService = options.demoSimulationService ?? new DemoSimulationService(options.demoMode, { analytics: adminAnalyticsService, insights: adminInsightService, inventory: inventoryService, reports: adminReportService });
   const orderExperienceService = new OrderExperienceService({
     emailProvider,
     logger: options.logger,
@@ -150,6 +154,7 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   router.use(createAdminInsightRouter(adminAuthService, adminInsightService));
   router.use(createAdminReportRouter(adminAuthService, adminReportService, reportDeliveryService));
   router.use(createAdminAutomationRouter(adminAuthService, cronService));
+  if (options.demoMode) router.use(createDemoSimulationRouter(adminAuthService, demoSimulationService));
   router.use(
     createAdminOverviewRouter(adminAuthService, adminOverviewService),
   );

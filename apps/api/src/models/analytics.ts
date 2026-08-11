@@ -48,6 +48,7 @@ export const analyticsEventSchema = new Schema(
     anonymousId: { default: null, trim: true, type: String },
     brandId: { index: true, ref: "Brand", required: true, type: Schema.Types.ObjectId },
     customerId: { default: null, ref: "Customer", type: Schema.Types.ObjectId },
+    demoSimulationId: { default: null, ref: "DemoSimulationRun", type: Schema.Types.ObjectId },
     name: {
       enum: Object.values(ANALYTICS_EVENT_NAMES),
       required: true,
@@ -83,6 +84,7 @@ analyticsEventSchema.index(
   { brandId: 1, customerId: 1, occurredAt: -1 },
   { name: "analytics_event_customer_time" },
 );
+analyticsEventSchema.index({ brandId: 1, demoSimulationId: 1 }, { name: "analytics_event_demo_run", partialFilterExpression: { demoSimulationId: { $type: "objectId" } } });
 
 const metricDimensionSchema = new Schema(
   {

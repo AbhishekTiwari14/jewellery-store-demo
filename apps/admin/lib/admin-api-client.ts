@@ -82,6 +82,14 @@ import {
   type AdminDiscountList,
   type AdminDiscountListQuery,
   type AdminDiscountView,
+  demoControlStatusSchema,
+  demoResetResultSchema,
+  demoSimulationResultSchema,
+  type DemoControlStatus,
+  type DemoResetBody,
+  type DemoResetResult,
+  type DemoSimulationBody,
+  type DemoSimulationResult,
 } from "@jewellery/contracts";
 import { privateBrandSettingsSchema, storefrontContentSchema, type PrivateBrandSettings, type PrivateBrandSettingsInput, type StorefrontContent } from "@jewellery/config";
 
@@ -549,4 +557,16 @@ export async function downloadAdminReportPdf(reportId: string): Promise<Readonly
   if (!response.ok) throw new AdminApiError(`The report download returned HTTP ${response.status}.`, { statusCode: response.status });
   const disposition = response.headers.get("content-disposition") ?? "";
   return { blob: await response.blob(), filename: /filename="([^"]+)"/.exec(disposition)?.[1] ?? "business-report.pdf" };
+}
+
+export function getDemoControlStatus(): Promise<DemoControlStatus> {
+  return requestAdminApi("/api/v1/admin/demo", demoControlStatusSchema);
+}
+
+export function runDemoSimulation(input: DemoSimulationBody): Promise<DemoSimulationResult> {
+  return requestAdminApi("/api/v1/admin/demo/simulate", demoSimulationResultSchema, { body: JSON.stringify(input), method: "POST" });
+}
+
+export function resetDemoSimulation(input: DemoResetBody): Promise<DemoResetResult> {
+  return requestAdminApi("/api/v1/admin/demo/reset", demoResetResultSchema, { body: JSON.stringify(input), method: "POST" });
 }

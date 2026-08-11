@@ -31,6 +31,7 @@ export const cartSchema = new Schema(
       match: /^[A-Za-z0-9_-]{32,128}$/,
     },
     currency: { default: "INR", enum: ["INR"], type: String },
+    demoSimulationId: { default: null, ref: "DemoSimulationRun", type: Schema.Types.ObjectId },
     expiresAt: { required: true, type: Date },
     items: { default: () => [], type: [cartItemSchema] },
     status: {
@@ -59,6 +60,7 @@ cartSchema.index(
   { brandId: 1, status: 1, updatedAt: -1 },
   { name: "cart_status_activity" },
 );
+cartSchema.index({ brandId: 1, demoSimulationId: 1 }, { name: "cart_demo_run", partialFilterExpression: { demoSimulationId: { $type: "objectId" } } });
 
 export type Cart = InferSchemaType<typeof cartSchema>;
 export const CartModel =
