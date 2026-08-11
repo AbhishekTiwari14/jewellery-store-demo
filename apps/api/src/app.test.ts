@@ -12,6 +12,7 @@ import { createApp } from "./app.js";
 const testEnvironment: ApiEnvironment = {
   corsAllowedOrigins: ["https://store.example.test", "https://admin.example.test"],
   demoMode: false,
+  paymentMode: "demo",
   logLevel: "silent",
   mongodbUri: "mongodb://127.0.0.1:27017/jewellery-test",
   nodeEnvironment: "test",
@@ -57,6 +58,7 @@ const testApp = createApp(testEnvironment, {
   enableTestRoutes: true,
   loadBrandConfig: async () => testBrandConfig,
   logger: createLogger(testEnvironment),
+  razorpayWebhookService: { process: async (_rawBody, headers) => ({ duplicate: false, eventId: headers.eventId, outcome: "paid" }) },
 });
 
 describe("API foundation", () => {
@@ -103,6 +105,7 @@ describe("API foundation", () => {
       data: {
         brand: testBrandConfig,
         demoMode: false,
+        paymentMode: "demo",
       },
       success: true,
     });
@@ -239,19 +242,18 @@ describe("API foundation", () => {
     expect(response.body).toEqual({ isBuffer: true, text: payload });
   });
 
-  it("reserves a raw-body Razorpay webhook without processing it", async () => {
+  it("passes the raw Razorpay body and headers to the webhook service", async () => {
     const response = await request(testApp)
       .post("/api/v1/webhooks/razorpay")
       .set("Content-Type", "application/json")
+      .set("x-razorpay-event-id", "evt_test")
+      .set("x-razorpay-signature", "a".repeat(64))
       .send({ event: "payment.captured" })
-      .expect(501);
+      .expect(200);
 
     expect(response.body).toEqual({
-      success: false,
-      error: {
-        code: ERROR_CODES.NOT_IMPLEMENTED,
-        message: "Razorpay webhook processing is reserved for Step 25.",
-      },
+      success: true,
+      data: { duplicate: false, eventId: "evt_test", outcome: "paid" },
     });
   });
 
@@ -316,6 +318,7 @@ describe("API foundation", () => {
     };
     const limitedApp = createApp(limitedEnvironment, {
       logger: createLogger(limitedEnvironment),
+      razorpayWebhookService: { process: async (_rawBody, headers) => ({ duplicate: false, eventId: headers.eventId, outcome: "ignored" }) },
     });
 
     await request(limitedApp).get("/api/v1/health").expect(200);
@@ -334,13 +337,14 @@ describe("API foundation", () => {
     };
     const limitedApp = createApp(limitedEnvironment, {
       logger: createLogger(limitedEnvironment),
+      razorpayWebhookService: { process: async (_rawBody, headers) => ({ duplicate: false, eventId: headers.eventId, outcome: "ignored" }) },
     });
 
     await request(limitedApp)
       .post("/api/v1/webhooks/razorpay")
       .set("Content-Type", "application/json")
       .send({ event: "payment.captured" })
-      .expect(501);
+      .expect(200);
     const response = await request(limitedApp)
       .post("/api/v1/webhooks/razorpay")
       .set("Content-Type", "application/json")

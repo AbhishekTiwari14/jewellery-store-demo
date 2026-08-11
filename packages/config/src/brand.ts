@@ -160,6 +160,7 @@ export const publicStorefrontConfigSchema = z
   .object({
     brand: publicBrandConfigSchema,
     demoMode: z.boolean(),
+    paymentMode: z.enum(["demo", "razorpay_test"]),
   })
   .strict();
 export type PublicStorefrontConfig = z.infer<

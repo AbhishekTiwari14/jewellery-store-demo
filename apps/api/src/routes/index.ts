@@ -39,6 +39,7 @@ import {
 } from "../services/email-provider.js";
 import { OrderExperienceService } from "../services/order-experience-service.js";
 import { MixpanelNodeAdapter } from "../services/mixpanel-node-adapter.js";
+import { RazorpayPaymentProvider } from "../services/payment-provider.js";
 import { createAnalyticsRouter } from "./analytics-routes.js";
 import { createAdminAnalyticsRouter } from "./admin-analytics-routes.js";
 import { createAdminInsightRouter } from "./admin-insight-routes.js";
@@ -84,6 +85,9 @@ type ApiRouterOptions = Readonly<{
   cronSecret?: string;
   cronService?: CronServicePort;
   demoMode: boolean;
+  paymentMode: "demo" | "razorpay_test";
+  razorpayKeyId?: string;
+  razorpayKeySecret?: string;
   demoSimulationService?: DemoSimulationServicePort;
   emailProvider?: EmailProvider;
   enableTestRoutes?: boolean;
@@ -153,6 +157,10 @@ export function createApiRouter(options: ApiRouterOptions): Router {
     new CheckoutService(options.demoMode, {
       analyticsService,
       orderExperienceService,
+      paymentMode: options.paymentMode,
+      ...(options.paymentMode === "razorpay_test" && options.razorpayKeyId !== undefined && options.razorpayKeySecret !== undefined
+        ? { paymentProvider: new RazorpayPaymentProvider({ keyId: options.razorpayKeyId, keySecret: options.razorpayKeySecret }) }
+        : {}),
     });
   const loadBrandConfig =
     options.loadBrandConfig ??
@@ -182,6 +190,7 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   router.use(
     createBrandConfigRouter({
       demoMode: options.demoMode,
+      paymentMode: options.paymentMode,
       loadBrandConfig,
     }),
   );

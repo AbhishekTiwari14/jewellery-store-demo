@@ -29,6 +29,7 @@ import { hashOpaqueSessionToken } from "../repositories/admin-repository.js";
 const environment: ApiEnvironment = {
   corsAllowedOrigins: ["https://admin.example.test"],
   demoMode: true,
+  paymentMode: "demo",
   logLevel: "silent",
   mongodbUri: "mongodb://127.0.0.1:27017/jewellery-test",
   nodeEnvironment: "test",

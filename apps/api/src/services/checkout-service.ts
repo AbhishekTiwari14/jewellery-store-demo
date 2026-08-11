@@ -5,8 +5,10 @@ import {
   ERROR_CODES,
   guestCheckoutBodySchema,
   guestCheckoutResultSchema,
+  razorpayCheckoutVerificationBodySchema,
   type GuestCheckoutBody,
   type GuestCheckoutResult,
+  type RazorpayCheckoutVerificationBody,
 } from "@jewellery/contracts";
 import { Types } from "mongoose";
 
@@ -38,6 +40,7 @@ import type {
 } from "./order-experience-service.js";
 import { DiscountService, type DiscountServicePort } from "./discount-service.js";
 import type { AnalyticsServicePort } from "./analytics-service.js";
+import { PaymentSettlementService, checkoutReservationId, type PaymentSettlementServicePort } from "./payment-settlement-service.js";
 
 const RESERVATION_LIFETIME_MS = 15 * 60 * 1_000;
 const MAX_ORDER_NUMBER_ATTEMPTS = 5;
@@ -53,6 +56,8 @@ type CheckoutServiceDependencies = Readonly<{
   orderRepository?: OrderRepositoryPort;
   orderExperienceService: Pick<OrderExperienceServicePort, "afterCheckout">;
   paymentProvider?: PaymentProvider;
+  paymentMode?: "demo" | "razorpay_test";
+  settlementService?: PaymentSettlementServicePort;
 }>;
 
 export interface CheckoutServicePort {
@@ -60,6 +65,7 @@ export interface CheckoutServicePort {
     cartId: string | undefined,
     input: GuestCheckoutBody,
   ): Promise<GuestCheckoutResult>;
+  verifyRazorpayCheckout(cartId: string | undefined, input: RazorpayCheckoutVerificationBody): Promise<GuestCheckoutResult>;
 }
 
 function isDuplicateKeyError(error: unknown): boolean {
@@ -69,10 +75,6 @@ function isDuplicateKeyError(error: unknown): boolean {
     "code" in error &&
     error.code === 11_000
   );
-}
-
-function reservationId(orderId: string, inventoryItemId: string): string {
-  return `checkout_${orderId}_${inventoryItemId}`;
 }
 
 export class CheckoutService implements CheckoutServicePort {
@@ -92,6 +94,8 @@ export class CheckoutService implements CheckoutServicePort {
     "afterCheckout"
   >;
   private readonly paymentProvider: PaymentProvider;
+  private readonly paymentMode: "demo" | "razorpay_test";
+  private readonly settlementService: PaymentSettlementServicePort;
 
   public constructor(
     demoMode: boolean,
@@ -114,13 +118,15 @@ export class CheckoutService implements CheckoutServicePort {
     this.orderExperienceService = dependencies.orderExperienceService;
     this.paymentProvider =
       dependencies.paymentProvider ?? new DemoPaymentProvider(demoMode);
+    this.paymentMode = dependencies.paymentMode ?? "demo";
+    this.settlementService = dependencies.settlementService ?? new PaymentSettlementService(this.inventoryService, this.discountService, this.orderRepository, this.cartRepository, this.now);
   }
 
   public async checkout(
     suppliedCartId: string | undefined,
     input: GuestCheckoutBody,
   ): Promise<GuestCheckoutResult> {
-    if (!this.demoMode) {
+    if (this.paymentMode === "demo" && !this.demoMode) {
       throw new AppError({
         code: ERROR_CODES.SERVICE_UNAVAILABLE,
         message: "Checkout is unavailable because demo payments are disabled.",
@@ -139,6 +145,9 @@ export class CheckoutService implements CheckoutServicePort {
     }
 
     const parsed = guestCheckoutBodySchema.parse(input);
+    if (this.paymentMode === "demo" && parsed.demoPaymentOutcome === undefined) {
+      throw new AppError({ code: ERROR_CODES.BAD_REQUEST, message: "A demo payment outcome is required in Demo Payment Mode.", statusCode: 400 });
+    }
 
     const brand = await this.brandRepository.findActiveBrand();
 
@@ -168,7 +177,7 @@ export class CheckoutService implements CheckoutServicePort {
     if (existing !== null) {
       this.requireMatchingFingerprint(existing, fingerprint);
 
-      if (existing.paymentStatus !== "pending" || existing.paymentReference !== undefined) {
+      if (existing.paymentStatus !== "pending" || existing.paymentReference !== undefined || existing.paymentProviderOrderId !== undefined) {
         if (existing.paymentStatus === "paid") {
           await this.cartRepository.markConverted({
             brandId,
@@ -176,8 +185,7 @@ export class CheckoutService implements CheckoutServicePort {
           });
         }
 
-        const communication =
-          await this.orderExperienceService.afterCheckout(existing);
+        const communication = existing.paymentStatus === "pending" ? {} : await this.orderExperienceService.afterCheckout(existing);
         return this.toResult(existing, communication);
       }
     }
@@ -193,7 +201,7 @@ export class CheckoutService implements CheckoutServicePort {
 
     try {
       for (const item of order.items) {
-        const id = reservationId(order._id, item.inventoryItemId.toString());
+        const id = checkoutReservationId(order._id, item.inventoryItemId.toString());
         await this.inventoryService.reserve({
           brandId,
           expiresAt: order.reservationExpiresAt,
@@ -213,7 +221,7 @@ export class CheckoutService implements CheckoutServicePort {
         checkoutIdempotencyKey: parsed.idempotencyKey,
         now: this.now(),
         payment: {
-          paymentReference: `DEMO-${order._id}-inventory-unavailable`,
+          paymentReference: `${this.paymentMode}-${order._id}-inventory-unavailable`,
           paymentStatus: "failed",
         },
       });
@@ -226,7 +234,7 @@ export class CheckoutService implements CheckoutServicePort {
       payment = await this.paymentProvider.process({
         amountPaise: order.totalPaise,
         currency: order.currency,
-        demoOutcome: parsed.demoPaymentOutcome,
+        demoOutcome: parsed.demoPaymentOutcome ?? "pending",
         orderId: order._id,
         orderNumber: order.orderNumber,
       });
@@ -238,7 +246,7 @@ export class CheckoutService implements CheckoutServicePort {
         checkoutIdempotencyKey: parsed.idempotencyKey,
         now: this.now(),
         payment: {
-          paymentReference: `DEMO-${order._id}-provider-error`,
+          paymentReference: `${this.paymentMode}-${order._id}-provider-error`,
           paymentStatus: "failed",
         },
       });
@@ -246,7 +254,7 @@ export class CheckoutService implements CheckoutServicePort {
       throw error;
     }
 
-    const settled = await this.settleInventoryAndOrder({
+    const settled = await this.settlementService.settle({
       brandId,
       cartId: cartIdResult.data,
       order,
@@ -256,6 +264,24 @@ export class CheckoutService implements CheckoutServicePort {
     const communication =
       await this.orderExperienceService.afterCheckout(settled);
 
+    return this.toResult(settled, communication);
+  }
+
+  public async verifyRazorpayCheckout(suppliedCartId: string | undefined, input: RazorpayCheckoutVerificationBody): Promise<GuestCheckoutResult> {
+    if (this.paymentMode !== "razorpay_test" || this.paymentProvider.verifyCheckoutResponse === undefined) {
+      throw new AppError({ code: ERROR_CODES.NOT_FOUND, message: "Razorpay Test Mode checkout is not configured.", statusCode: 404 });
+    }
+    const cartId = anonymousCartIdSchema.safeParse(suppliedCartId);
+    if (!cartId.success) throw new AppError({ code: ERROR_CODES.BAD_REQUEST, message: "A valid anonymous cart is required for checkout verification.", statusCode: 400 });
+    const parsed = razorpayCheckoutVerificationBodySchema.parse(input);
+    const brand = await this.brandRepository.findActiveBrand();
+    if (brand === null) throw new AppError({ code: ERROR_CODES.SERVICE_UNAVAILABLE, message: "Storefront configuration is not available.", statusCode: 503 });
+    const order = await this.orderRepository.findOrderByProviderOrderId(brand._id.toString(), parsed.razorpayOrderId);
+    if (order === null || order.anonymousCartId !== cartId.data) throw new AppError({ code: ERROR_CODES.NOT_FOUND, message: "Checkout order was not found.", statusCode: 404 });
+    this.paymentProvider.verifyCheckoutResponse({ paymentId: parsed.razorpayPaymentId, providerOrderId: order.paymentProviderOrderId ?? parsed.razorpayOrderId, signature: parsed.razorpaySignature });
+    const settled = await this.settlementService.settle({ brandId: brand._id.toString(), cartId: cartId.data, order, payment: { paymentReference: parsed.razorpayPaymentId, paymentStatus: "paid" } });
+    await this.analyticsService?.recordCheckoutOutcome(settled);
+    const communication = await this.orderExperienceService.afterCheckout(settled);
     return this.toResult(settled, communication);
   }
 
@@ -312,6 +338,7 @@ export class CheckoutService implements CheckoutServicePort {
       try {
         return await this.orderRepository.createPendingCheckoutOrder({
           brandId: new Types.ObjectId(input.brandId),
+          anonymousCartId: input.cartId,
           checkoutFingerprint: input.fingerprint,
           checkoutIdempotencyKey: input.input.idempotencyKey,
           customerSnapshot: input.input.contact,
@@ -319,7 +346,7 @@ export class CheckoutService implements CheckoutServicePort {
           discountPaise: discount?.discountPaise ?? 0,
           items,
           orderNumber: `ORD-${now.getUTCFullYear()}-${this.generateOrderSuffix()}`,
-          paymentProvider: "demo",
+          paymentProvider: this.paymentMode,
           paymentStatus: "pending",
           reservationExpiresAt,
           shippingAddressSnapshot: {
@@ -405,54 +432,6 @@ export class CheckoutService implements CheckoutServicePort {
     };
   }
 
-  private async settleInventoryAndOrder(input: Readonly<{
-    brandId: string;
-    cartId: string;
-    order: CheckoutOrderRecord;
-    payment: PaymentResult;
-  }>): Promise<CheckoutOrderRecord> {
-    if (input.payment.paymentStatus === "paid") {
-      for (const item of input.order.items) {
-        await this.inventoryService.commitSale({
-          brandId: input.brandId,
-          orderId: input.order._id,
-          reservationId: reservationId(
-            input.order._id,
-            item.inventoryItemId.toString(),
-          ),
-        });
-      }
-      await this.discountService.commit(input.brandId, input.order.checkoutIdempotencyKey);
-    } else if (
-      input.payment.paymentStatus === "failed" ||
-      input.payment.paymentStatus === "cancelled"
-    ) {
-      await this.releaseReservations(
-        input.brandId,
-        input.order.items.map((item) =>
-          reservationId(input.order._id, item.inventoryItemId.toString()),
-        ),
-      );
-      await this.discountService.release(input.brandId, input.order.checkoutIdempotencyKey);
-    }
-
-    const settled = await this.orderRepository.recordCheckoutPayment({
-      brandId: input.brandId,
-      checkoutIdempotencyKey: input.order.checkoutIdempotencyKey,
-      now: this.now(),
-      payment: input.payment,
-    });
-
-    if (settled.paymentStatus === "paid") {
-      await this.cartRepository.markConverted({
-        brandId: input.brandId,
-        cartId: input.cartId,
-      });
-    }
-
-    return settled;
-  }
-
   private async releaseReservations(
     brandId: string,
     reservationIds: readonly string[],
@@ -506,6 +485,7 @@ export class CheckoutService implements CheckoutServicePort {
       subtotalPaise: order.subtotalPaise,
       taxPaise: order.taxPaise,
       totalPaise: order.totalPaise,
+      ...(order.paymentProviderOrderId === undefined || this.paymentProvider.createClientAction === undefined ? {} : { paymentAction: this.paymentProvider.createClientAction(order.paymentProviderOrderId, order.totalPaise, order.currency) }),
     });
   }
 }

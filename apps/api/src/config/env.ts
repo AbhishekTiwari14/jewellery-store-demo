@@ -13,6 +13,7 @@ const logLevelSchema = z.enum(["trace", "debug", "info", "warn", "error", "fatal
 const booleanEnvironmentSchema = z
   .enum(["true", "false"])
   .transform((value) => value === "true");
+const paymentModeSchema = z.enum(["demo", "razorpay_test"]);
 const trustProxyHopsSchema = z
   .string()
   .regex(/^\d+$/, "TRUST_PROXY_HOPS must be a non-negative integer.")
@@ -73,11 +74,15 @@ const rawEnvironmentSchema = z
     MONGODB_URI: mongoUriSchema.optional(),
     NODE_ENV: nodeEnvironmentSchema.default("development"),
     ORDER_ACCESS_TOKEN_SECRET: z.string().min(32).optional(),
+    PAYMENT_MODE: paymentModeSchema.default("demo"),
     PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
     RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
     RESEND_API_KEY: z.string().trim().min(1).optional(),
     RESEND_FROM_EMAIL: z.email().max(254).optional(),
+    RAZORPAY_KEY_ID: z.string().trim().min(1).max(200).optional(),
+    RAZORPAY_KEY_SECRET: z.string().min(16).max(256).optional(),
+    RAZORPAY_WEBHOOK_SECRET: z.string().min(16).max(256).optional(),
     STOREFRONT_URL: httpOriginSchema.optional(),
     TRUST_PROXY_HOPS: trustProxyHopsSchema.optional(),
   })
@@ -151,6 +156,10 @@ const rawEnvironmentSchema = z
     }
     const cloudinaryValues = [value.CLOUDINARY_CLOUD_NAME, value.CLOUDINARY_API_KEY, value.CLOUDINARY_API_SECRET];
     if (cloudinaryValues.some((entry) => entry !== undefined) && cloudinaryValues.some((entry) => entry === undefined)) context.addIssue({ code: "custom", message: "CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET must be configured together.", path: ["CLOUDINARY_CLOUD_NAME"] });
+    const razorpayValues = [value.RAZORPAY_KEY_ID, value.RAZORPAY_KEY_SECRET, value.RAZORPAY_WEBHOOK_SECRET];
+    if (razorpayValues.some((entry) => entry !== undefined) && razorpayValues.some((entry) => entry === undefined)) context.addIssue({ code: "custom", message: "RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET must be configured together.", path: ["RAZORPAY_KEY_ID"] });
+    if (value.PAYMENT_MODE === "razorpay_test" && razorpayValues.some((entry) => entry === undefined)) context.addIssue({ code: "custom", message: "Razorpay Test Mode credentials are required when PAYMENT_MODE=razorpay_test.", path: ["PAYMENT_MODE"] });
+    if (value.RAZORPAY_KEY_ID !== undefined && !/^rzp_test_[A-Za-z0-9]+$/.test(value.RAZORPAY_KEY_ID)) context.addIssue({ code: "custom", message: "Only a Razorpay Test Mode key ID beginning with rzp_test_ is allowed; live payments are disabled.", path: ["RAZORPAY_KEY_ID"] });
   });
 
 export type ApiEnvironment = Readonly<{
@@ -165,11 +174,15 @@ export type ApiEnvironment = Readonly<{
   mongodbUri: string;
   nodeEnvironment: z.infer<typeof nodeEnvironmentSchema>;
   orderAccessTokenSecret: string;
+  paymentMode: z.infer<typeof paymentModeSchema>;
   port: number;
   rateLimitMax: number;
   rateLimitWindowMs: number;
   resendApiKey?: string;
   resendFromEmail?: string;
+  razorpayKeyId?: string;
+  razorpayKeySecret?: string;
+  razorpayWebhookSecret?: string;
   storefrontUrl: string;
   trustProxyHops: number;
 }>;
@@ -201,6 +214,7 @@ export function parseEnvironment(input: NodeJS.ProcessEnv): ApiEnvironment {
     nodeEnvironment: result.data.NODE_ENV,
     orderAccessTokenSecret:
       result.data.ORDER_ACCESS_TOKEN_SECRET ?? defaultOrderAccessTokenSecret,
+    paymentMode: result.data.PAYMENT_MODE,
     port: result.data.PORT,
     rateLimitMax: result.data.RATE_LIMIT_MAX,
     rateLimitWindowMs: result.data.RATE_LIMIT_WINDOW_MS,
@@ -210,6 +224,9 @@ export function parseEnvironment(input: NodeJS.ProcessEnv): ApiEnvironment {
     ...(result.data.RESEND_FROM_EMAIL === undefined
       ? {}
       : { resendFromEmail: result.data.RESEND_FROM_EMAIL }),
+    ...(result.data.RAZORPAY_KEY_ID === undefined ? {} : { razorpayKeyId: result.data.RAZORPAY_KEY_ID }),
+    ...(result.data.RAZORPAY_KEY_SECRET === undefined ? {} : { razorpayKeySecret: result.data.RAZORPAY_KEY_SECRET }),
+    ...(result.data.RAZORPAY_WEBHOOK_SECRET === undefined ? {} : { razorpayWebhookSecret: result.data.RAZORPAY_WEBHOOK_SECRET }),
     storefrontUrl: result.data.STOREFRONT_URL ?? defaultStorefrontUrl,
     trustProxyHops: result.data.TRUST_PROXY_HOPS ?? 0,
   };

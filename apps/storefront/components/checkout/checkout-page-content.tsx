@@ -7,11 +7,13 @@ import {
   guestCheckoutBodySchema,
   type DemoPaymentOutcome,
   type GuestCheckoutResult,
+  type RazorpayCheckoutAction,
+  type RazorpayCheckoutVerificationBody,
 } from "@jewellery/contracts";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 
-import { submitGuestCheckout } from "../../lib/checkout-api";
+import { submitGuestCheckout, verifyRazorpayCheckout } from "../../lib/checkout-api";
 import { formatMoneyPaise } from "../../lib/money";
 import { useCart } from "../cart/cart-provider";
 import { Button, FormField, Heading, Input } from "../ui/primitives";
@@ -21,7 +23,26 @@ type CheckoutPageContentProps = Readonly<{
   demoMode: boolean;
   discountCodesEnabled: boolean;
   locale: "en-IN";
+  paymentMode?: "demo" | "razorpay_test";
+  brandName?: string;
 }>;
+
+type RazorpayInstance = Readonly<{ open(): void; on(name: "payment.failed", callback: () => void): void }>;
+type RazorpayConstructor = new (options: Readonly<{ amount: number; currency: "INR"; handler(response: Readonly<{ razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }>): void; key: string; modal: Readonly<{ ondismiss(): void }>; name: string; order_id: string }>) => RazorpayInstance;
+declare global { interface Window { Razorpay?: RazorpayConstructor } }
+
+async function collectRazorpayResponse(action: RazorpayCheckoutAction, brandName: string): Promise<RazorpayCheckoutVerificationBody> {
+  if (window.Razorpay === undefined) {
+    await new Promise<void>((resolve, reject) => { const script = document.createElement("script"); script.src = "https://checkout.razorpay.com/v1/checkout.js"; script.onload = () => resolve(); script.onerror = () => reject(new Error("Razorpay Test Mode checkout could not be loaded.")); document.head.append(script); });
+  }
+  if (window.Razorpay === undefined) throw new Error("Razorpay Test Mode checkout did not initialize.");
+  const Razorpay = window.Razorpay;
+  return new Promise((resolve, reject) => {
+    const instance = new Razorpay({ amount: action.amountPaise, currency: action.currency, key: action.keyId, name: brandName, order_id: action.orderId, handler: (response) => resolve({ razorpayOrderId: response.razorpay_order_id, razorpayPaymentId: response.razorpay_payment_id, razorpaySignature: response.razorpay_signature }), modal: { ondismiss: () => reject(new Error("Razorpay Test Mode checkout was cancelled.")) } });
+    instance.on("payment.failed", () => reject(new Error("Razorpay Test Mode payment failed.")));
+    instance.open();
+  });
+}
 
 function readRequired(formData: FormData, name: string): string {
   const value = formData.get(name);
@@ -54,6 +75,8 @@ export function CheckoutPageContent({
   demoMode,
   discountCodesEnabled,
   locale,
+  paymentMode = "demo",
+  brandName = "Jewellery store",
 }: CheckoutPageContentProps) {
   const { cart, error: cartError, isLoading, refreshCart } = useCart();
   const track = useAnalytics();
@@ -84,10 +107,7 @@ export function CheckoutPageContent({
         name: readRequired(formData, "name"),
         phone: readRequired(formData, "phone"),
       },
-      demoPaymentOutcome: readRequired(
-        formData,
-        "demoPaymentOutcome",
-      ) as DemoPaymentOutcome,
+      ...(paymentMode === "demo" ? { demoPaymentOutcome: readRequired(formData, "demoPaymentOutcome") as DemoPaymentOutcome } : {}),
       ...(discountCode === "" ? {} : { discountCode }),
       idempotencyKey: idempotencyKey.current,
     });
@@ -102,12 +122,15 @@ export function CheckoutPageContent({
     track(ANALYTICS_EVENT_NAMES.CHECKOUT_STARTED, {
       itemCount: Math.max(1, cart?.itemCount ?? 1),
     });
-    track(ANALYTICS_EVENT_NAMES.PAYMENT_STARTED, { provider: "demo" });
+    track(ANALYTICS_EVENT_NAMES.PAYMENT_STARTED, { provider: paymentMode === "razorpay_test" ? "razorpay" : "demo" });
 
     setIsSubmitting(true);
 
     try {
-      const checkoutResult = await submitGuestCheckout(parsed.data);
+      let checkoutResult = await submitGuestCheckout(parsed.data);
+      if (checkoutResult.paymentAction !== undefined) {
+        checkoutResult = await verifyRazorpayCheckout(await collectRazorpayResponse(checkoutResult.paymentAction, brandName));
+      }
       if (discountCode !== "") {
         track(ANALYTICS_EVENT_NAMES.COUPON_APPLIED, {
           accepted: checkoutResult.discountPaise > 0,
@@ -135,7 +158,7 @@ export function CheckoutPageContent({
     setResult(null);
   }
 
-  if (!demoMode) {
+  if (paymentMode === "demo" && !demoMode) {
     return (
       <div className="checkout-state">
         <Heading as="h1">Checkout is not configured.</Heading>
@@ -262,9 +285,9 @@ export function CheckoutPageContent({
           </fieldset>
 
           <fieldset disabled={isSubmitting}>
-            <legend>Demo payment</legend>
+            <legend>{paymentMode === "demo" ? "Demo payment" : "Razorpay Test Mode"}</legend>
             {discountCodesEnabled ? <FormField hint="Eligibility and value are calculated by the store API." inputId="checkout-discount" label="Discount code (optional)"><Input autoComplete="off" id="checkout-discount" name="discountCode" /></FormField> : null}
-            <FormField
+            {paymentMode === "demo" ? <FormField
               hint="Choose the result the fictional provider should return."
               inputId="checkout-outcome"
               label="Simulated outcome"
@@ -275,7 +298,7 @@ export function CheckoutPageContent({
                 <option value="pending">Pending</option>
                 <option value="cancel">Cancellation</option>
               </select>
-            </FormField>
+            </FormField> : <p>Razorpay opens in Test Mode after the API reserves stock and creates a server-priced order.</p>}
           </fieldset>
 
           <p className="checkout-form__privacy">
@@ -287,7 +310,7 @@ export function CheckoutPageContent({
             </p>
           )}
           <Button className="checkout-form__submit" disabled={isSubmitting} type="submit">
-            {isSubmitting ? "Processing demo payment…" : "Place demo order"}
+            {isSubmitting ? "Processing payment…" : paymentMode === "demo" ? "Place demo order" : "Pay in Razorpay Test Mode"}
           </Button>
         </form>
 

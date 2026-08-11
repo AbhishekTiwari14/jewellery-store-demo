@@ -18,4 +18,5 @@ export * from "./media-asset.js";
 export * from "./order.js";
 export * from "./product.js";
 export * from "./report.js";
+export * from "./razorpay-webhook-event.js";
 export * from "./report-delivery.js";

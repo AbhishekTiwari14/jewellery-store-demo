@@ -7,6 +7,7 @@ import type { PublicBrandConfigLoader } from "../services/brand-config-service.j
 
 type BrandConfigRouterOptions = Readonly<{
   demoMode: boolean;
+  paymentMode: "demo" | "razorpay_test";
   loadBrandConfig: PublicBrandConfigLoader;
 }>;
 
@@ -18,7 +19,7 @@ export function createBrandConfigRouter(
   router.get(
     "/brand-config",
     validateRequest({ query: noQueryParametersSchema }),
-    createGetBrandConfig(options.loadBrandConfig, options.demoMode),
+    createGetBrandConfig(options.loadBrandConfig, options.demoMode, options.paymentMode),
   );
 
   return router;

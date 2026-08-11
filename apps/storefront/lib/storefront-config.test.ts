@@ -21,7 +21,7 @@ describe("fetchStorefrontConfig", () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(
         JSON.stringify({
-          data: { brand: brandFixture, demoMode: true },
+          data: { brand: brandFixture, demoMode: true, paymentMode: "demo" },
           success: true,
         }),
         { headers: { "Content-Type": "application/json" }, status: 200 },
@@ -32,6 +32,7 @@ describe("fetchStorefrontConfig", () => {
     await expect(fetchStorefrontConfig()).resolves.toEqual({
       brand: brandFixture,
       demoMode: true,
+      paymentMode: "demo",
     });
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.example.test/api/v1/brand-config",
@@ -49,6 +50,7 @@ describe("fetchStorefrontConfig", () => {
             data: {
               brand: { ...brandFixture, paymentSecret: "must-not-be-public" },
               demoMode: true,
+              paymentMode: "demo",
             },
             success: true,
           }),

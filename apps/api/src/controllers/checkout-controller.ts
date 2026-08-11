@@ -2,6 +2,7 @@ import type {
   ApiSuccess,
   GuestCheckoutBody,
   GuestCheckoutResult,
+  RazorpayCheckoutVerificationBody,
 } from "@jewellery/contracts";
 import type { RequestHandler } from "express";
 
@@ -21,6 +22,15 @@ export function createGuestCheckout(
       success: true,
     };
 
+    response.status(200).json(body);
+  });
+}
+
+export function verifyRazorpayCheckout(service: CheckoutServicePort): RequestHandler {
+  return asyncHandler(async (request, response) => {
+    const input = getValidatedRequestInput<RazorpayCheckoutVerificationBody>(request, "body");
+    const result = await service.verifyRazorpayCheckout(readAnonymousCartId(request), input);
+    const body: ApiSuccess<GuestCheckoutResult> = { data: result, success: true };
     response.status(200).json(body);
   });
 }

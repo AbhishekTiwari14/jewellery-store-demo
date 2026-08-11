@@ -9,7 +9,7 @@ import type { AdminAuthenticatedPrincipal, AdminAuthServicePort } from "../servi
 import type { DemoSimulationServicePort } from "../services/demo-simulation-service.js";
 
 const baseEnvironment: ApiEnvironment = {
-  corsAllowedOrigins: ["https://admin.example.test"], demoMode: true, logLevel: "silent", mongodbUri: "mongodb://127.0.0.1:27017/demo-route-test", nodeEnvironment: "test",
+  corsAllowedOrigins: ["https://admin.example.test"], demoMode: true, paymentMode: "demo", logLevel: "silent", mongodbUri: "mongodb://127.0.0.1:27017/demo-route-test", nodeEnvironment: "test",
   orderAccessTokenSecret: "test-order-access-secret-with-at-least-32-characters", port: 4000, rateLimitMax: 1_000, rateLimitWindowMs: 60_000,
   storefrontUrl: "https://store.example.test", trustProxyHops: 0,
 };

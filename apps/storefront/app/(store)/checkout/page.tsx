@@ -9,12 +9,12 @@ export const metadata: Metadata = {
 };
 
 export default async function CheckoutPage() {
-  const { brand, demoMode } = await getStorefrontConfig();
+  const { brand, demoMode, paymentMode } = await getStorefrontConfig();
 
   return (
     <Section className="checkout-page">
       <Container>
-        <CheckoutPageContent demoMode={demoMode} discountCodesEnabled={brand.features.discountCodesEnabled} locale={brand.locale} />
+        <CheckoutPageContent brandName={brand.name} demoMode={demoMode} discountCodesEnabled={brand.features.discountCodesEnabled} locale={brand.locale} paymentMode={paymentMode} />
       </Container>
     </Section>
   );

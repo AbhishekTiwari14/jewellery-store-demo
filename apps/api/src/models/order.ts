@@ -15,6 +15,7 @@ import {
 const { model, models, Schema } = mongoose;
 
 const immutableOrderPaths = [
+  "anonymousCartId",
   "checkoutFingerprint",
   "checkoutIdempotencyKey",
   "currency",
@@ -120,6 +121,7 @@ const addressSnapshotSchema = new Schema(
 
 export const orderSchema = new Schema(
   {
+    anonymousCartId: { default: null, immutable: true, select: false, trim: true, type: String },
     brandId: { index: true, ref: "Brand", required: true, type: Schema.Types.ObjectId },
     cancelledAt: { default: null, type: Date },
     checkoutFingerprint: {
@@ -157,6 +159,7 @@ export const orderSchema = new Schema(
     items: { immutable: true, required: true, type: [orderLineItemSchema] },
     orderNumber: { ...requiredString, uppercase: true },
     paymentProvider: { default: null, trim: true, type: String },
+    paymentProviderOrderId: { default: null, trim: true, type: String },
     paymentReference: { default: null, trim: true, type: String },
     paymentStatus: { default: "pending", enum: PAYMENT_STATUSES, type: String },
     placedAt: { default: null, type: Date },
@@ -235,6 +238,10 @@ orderSchema.pre(
 orderSchema.index(
   { brandId: 1, orderNumber: 1 },
   { name: "order_brand_number_unique", unique: true },
+);
+orderSchema.index(
+  { paymentProvider: 1, paymentProviderOrderId: 1 },
+  { name: "order_provider_order_unique", partialFilterExpression: { paymentProviderOrderId: { $type: "string" } }, unique: true },
 );
 orderSchema.index(
   { confirmationTokenHash: 1 },

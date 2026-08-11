@@ -5,7 +5,7 @@ import helmet from "helmet";
 import type { Logger } from "pino";
 
 import { environment, type ApiEnvironment } from "./config/env.js";
-import { razorpayWebhookPlaceholder } from "./controllers/razorpay-webhook-controller.js";
+import { createRazorpayWebhook } from "./controllers/razorpay-webhook-controller.js";
 import { isDatabaseConnected } from "./db/connection.js";
 import { AppError } from "./errors/app-error.js";
 import { createLogger, logger } from "./lib/logger.js";
@@ -40,6 +40,7 @@ import type { ReportDeliveryServicePort } from "./services/report-delivery-servi
 import type { CronServicePort } from "./services/cron-service.js";
 import type { DemoSimulationServicePort } from "./services/demo-simulation-service.js";
 import type { MediaServicePort } from "./services/media-service.js";
+import { RazorpayWebhookService, type RazorpayWebhookServicePort } from "./services/razorpay-webhook-service.js";
 
 type CreateAppOptions = Readonly<{
   adminAuthService?: AdminAuthServicePort;
@@ -66,6 +67,7 @@ type CreateAppOptions = Readonly<{
   loadBrandConfig?: PublicBrandConfigLoader;
   mediaService?: MediaServicePort;
   logger?: Logger;
+  razorpayWebhookService?: RazorpayWebhookServicePort;
 }>;
 
 function createCorsOptions(config: ApiEnvironment): CorsOptions {
@@ -100,6 +102,7 @@ export function createApp(
   const apiRateLimiter = createApiRateLimiter(config);
   const databaseReadinessProbe =
     options.databaseReadinessProbe ?? isDatabaseConnected;
+  const razorpayWebhookService = options.razorpayWebhookService ?? new RazorpayWebhookService(config.razorpayWebhookSecret);
 
   app.set("trust proxy", config.trustProxyHops);
   app.disable("x-powered-by");
@@ -112,7 +115,7 @@ export function createApp(
   app.post(
     "/api/v1/webhooks/razorpay",
     razorpayRawBodyParser,
-    razorpayWebhookPlaceholder,
+    createRazorpayWebhook(razorpayWebhookService),
   );
   app.all(
     "/api/v1/webhooks/razorpay",
@@ -165,6 +168,9 @@ export function createApp(
       ...(options.cronService === undefined ? {} : { cronService: options.cronService }),
       ...(options.demoSimulationService === undefined ? {} : { demoSimulationService: options.demoSimulationService }),
       demoMode: config.demoMode,
+      paymentMode: config.paymentMode,
+      ...(config.razorpayKeyId === undefined ? {} : { razorpayKeyId: config.razorpayKeyId }),
+      ...(config.razorpayKeySecret === undefined ? {} : { razorpayKeySecret: config.razorpayKeySecret }),
       logger: appLogger,
       ...(config.mixpanelToken === undefined
         ? {}

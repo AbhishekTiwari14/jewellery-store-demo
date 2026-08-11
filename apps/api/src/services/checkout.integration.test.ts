@@ -34,6 +34,7 @@ const now = new Date("2026-08-09T12:00:00.000Z");
 const environment: ApiEnvironment = {
   corsAllowedOrigins: ["https://store.example.test"],
   demoMode: true,
+  paymentMode: "demo",
   logLevel: "silent",
   mongodbUri: "mongodb://127.0.0.1:27017/jewellery-test",
   nodeEnvironment: "test",

@@ -58,7 +58,7 @@ export const guestCheckoutBodySchema = z
   .object({
     address: checkoutAddressSchema,
     contact: checkoutContactSchema,
-    demoPaymentOutcome: demoPaymentOutcomeSchema,
+    demoPaymentOutcome: demoPaymentOutcomeSchema.optional(),
     discountCode: z
       .string()
       .trim()
@@ -90,6 +90,15 @@ const checkoutResultItemSchema = z
   })
   .strict();
 
+export const razorpayCheckoutActionSchema = z.object({
+  amountPaise: moneyPaiseSchema,
+  currency: z.literal("INR"),
+  keyId: z.string().regex(/^rzp_test_[A-Za-z0-9]+$/, "Expected a Razorpay Test Mode key ID."),
+  orderId: z.string().regex(/^order_[A-Za-z0-9]+$/),
+  provider: z.literal("razorpay_test"),
+}).strict();
+export type RazorpayCheckoutAction = z.infer<typeof razorpayCheckoutActionSchema>;
+
 export const guestCheckoutResultSchema = z
   .object({
     confirmationToken: orderConfirmationTokenSchema.optional(),
@@ -98,6 +107,7 @@ export const guestCheckoutResultSchema = z
     items: z.array(checkoutResultItemSchema).min(1),
     orderNumber: z.string().min(1),
     orderStatus: orderStatusSchema,
+    paymentAction: razorpayCheckoutActionSchema.optional(),
     paymentStatus: paymentStatusSchema,
     shippingPaise: moneyPaiseSchema,
     subtotalPaise: moneyPaiseSchema,
@@ -106,3 +116,23 @@ export const guestCheckoutResultSchema = z
   })
   .strict();
 export type GuestCheckoutResult = z.infer<typeof guestCheckoutResultSchema>;
+
+export const razorpayCheckoutVerificationBodySchema = z.object({
+  razorpayOrderId: z.string().regex(/^order_[A-Za-z0-9]+$/),
+  razorpayPaymentId: z.string().regex(/^pay_[A-Za-z0-9]+$/),
+  razorpaySignature: z.string().regex(/^[a-f\d]{64}$/i),
+}).strict();
+export type RazorpayCheckoutVerificationBody = z.infer<typeof razorpayCheckoutVerificationBodySchema>;
+
+export const razorpayWebhookHeadersSchema = z.object({
+  eventId: z.string().trim().min(1).max(200),
+  signature: z.string().regex(/^[a-f\d]{64}$/i),
+}).strict();
+export type RazorpayWebhookHeaders = z.infer<typeof razorpayWebhookHeadersSchema>;
+
+export const razorpayWebhookResultSchema = z.object({
+  duplicate: z.boolean(),
+  eventId: z.string().min(1),
+  outcome: z.enum(["failed", "ignored", "paid", "pending"]),
+}).strict();
+export type RazorpayWebhookResult = z.infer<typeof razorpayWebhookResultSchema>;

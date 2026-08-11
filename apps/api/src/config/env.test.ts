@@ -27,6 +27,7 @@ describe("parseEnvironment", () => {
       corsAllowedOrigins: ["https://store.example.test", "https://admin.example.test"],
       cronSecret: "production-cron-secret-at-least-16",
       demoMode: true,
+      paymentMode: "demo",
       logLevel: "debug",
       mixpanelToken: "mixpanel-test-token",
       mongodbUri: "mongodb+srv://demo.example.test/jewellery",
@@ -123,6 +124,12 @@ describe("parseEnvironment", () => {
     expect(() =>
       parseEnvironment({ RESEND_FROM_EMAIL: "orders@example.test" }),
     ).toThrow("RESEND_API_KEY");
+  });
+
+  it("requires complete Test Mode Razorpay credentials and rejects live keys", () => {
+    expect(() => parseEnvironment({ PAYMENT_MODE: "razorpay_test" })).toThrow("Razorpay Test Mode credentials");
+    expect(() => parseEnvironment({ PAYMENT_MODE: "razorpay_test", RAZORPAY_KEY_ID: "rzp_live_key", RAZORPAY_KEY_SECRET: "test-secret-at-least-16", RAZORPAY_WEBHOOK_SECRET: "webhook-secret-at-least-16" })).toThrow("Test Mode");
+    expect(parseEnvironment({ PAYMENT_MODE: "razorpay_test", RAZORPAY_KEY_ID: "rzp_test_key123", RAZORPAY_KEY_SECRET: "test-secret-at-least-16", RAZORPAY_WEBHOOK_SECRET: "webhook-secret-at-least-16" })).toMatchObject({ paymentMode: "razorpay_test", razorpayKeyId: "rzp_test_key123" });
   });
 
   it("requires complete Cloudinary credentials", () => {

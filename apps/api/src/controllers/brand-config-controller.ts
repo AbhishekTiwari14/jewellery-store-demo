@@ -8,11 +8,13 @@ import type { PublicBrandConfigLoader } from "../services/brand-config-service.j
 export function createGetBrandConfig(
   loadBrandConfig: PublicBrandConfigLoader,
   demoMode: boolean,
+  paymentMode: "demo" | "razorpay_test",
 ): RequestHandler {
   return asyncHandler(async (_request, response) => {
     const data: PublicStorefrontConfig = {
       brand: await loadBrandConfig(),
       demoMode,
+      paymentMode,
     };
     const body: ApiSuccess<PublicStorefrontConfig> = {
       data,

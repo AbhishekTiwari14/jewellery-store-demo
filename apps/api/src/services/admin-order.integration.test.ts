@@ -14,7 +14,7 @@ import {
 } from "../models/index.js";
 
 const environment: ApiEnvironment = {
-  corsAllowedOrigins: ["https://admin.orders.test"], demoMode: true, logLevel: "silent",
+  corsAllowedOrigins: ["https://admin.orders.test"], demoMode: true, paymentMode: "demo", logLevel: "silent",
   mongodbUri: "mongodb://127.0.0.1:27017/orders-test", nodeEnvironment: "test",
   orderAccessTokenSecret: "test-order-access-secret-with-at-least-32-characters",
   port: 4000, rateLimitMax: 1_000, rateLimitWindowMs: 60_000,

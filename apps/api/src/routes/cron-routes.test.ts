@@ -9,7 +9,7 @@ import type { AdminAuthenticatedPrincipal, AdminAuthServicePort } from "../servi
 import type { CronServicePort } from "../services/cron-service.js";
 
 const secret = "fixture-cron-secret-at-least-16";
-const environment: ApiEnvironment = { corsAllowedOrigins: ["https://admin.example.test"], cronSecret: secret, demoMode: false, logLevel: "silent", mongodbUri: "mongodb://127.0.0.1:27017/cron-route-test", nodeEnvironment: "test", orderAccessTokenSecret: "test-order-access-secret-with-at-least-32-characters", port: 4000, rateLimitMax: 1_000, rateLimitWindowMs: 60_000, storefrontUrl: "https://store.example.test", trustProxyHops: 0 };
+const environment: ApiEnvironment = { corsAllowedOrigins: ["https://admin.example.test"], cronSecret: secret, demoMode: false, paymentMode: "demo", logLevel: "silent", mongodbUri: "mongodb://127.0.0.1:27017/cron-route-test", nodeEnvironment: "test", orderAccessTokenSecret: "test-order-access-secret-with-at-least-32-characters", port: 4000, rateLimitMax: 1_000, rateLimitWindowMs: 60_000, storefrontUrl: "https://store.example.test", trustProxyHops: 0 };
 const sessionView: AdminSessionView = { brand: { id: "507f1f77bcf86cd799439011", name: "Fixture Jewellery" }, expiresAt: "2026-08-12T00:00:00.000Z", permissions: ["reports.view"], user: { email: "owner@example.test", id: "507f1f77bcf86cd799439013", name: "Owner", role: "owner" } };
 
 function auth(role: AdminRole, permissions: readonly AdminPermission[]): AdminAuthServicePort {

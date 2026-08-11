@@ -23,6 +23,7 @@ export type OrderSnapshotItem = Readonly<{
 }>;
 
 export type OrderCreateInput = Readonly<{
+  anonymousCartId?: string;
   brandId: Types.ObjectId;
   checkoutFingerprint?: string;
   checkoutIdempotencyKey?: string;
@@ -75,6 +76,7 @@ export type OrderCreateInput = Readonly<{
 
 export type CheckoutOrderRecord = Readonly<{
   _id: string;
+  anonymousCartId?: string;
   brandId: string;
   cancelledAt?: Date;
   checkoutFingerprint: string;
@@ -93,6 +95,8 @@ export type CheckoutOrderRecord = Readonly<{
   items: readonly OrderSnapshotItem[];
   orderNumber: string;
   paymentReference?: string;
+  paymentProvider?: string;
+  paymentProviderOrderId?: string;
   paymentStatus:
     | "authorized"
     | "cancelled"
@@ -120,6 +124,7 @@ export type CheckoutOrderRecord = Readonly<{
 export type CheckoutPaymentResult = Readonly<{
   paymentReference: string;
   paymentStatus: "cancelled" | "failed" | "paid" | "pending";
+  providerOrderId?: string;
 }>;
 
 export interface OrderRepositoryPort {
@@ -136,6 +141,7 @@ export interface OrderRepositoryPort {
     brandId: string,
     orderNumber: string,
   ): Promise<CheckoutOrderRecord | null>;
+  findOrderByProviderOrderId(brandId: string, providerOrderId: string): Promise<CheckoutOrderRecord | null>;
   ensureConfirmationAccess(input: Readonly<{
     brandId: string;
     expiresAt: Date;
@@ -153,17 +159,23 @@ export interface OrderRepositoryPort {
 type CheckoutOrderLeanRecord = Omit<
   CheckoutOrderRecord,
   | "_id"
+  | "anonymousCartId"
   | "brandId"
   | "cancelledAt"
   | "items"
   | "paymentReference"
+  | "paymentProvider"
+  | "paymentProviderOrderId"
   | "placedAt"
 > &
   Readonly<{
     _id: Types.ObjectId;
+    anonymousCartId?: string | null;
     brandId: Types.ObjectId;
     cancelledAt?: Date | null;
     paymentReference?: string | null;
+    paymentProvider?: string | null;
+    paymentProviderOrderId?: string | null;
     placedAt?: Date | null;
     items: Array<
       Omit<OrderSnapshotItem, "imageUrl" | "variant"> &
@@ -178,6 +190,7 @@ type CheckoutOrderLeanRecord = Omit<
 function mapCheckoutOrder(order: CheckoutOrderLeanRecord): CheckoutOrderRecord {
   return {
     _id: order._id.toString(),
+    ...(order.anonymousCartId === null || order.anonymousCartId === undefined ? {} : { anonymousCartId: order.anonymousCartId }),
     brandId: order.brandId.toString(),
     ...(order.cancelledAt === null || order.cancelledAt === undefined
       ? {}
@@ -219,6 +232,8 @@ function mapCheckoutOrder(order: CheckoutOrderLeanRecord): CheckoutOrderRecord {
     ...(order.paymentReference === null || order.paymentReference === undefined
       ? {}
       : { paymentReference: order.paymentReference }),
+    ...(order.paymentProvider === null || order.paymentProvider === undefined ? {} : { paymentProvider: order.paymentProvider }),
+    ...(order.paymentProviderOrderId === null || order.paymentProviderOrderId === undefined ? {} : { paymentProviderOrderId: order.paymentProviderOrderId }),
     paymentStatus: order.paymentStatus,
     ...(order.placedAt === null || order.placedAt === undefined
       ? {}
@@ -257,6 +272,7 @@ export class OrderRepository implements OrderRepositoryPort {
       checkoutIdempotencyKey,
     })
       .select("+checkoutFingerprint +checkoutIdempotencyKey")
+      .select("+anonymousCartId")
       .lean<CheckoutOrderLeanRecord>()
       .exec();
 
@@ -274,6 +290,7 @@ export class OrderRepository implements OrderRepositoryPort {
       status: "confirmed",
     })
       .select("+checkoutFingerprint +checkoutIdempotencyKey")
+      .select("+anonymousCartId")
       .lean<CheckoutOrderLeanRecord>()
       .exec();
 
@@ -289,9 +306,18 @@ export class OrderRepository implements OrderRepositoryPort {
       orderNumber,
     })
       .select("+checkoutFingerprint +checkoutIdempotencyKey")
+      .select("+anonymousCartId")
       .lean<CheckoutOrderLeanRecord>()
       .exec();
 
+    return order === null ? null : mapCheckoutOrder(order);
+  }
+
+  public async findOrderByProviderOrderId(brandId: string, providerOrderId: string): Promise<CheckoutOrderRecord | null> {
+    const order = await OrderModel.findOne({ brandId: new MongooseTypes.ObjectId(brandId), paymentProvider: "razorpay_test", paymentProviderOrderId: providerOrderId })
+      .select("+anonymousCartId +checkoutFingerprint +checkoutIdempotencyKey")
+      .lean<CheckoutOrderLeanRecord>()
+      .exec();
     return order === null ? null : mapCheckoutOrder(order);
   }
 
@@ -362,7 +388,7 @@ export class OrderRepository implements OrderRepositoryPort {
       },
       {
         $set: {
-          paymentReference: input.payment.paymentReference,
+          ...(input.payment.providerOrderId === undefined ? { paymentReference: input.payment.paymentReference } : { paymentProviderOrderId: input.payment.providerOrderId }),
           paymentStatus: input.payment.paymentStatus,
           status:
             input.payment.paymentStatus === "paid"
@@ -380,6 +406,7 @@ export class OrderRepository implements OrderRepositoryPort {
       { new: true, runValidators: true },
     )
       .select("+checkoutFingerprint +checkoutIdempotencyKey")
+      .select("+anonymousCartId")
       .lean<CheckoutOrderLeanRecord>()
       .exec();
 
