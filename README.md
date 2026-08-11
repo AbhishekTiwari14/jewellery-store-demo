@@ -97,6 +97,12 @@ Production startup requires `CORS_ALLOWED_ORIGINS`. Set it to the deployed store
 
 The Vercel-compatible entry point is `apps/api/api/index.ts`. Local and Vercel entry points use the cached Mongoose connection. `/api/v1/health` reports process liveness, while `/api/v1/ready` returns `503 SERVICE_UNAVAILABLE` until MongoDB is connected.
 
+## Report automation
+
+Deploy the API as a Vercel project with `apps/api` as its Root Directory. Its `vercel.json` registers one daily invocation of `GET /api/v1/cron/daily` at `0 12 * * *` UTC. Configure a random `CRON_SECRET` of at least 16 characters in the API project; production environment validation fails closed without it, and the endpoint accepts only Vercel's `Authorization: Bearer <CRON_SECRET>` header.
+
+Each invocation uses the cached MongoDB connection, claims one immutable UTC-day run key, releases expired reservations, fills the previous completed day rollup for every active brand, and evaluates due reports in that brand's IANA timezone. Daily reports cover the previous local day. Monday runs add the previous ISO week, and first-of-month runs add the previous calendar month. Report and email idempotency keys prevent duplicate snapshots or provider sends. Per-brand failures are recorded in `CronRun` and do not stop other brands. Owners can inspect automation status and retain manual generate, regenerate and resend controls in Admin Reports.
+
 ## Analytics and consent
 
 Storefront analytics is first-party and opt-in. Until a visitor chooses **Allow analytics**, the browser creates no analytics identifiers and sends no analytics events. Accepted events are validated against the shared typed allowlist, stripped to the safe properties defined for that event, and stored through `POST /api/v1/analytics/events`. Browser requests cannot submit purchase values or trusted order events.

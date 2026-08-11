@@ -7,6 +7,7 @@ describe("parseEnvironment", () => {
     const result = parseEnvironment({
       CORS_ALLOWED_ORIGINS:
         "https://store.example.test/,https://admin.example.test,https://store.example.test",
+      CRON_SECRET: "production-cron-secret-at-least-16",
       DEMO_MODE: "true",
       LOG_LEVEL: "debug",
       MIXPANEL_TOKEN: "mixpanel-test-token",
@@ -24,6 +25,7 @@ describe("parseEnvironment", () => {
 
     expect(result).toEqual({
       corsAllowedOrigins: ["https://store.example.test", "https://admin.example.test"],
+      cronSecret: "production-cron-secret-at-least-16",
       demoMode: true,
       logLevel: "debug",
       mixpanelToken: "mixpanel-test-token",
@@ -64,6 +66,11 @@ describe("parseEnvironment", () => {
         TRUST_PROXY_HOPS: "0",
       }),
     ).toThrow("CORS_ALLOWED_ORIGINS must be set explicitly in production.");
+  });
+
+  it("requires a strong cron secret in production", () => {
+    expect(() => parseEnvironment({ CRON_SECRET: "too-short" })).toThrow("CRON_SECRET");
+    expect(() => parseEnvironment({ CORS_ALLOWED_ORIGINS: "https://store.example.test", MONGODB_URI: "mongodb://127.0.0.1:27017/test", NODE_ENV: "production", ORDER_ACCESS_TOKEN_SECRET: "production-order-access-secret-at-least-32-characters", STOREFRONT_URL: "https://store.example.test", TRUST_PROXY_HOPS: "0" })).toThrow("CRON_SECRET must be set explicitly in production.");
   });
 
   it("requires an explicit proxy hop count in production", () => {

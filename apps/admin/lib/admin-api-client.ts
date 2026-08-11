@@ -6,6 +6,7 @@ import {
   adminOverviewSchema,
   adminAnalyticsDashboardSchema,
   adminAnalyticsBackfillResultSchema,
+  adminAutomationStatusSchema,
   adminInsightGenerateResultSchema,
   adminInsightListSchema,
   adminInsightSchema,
@@ -36,6 +37,7 @@ import {
   type AdminAnalyticsBackfillBody,
   type AdminAnalyticsBackfillResult,
   type AdminAnalyticsDashboard,
+  type AdminAutomationStatus,
   type AdminAnalyticsQuery,
   type AdminInsight,
   type AdminInsightGenerateBody,
@@ -523,6 +525,10 @@ export function generateAdminReport(input: AdminReportGenerateBody): Promise<Adm
 
 export function regenerateAdminReport(reportId: string): Promise<AdminReport> {
   return requestAdminApi(`/api/v1/admin/reports/${encodeURIComponent(reportId)}/regenerate`, adminReportSchema, { body: "{}", method: "POST" });
+}
+
+export function getAdminAutomationStatus(): Promise<AdminAutomationStatus> {
+  return requestAdminApi("/api/v1/admin/automation/status", adminAutomationStatusSchema);
 }
 
 export function listAdminReportDeliveries(reportId: string): Promise<ReportDeliveryList> {

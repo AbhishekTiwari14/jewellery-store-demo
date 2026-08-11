@@ -63,6 +63,7 @@ const corsOriginsSchema = z
 const rawEnvironmentSchema = z
   .object({
     CORS_ALLOWED_ORIGINS: corsOriginsSchema.optional(),
+    CRON_SECRET: z.string().min(16).max(256).optional(),
     DEMO_MODE: booleanEnvironmentSchema.default(false),
     LOG_LEVEL: logLevelSchema.default("info"),
     MIXPANEL_TOKEN: z.string().trim().min(1).max(200).optional(),
@@ -87,6 +88,10 @@ const rawEnvironmentSchema = z
         message: "CORS_ALLOWED_ORIGINS must be set explicitly in production.",
         path: ["CORS_ALLOWED_ORIGINS"],
       });
+    }
+
+    if (value.NODE_ENV === "production" && value.CRON_SECRET === undefined) {
+      context.addIssue({ code: "custom", message: "CRON_SECRET must be set explicitly in production.", path: ["CRON_SECRET"] });
     }
 
     if (value.NODE_ENV === "production" && value.MONGODB_URI === undefined) {
@@ -145,6 +150,7 @@ const rawEnvironmentSchema = z
 
 export type ApiEnvironment = Readonly<{
   corsAllowedOrigins: readonly string[];
+  cronSecret?: string;
   demoMode: boolean;
   logLevel: z.infer<typeof logLevelSchema>;
   mixpanelToken?: string;
@@ -174,6 +180,7 @@ export function parseEnvironment(input: NodeJS.ProcessEnv): ApiEnvironment {
   return {
     corsAllowedOrigins:
       result.data.CORS_ALLOWED_ORIGINS ?? defaultCorsAllowedOrigins,
+    ...(result.data.CRON_SECRET === undefined ? {} : { cronSecret: result.data.CRON_SECRET }),
     demoMode: result.data.DEMO_MODE,
     logLevel: result.data.LOG_LEVEL,
     ...(result.data.MIXPANEL_TOKEN === undefined

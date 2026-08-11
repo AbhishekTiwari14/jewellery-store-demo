@@ -7,6 +7,7 @@ export * from "./analytics.js";
 export * from "./brand.js";
 export * from "./cart.js";
 export * from "./collection.js";
+export * from "./cron-run.js";
 export * from "./customer.js";
 export * from "./discount.js";
 export * from "./email-delivery.js";

@@ -14,6 +14,7 @@ import {
   CartModel,
   CollectionModel,
   CustomerModel,
+  CronRunModel,
   CouponClaimModel,
   DiscountModel,
   EmailDeliveryModel,
@@ -123,6 +124,7 @@ const modelInitializers: readonly (() => Promise<unknown>)[] = [
   () => CouponClaimModel.init(),
   () => CollectionModel.init(),
   () => CustomerModel.init(),
+  () => CronRunModel.init(),
   () => DiscountModel.init(),
   () => EmailDeliveryModel.init(),
   () => InsightModel.init(),
@@ -145,6 +147,8 @@ export class DemoSeedRepository {
     for (const scopedModel of brandScopedModels) {
       await scopedModel.collection.deleteMany({ brandId });
     }
+
+    await CronRunModel.deleteMany({ "brandResults.brandId": brandId }).exec();
 
     await BrandModel.collection.deleteOne({ _id: brandId });
   }

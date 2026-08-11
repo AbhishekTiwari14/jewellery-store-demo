@@ -14,6 +14,7 @@ import {
   AnalyticsEventModel,
   CartModel,
   CollectionModel,
+  CronRunModel,
   InventoryItemModel,
   InventoryMovementModel,
   InventoryReservationModel,
@@ -390,6 +391,13 @@ describe("core MongoDB models and repositories", () => {
       snapshot: { comparisons: [], executiveSummary: "A stable daily report snapshot.", funnel: [], inventoryRisks: [], kpis: [], previousPeriod: { from: "2026-08-10", to: "2026-08-10" }, products: [], sources: [], timezone: "Asia/Kolkata", insights: [{ comparisonPeriod: { current: { from: "2026-08-11", to: "2026-08-11" }, previous: { from: "2026-08-10", to: "2026-08-10" } }, confidence: { basis: "Authoritative fixture evidence.", level: "high", score: 0.95 }, generatedAt: "2026-08-11T00:00:00.000Z", id: new Types.ObjectId().toString(), insightKey: "low_stock:i1", observation: "Inventory reached its low-stock threshold.", priority: "high", ruleId: "low_stock", status: "active", subject: { id: "i1", label: "Moon Ring", type: "inventory" }, suggestedExperiments: ["Review replenishment timing."], supportingNumbers: [{ key: "available", label: "Available", unit: "units", value: 1 }], title: "Stock is low" }] },
     });
     expect(ready.get("snapshot.insights.0.generatedAt")).toBe("2026-08-11T00:00:00.000Z");
+  });
+
+  it("enforces one cron run record per UTC scheduling day", async () => {
+    const summary = { brandsFailed: 0, brandsProcessed: 0, reportEmailsSent: 0, reportsFailed: 0, reportsGenerated: 0, reservationsAlreadyProcessed: 0, reservationsReleased: 0, reservationsScanned: 0, rollupsGenerated: 0 };
+    const run = { brandResults: [], runErrors: [], runKey: new Date("2026-08-11T00:00:00.000Z"), startedAt: new Date("2026-08-11T12:00:00.000Z"), status: "running" as const, summary };
+    await CronRunModel.create(run);
+    await expect(CronRunModel.create(run)).rejects.toMatchObject({ code: 11_000 });
   });
 
   it("prevents inventory ledger updates and deletes", async () => {

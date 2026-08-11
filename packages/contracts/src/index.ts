@@ -2,6 +2,7 @@ export * from "./api.js";
 export * from "./analytics.js";
 export * from "./admin-auth.js";
 export * from "./admin-analytics.js";
+export * from "./admin-automation.js";
 export * from "./admin-insights.js";
 export * from "./admin-reports.js";
 export * from "./admin-catalogue.js";

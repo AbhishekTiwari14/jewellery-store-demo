@@ -1,4 +1,4 @@
-import { adminReportSchema, type AdminReport, type AdminReportList } from "@jewellery/contracts";
+import { adminReportSchema, type AdminAutomationStatus, type AdminReport, type AdminReportList } from "@jewellery/contracts";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -27,11 +27,15 @@ function list(value = report()): AdminReportList {
   return { items: [{ createdAt: value.createdAt, errorMessage: value.errorMessage, executiveSummary: value.snapshot?.executiveSummary ?? null, generatedAt: value.generatedAt, id: value.id, period: value.period, status: value.status, timezone: value.snapshot?.timezone ?? null, type: value.type, updatedAt: value.updatedAt, version: value.version }], page: 1, pageSize: 20, totalItems: 1, totalPages: 1 };
 }
 
+const automation: AdminAutomationStatus = { enabled: true, lastRun: { completedAt: "2026-08-11T12:01:00.000Z", errors: [], result: { brandId: "brand", localDate: "2026-08-11", reports: [{ reportId: "507f1f77bcf86cd799439099", status: "sent", type: "daily" }], rollupDay: "2026-08-10", rollupGenerated: true, status: "completed", timezone: "Asia/Kolkata" }, runKey: "2026-08-11", startedAt: "2026-08-11T12:00:00.000Z", status: "completed" }, recipientsConfigured: 2, schedule: "0 12 * * *", timezone: "Asia/Kolkata" };
+
 describe("admin report pages", () => {
   it("lists stable snapshots and lets an owner generate a canonical report", async () => {
     const load = vi.fn().mockResolvedValue(list()); const generate = vi.fn().mockResolvedValue(report()); const user = userEvent.setup();
-    render(<AdminReportListPage generate={generate} load={load} />);
+    render(<AdminReportListPage generate={generate} load={load} loadAutomation={async () => automation} />);
     expect(await screen.findByText(/Two paid orders generated/)).toBeInTheDocument();
+    expect(screen.getByText("Active at 0 12 * * * UTC")).toBeInTheDocument();
+    expect(screen.getByText("daily: sent")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Generate snapshot" }));
     expect(generate).toHaveBeenCalledWith(expect.objectContaining({ type: "weekly" }));
     expect(await screen.findByText("weekly report is ready at version 1.")).toBeInTheDocument();

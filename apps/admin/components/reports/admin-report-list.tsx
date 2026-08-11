@@ -1,18 +1,19 @@
 "use client";
 
-import { REPORT_TYPES, reportGenerationStatusSchema, type AdminReport, type AdminReportGenerateBody, type AdminReportList, type AdminReportListQuery, type ReportType } from "@jewellery/contracts";
+import { REPORT_TYPES, reportGenerationStatusSchema, type AdminAutomationStatus, type AdminReport, type AdminReportGenerateBody, type AdminReportList, type AdminReportListQuery, type ReportType } from "@jewellery/contracts";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 
-import { generateAdminReport, listAdminReports } from "../../lib/admin-api-client";
+import { generateAdminReport, getAdminAutomationStatus, listAdminReports } from "../../lib/admin-api-client";
 import { useAdminSession } from "../protected-admin-shell";
 
 export type ReportListLoader = (query: AdminReportListQuery) => Promise<AdminReportList>;
 export type ReportGenerator = (input: AdminReportGenerateBody) => Promise<AdminReport>;
+export type AutomationStatusLoader = () => Promise<AdminAutomationStatus>;
 function today(): string { const value = new Date(); return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`; }
 function label(value: string): string { return value.replaceAll("_", " "); }
 
-export function AdminReportListPage({ generate = generateAdminReport, load = listAdminReports }: Readonly<{ generate?: ReportGenerator; load?: ReportListLoader }>) {
+export function AdminReportListPage({ generate = generateAdminReport, load = listAdminReports, loadAutomation = getAdminAutomationStatus }: Readonly<{ generate?: ReportGenerator; load?: ReportListLoader; loadAutomation?: AutomationStatusLoader }>) {
   const session = useAdminSession();
   const canGenerate = session.permissions.includes("reports.generate");
   const [query, setQuery] = useState<AdminReportListQuery>({ page: 1, pageSize: 20 });
@@ -22,8 +23,11 @@ export function AdminReportListPage({ generate = generateAdminReport, load = lis
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [automation, setAutomation] = useState<AdminAutomationStatus>();
+  const [automationError, setAutomationError] = useState<string>();
 
   useEffect(() => { let active = true; load(query).then((value) => { if (active) { setData(value); setError(undefined); } }).catch((caught: unknown) => { if (active) setError(caught instanceof Error ? caught.message : "Reports could not be loaded."); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, [load, query, refresh]);
+  useEffect(() => { let active = true; loadAutomation().then((value) => { if (active) { setAutomation(value); setAutomationError(undefined); } }).catch((caught: unknown) => { if (active) setAutomationError(caught instanceof Error ? caught.message : "Automation status could not be loaded."); }); return () => { active = false; }; }, [loadAutomation]);
 
   async function createReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const values = new FormData(event.currentTarget);
@@ -37,6 +41,7 @@ export function AdminReportListPage({ generate = generateAdminReport, load = lis
   if (!session.permissions.includes("reports.view")) return <main className="catalogue-page"><section className="catalogue-error"><h1>Reports are restricted</h1><p>Your role cannot view business report snapshots.</p></section></main>;
   return <main className="catalogue-page report-list-page">
     <header className="catalogue-title"><div><p className="eyebrow">Stable business records</p><h1>Reports</h1><p>Timezone-aware daily, weekly and monthly snapshots with branded PDF delivery.</p></div></header>
+    <section aria-label="Report automation status" className="report-generation-form"><div><p className="eyebrow">Scheduled operations</p><h2>Daily automation</h2><p>{automationError ?? (automation === undefined ? "Loading automation status…" : automation.enabled ? `Active at ${automation.schedule} UTC` : "CRON_SECRET is not configured")}</p></div>{automation === undefined ? null : <><div><strong>Timezone</strong><p>{automation.timezone}</p></div><div><strong>Recipients</strong><p>{automation.recipientsConfigured}</p></div><div><strong>Last run</strong><p>{automation.lastRun === null ? "No run recorded" : `${automation.lastRun.runKey} · ${label(automation.lastRun.status)}`}</p></div>{automation.lastRun?.result === null || automation.lastRun === null ? null : <div><strong>Due reports</strong><p>{automation.lastRun.result.reports.length === 0 ? "None" : automation.lastRun.result.reports.map((report) => `${report.type}: ${report.status}`).join(" · ")}</p></div>}</>}</section>
     {canGenerate ? <form className="report-generation-form" onSubmit={(event) => void createReport(event)}><div><p className="eyebrow">Owner control</p><h2>Generate a report</h2></div><label>Report type<select defaultValue="weekly" name="type">{REPORT_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}</select></label><label>Anchor date<input defaultValue={today()} name="anchorDate" required type="date" /></label><button disabled={working} type="submit">{working ? "Generating…" : "Generate snapshot"}</button></form> : <p className="inventory-permission">You have read-only report access. Only the Owner can generate or regenerate snapshots.</p>}
     <form className="catalogue-filters report-filters" onSubmit={(event) => { event.preventDefault(); const values = new FormData(event.currentTarget); const type = String(values.get("type") ?? ""); const status = String(values.get("status") ?? ""); setLoading(true); setQuery({ page: 1, pageSize: 20, ...(type === "" ? {} : { type: type as ReportType }), ...(status === "" ? {} : { status: reportGenerationStatusSchema.parse(status) }) }); }}><label>Type<select name="type"><option value="">All types</option>{REPORT_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}</select></label><label>Status<select name="status"><option value="">All statuses</option>{reportGenerationStatusSchema.options.map((status) => <option key={status} value={status}>{status}</option>)}</select></label><button type="submit">Apply</button></form>
     {notice === undefined ? null : <p className="shell-notice" aria-live="polite">{notice}</p>}
