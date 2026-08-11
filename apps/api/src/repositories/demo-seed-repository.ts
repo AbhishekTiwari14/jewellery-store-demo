@@ -1,4 +1,4 @@
-import type { StorefrontContent } from "@jewellery/config";
+import type { BrandSeo, StorefrontContent } from "@jewellery/config";
 import type { HydratedDocument, Types } from "mongoose";
 
 import {
@@ -24,6 +24,7 @@ import {
   InventoryMovementModel,
   InventoryReservationModel,
   MetricRollupModel,
+  MediaAssetModel,
   OrderModel,
   ProductModel,
   ReportModel,
@@ -43,9 +44,12 @@ type BrandSeedRecord = Readonly<{
   brandKey: string;
   contact: Readonly<{
     email: string;
+    facebookUrl?: string;
     instagramUrl: string;
+    pinterestUrl?: string;
     phone: string;
     whatsappPhone: string;
+    youtubeUrl?: string;
   }>;
   content: StorefrontContent;
   currency: "INR";
@@ -59,6 +63,7 @@ type BrandSeedRecord = Readonly<{
   locale: "en-IN";
   name: string;
   reportRecipients: readonly string[];
+  seo: BrandSeo;
   tagline: string;
   theme: Readonly<{
     accentColour: string;
@@ -105,6 +110,7 @@ const brandScopedModels = [
   InventoryReservationModel,
   InventoryItemModel,
   MetricRollupModel,
+  MediaAssetModel,
   OrderModel,
   ProductModel,
   ReportModel,

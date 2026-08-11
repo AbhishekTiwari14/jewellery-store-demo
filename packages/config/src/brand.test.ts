@@ -56,6 +56,20 @@ describe("publicBrandConfigSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("rejects text and background colours below WCAG AA contrast", () => {
+    const result = publicBrandConfigSchema.safeParse({
+      ...validBrandConfig,
+      theme: {
+        ...validBrandConfig.theme,
+        backgroundColour: "#FFFFFF",
+        textColour: "#AAAAAA",
+      },
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0]?.message).toContain("WCAG AA");
+  });
+
   it("rejects unknown fields so secrets cannot leak into public config", () => {
     const result = publicBrandConfigSchema.safeParse({
       ...validBrandConfig,
@@ -63,6 +77,11 @@ describe("publicBrandConfigSchema", () => {
     });
 
     expect(result.success).toBe(false);
+  });
+
+  it("rejects unsafe public URL schemes and embedded credentials", () => {
+    expect(publicBrandConfigSchema.safeParse({ ...validBrandConfig, contact: { ...validBrandConfig.contact, facebookUrl: "javascript:alert(1)" } }).success).toBe(false);
+    expect(publicBrandConfigSchema.safeParse({ ...validBrandConfig, logoUrl: "https://user:secret@example.test/logo.png" }).success).toBe(false);
   });
 
   it("keeps reporting recipients out of the public brand DTO", () => {
@@ -80,6 +99,7 @@ describe("publicBrandConfigSchema", () => {
         legalName: "Demo Jewellery Private Limited",
         name: validBrandConfig.name,
         reportRecipients: ["owner@example.test"],
+        seo: { description: "A configurable jewellery store.", title: "Demo Jewellery" },
         tagline: "Private settings test",
         theme: validBrandConfig.theme,
         timezone: validBrandConfig.timezone,
@@ -95,6 +115,7 @@ describe("publicBrandConfigSchema", () => {
       legalName: "Demo Jewellery Private Limited",
       name: validBrandConfig.name,
       reportRecipients: [],
+      seo: { description: "A configurable jewellery store.", title: "Demo Jewellery" },
       tagline: "Private settings test",
       theme: validBrandConfig.theme,
       timezone: "Moon/Sea-of-Tranquility",

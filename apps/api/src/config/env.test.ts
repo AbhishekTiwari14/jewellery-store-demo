@@ -125,6 +125,11 @@ describe("parseEnvironment", () => {
     ).toThrow("RESEND_API_KEY");
   });
 
+  it("requires complete Cloudinary credentials", () => {
+    expect(() => parseEnvironment({ CLOUDINARY_CLOUD_NAME: "demo-cloud" })).toThrow("CLOUDINARY_CLOUD_NAME");
+    expect(parseEnvironment({ CLOUDINARY_API_KEY: "key", CLOUDINARY_API_SECRET: "secret", CLOUDINARY_CLOUD_NAME: "demo-cloud" })).toMatchObject({ cloudinaryApiKey: "key", cloudinaryApiSecret: "secret", cloudinaryCloudName: "demo-cloud" });
+  });
+
   it("requires secure order-link settings explicitly in production", () => {
     expect(() =>
       parseEnvironment({

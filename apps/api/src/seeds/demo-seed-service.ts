@@ -81,6 +81,7 @@ export async function seedDemoData(
     locale: "en-IN",
     name: "Lunarae Jewellery Demo",
     reportRecipients: ["owner@lunarae.example"],
+    seo: { description: "Modern fictional jewellery for rituals, milestones and every day.", title: "Lunarae Jewellery Demo" },
     tagline: "Modern heirlooms, imagined under moonlight.",
     theme: {
       accentColour: "#B8894A",

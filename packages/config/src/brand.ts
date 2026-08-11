@@ -7,26 +7,58 @@ const hexColourSchema = z
 const e164PhoneSchema = z
   .string()
   .regex(/^\+[1-9]\d{7,14}$/, "Phone number must use E.164 format.");
+const httpUrlSchema = z.url().refine((value) => {
+  const url = new URL(value);
+  return (url.protocol === "http:" || url.protocol === "https:") && url.username === "" && url.password === "";
+}, "URL must use HTTP or HTTPS without embedded credentials.");
+
+export const BRAND_FONT_FAMILIES = [
+  "Cormorant Garamond",
+  "Georgia",
+  "Inter",
+  "Libre Baskerville",
+  "Manrope",
+  "Playfair Display",
+  "Source Sans 3",
+] as const;
+export const brandFontFamilySchema = z.enum(BRAND_FONT_FAMILIES);
+
+export function relativeLuminance(hexColour: string): number {
+  const channels = [1, 3, 5].map((offset) => Number.parseInt(hexColour.slice(offset, offset + 2), 16) / 255);
+  const linear = channels.map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+  return (linear[0] ?? 0) * 0.2126 + (linear[1] ?? 0) * 0.7152 + (linear[2] ?? 0) * 0.0722;
+}
+
+export function contrastRatio(firstColour: string, secondColour: string): number {
+  const first = relativeLuminance(firstColour); const second = relativeLuminance(secondColour);
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
 
 export const brandThemeSchema = z
   .object({
     accentColour: hexColourSchema,
     backgroundColour: hexColourSchema,
-    bodyFontFamily: z.string().trim().min(1).max(80),
-    headingFontFamily: z.string().trim().min(1).max(80),
+    bodyFontFamily: brandFontFamilySchema,
+    headingFontFamily: brandFontFamilySchema,
     primaryColour: hexColourSchema,
     secondaryColour: hexColourSchema,
     textColour: hexColourSchema,
   })
-  .strict();
+  .strict()
+  .superRefine((theme, context) => {
+    if (contrastRatio(theme.textColour, theme.backgroundColour) < 4.5) context.addIssue({ code: "custom", message: "Text and background colours must meet WCAG AA contrast (4.5:1).", path: ["textColour"] });
+  });
 export type BrandTheme = z.infer<typeof brandThemeSchema>;
 
 export const brandContactSchema = z
   .object({
     email: z.string().trim().email().max(254),
-    instagramUrl: z.string().url().optional(),
+    facebookUrl: httpUrlSchema.optional(),
+    instagramUrl: httpUrlSchema.optional(),
+    pinterestUrl: httpUrlSchema.optional(),
     phone: e164PhoneSchema,
     whatsappPhone: e164PhoneSchema.optional(),
+    youtubeUrl: httpUrlSchema.optional(),
   })
   .strict();
 export type BrandContact = z.infer<typeof brandContactSchema>;
@@ -70,12 +102,22 @@ export const DEFAULT_STOREFRONT_CONTENT: StorefrontContent = {
 };
 
 export const reportRecipientsSchema = z.array(z.email().max(254)).max(20);
+export const brandSeoSchema = z.object({
+  description: z.string().trim().min(1).max(320),
+  ogImageUrl: httpUrlSchema.max(2_048).optional(),
+  title: z.string().trim().min(1).max(160),
+}).strict();
+export type BrandSeo = z.infer<typeof brandSeoSchema>;
+
 export const privateBrandSettingsInputSchema = z.object({
   contact: brandContactSchema,
+  faviconUrl: httpUrlSchema.max(2_048).optional(),
   features: brandFeatureFlagsSchema,
   legalName: z.string().trim().min(1).max(160),
+  logoUrl: httpUrlSchema.max(2_048).optional(),
   name: z.string().trim().min(1).max(120),
   reportRecipients: reportRecipientsSchema,
+  seo: brandSeoSchema,
   tagline: z.string().trim().min(1).max(180),
   theme: brandThemeSchema,
   timezone: z.string().trim().refine((value) => {
@@ -87,18 +129,26 @@ export type PrivateBrandSettingsInput = z.infer<typeof privateBrandSettingsInput
 export const privateBrandSettingsSchema = privateBrandSettingsInputSchema.extend({ brandId: z.string().regex(/^[a-f\d]{24}$/i) }).strict();
 export type PrivateBrandSettings = z.infer<typeof privateBrandSettingsSchema>;
 
+export const brandConfigurationDocumentSchema = z.object({
+  content: storefrontContentSchema,
+  settings: privateBrandSettingsInputSchema,
+  version: z.literal(1),
+}).strict();
+export type BrandConfigurationDocument = z.infer<typeof brandConfigurationDocumentSchema>;
+
 export const publicBrandConfigSchema = z
   .object({
     brandId: z.string().trim().min(1).max(100),
     contact: brandContactSchema,
     content: storefrontContentSchema,
     currency: z.literal("INR"),
-    faviconUrl: z.string().url().optional(),
+    faviconUrl: httpUrlSchema.optional(),
     features: brandFeatureFlagsSchema,
     legalName: z.string().trim().min(1).max(160).optional(),
     locale: z.literal("en-IN"),
-    logoUrl: z.string().url().optional(),
+    logoUrl: httpUrlSchema.optional(),
     name: z.string().trim().min(1).max(120),
+    seo: brandSeoSchema.optional(),
     tagline: z.string().trim().min(1).max(180).optional(),
     theme: brandThemeSchema,
     timezone: z.string().trim().min(1).max(100),

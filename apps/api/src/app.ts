@@ -28,6 +28,7 @@ import type { EmailProvider } from "./services/email-provider.js";
 import type { AdminAuthServicePort } from "./services/admin-auth-service.js";
 import type { AdminOverviewServicePort } from "./services/admin-overview-service.js";
 import type { AdminCatalogueServicePort } from "./services/admin-catalogue-service.js";
+import type { CatalogueTransferServicePort } from "./services/catalogue-transfer-service.js";
 import type { AdminInventoryServicePort } from "./services/admin-inventory-service.js";
 import type { AdminOrderServicePort } from "./services/admin-order-service.js";
 import type { AdminBusinessServicePort } from "./services/admin-business-service.js";
@@ -38,11 +39,13 @@ import type { AdminReportServicePort } from "./services/admin-report-service.js"
 import type { ReportDeliveryServicePort } from "./services/report-delivery-service.js";
 import type { CronServicePort } from "./services/cron-service.js";
 import type { DemoSimulationServicePort } from "./services/demo-simulation-service.js";
+import type { MediaServicePort } from "./services/media-service.js";
 
 type CreateAppOptions = Readonly<{
   adminAuthService?: AdminAuthServicePort;
   adminOverviewService?: AdminOverviewServicePort;
   adminCatalogueService?: AdminCatalogueServicePort;
+  catalogueTransferService?: CatalogueTransferServicePort;
   adminInventoryService?: AdminInventoryServicePort;
   adminOrderService?: AdminOrderServicePort;
   adminBusinessService?: AdminBusinessServicePort;
@@ -61,6 +64,7 @@ type CreateAppOptions = Readonly<{
   emailProvider?: EmailProvider;
   inventoryService?: InventoryServicePort;
   loadBrandConfig?: PublicBrandConfigLoader;
+  mediaService?: MediaServicePort;
   logger?: Logger;
 }>;
 
@@ -130,6 +134,7 @@ export function createApp(
       ...(options.adminCatalogueService === undefined
         ? {}
         : { adminCatalogueService: options.adminCatalogueService }),
+      ...(options.catalogueTransferService === undefined ? {} : { catalogueTransferService: options.catalogueTransferService }),
       ...(options.adminInventoryService === undefined
         ? {}
         : { adminInventoryService: options.adminInventoryService }),
@@ -153,6 +158,9 @@ export function createApp(
         ? {}
         : { reportDeliveryService: options.reportDeliveryService }),
       databaseReadinessProbe,
+      ...(config.cloudinaryApiKey === undefined ? {} : { cloudinaryApiKey: config.cloudinaryApiKey }),
+      ...(config.cloudinaryApiSecret === undefined ? {} : { cloudinaryApiSecret: config.cloudinaryApiSecret }),
+      ...(config.cloudinaryCloudName === undefined ? {} : { cloudinaryCloudName: config.cloudinaryCloudName }),
       ...(config.cronSecret === undefined ? {} : { cronSecret: config.cronSecret }),
       ...(options.cronService === undefined ? {} : { cronService: options.cronService }),
       ...(options.demoSimulationService === undefined ? {} : { demoSimulationService: options.demoSimulationService }),
@@ -183,6 +191,7 @@ export function createApp(
       ...(options.loadBrandConfig === undefined
         ? {}
         : { loadBrandConfig: options.loadBrandConfig }),
+      ...(options.mediaService === undefined ? {} : { mediaService: options.mediaService }),
       ...(config.resendApiKey === undefined
         ? {}
         : { resendApiKey: config.resendApiKey }),

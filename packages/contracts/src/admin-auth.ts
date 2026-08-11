@@ -14,6 +14,7 @@ export const ADMIN_PERMISSIONS = [
   "inventory.adjust",
   "inventory.view",
   "marketing.manage",
+  "media.manage",
   "orders.fulfil",
   "orders.refund",
   "orders.view",

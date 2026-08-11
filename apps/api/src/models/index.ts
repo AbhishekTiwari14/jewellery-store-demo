@@ -14,6 +14,7 @@ export * from "./demo-simulation-run.js";
 export * from "./email-delivery.js";
 export * from "./insight.js";
 export * from "./inventory.js";
+export * from "./media-asset.js";
 export * from "./order.js";
 export * from "./product.js";
 export * from "./report.js";

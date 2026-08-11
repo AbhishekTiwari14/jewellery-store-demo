@@ -183,6 +183,31 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
 .demo-reset { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, .55fr) auto; gap: 1rem; align-items: end; margin-top: 1rem; border: 1px solid #d3aaaa; padding: 1.25rem; background: #fff8f6; }
 .demo-reset p:last-child { max-width: 50rem; margin-bottom: 0; color: var(--muted); font-size: .72rem; line-height: 1.55; }
 .demo-reset button { border: 1px solid #8a4646; border-radius: 999px; background: transparent; color: #7d2828; padding: .75rem 1rem; font-size: .67rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.brand-live-preview { min-height: 18rem; display: flex; align-items: center; justify-content: space-between; gap: 2rem; border: 1px solid var(--line); padding: clamp(1.5rem, 4vw, 3rem); transition: background .2s ease, color .2s ease; }
+.brand-live-preview h2 { margin: .3rem 0; font-size: clamp(2.4rem, 5vw, 4.8rem); font-weight: 500; }
+.brand-live-preview p:first-child { font-size: .66rem; font-weight: 750; letter-spacing: .15em; text-transform: uppercase; }
+.brand-live-preview button { border: 0; padding: .8rem 1.2rem; }
+.brand-live-preview-logo { width: 12rem; height: 7rem; background-position: center; background-repeat: no-repeat; background-size: contain; }
+.contrast-result { margin: 0; border: 1px solid var(--line); border-top: 0; padding: .8rem 1rem; font-size: .7rem; }
+.contrast-pass { color: #315b39; background: #eff8f1; }
+.contrast-fail { color: #812f2f; background: #fff1f0; }
+.media-upload-field { display: grid; gap: .5rem; align-content: end; border: 1px dashed var(--line); padding: .8rem; }
+.media-upload-field label { display: grid; gap: .4rem; color: var(--muted); font-size: .67rem; font-weight: 700; }
+.media-upload-field button, .configuration-transfer button { justify-self: start; border: 1px solid var(--ink); background: transparent; padding: .6rem .8rem; }
+.media-upload-field span { color: var(--muted); font-size: .65rem; }
+.configuration-transfer { display: grid; grid-template-columns: 1fr auto minmax(15rem, .5fr); gap: 1rem; align-items: end; }
+.configuration-transfer p { color: var(--muted); font-size: .72rem; line-height: 1.55; }
+.configuration-transfer label { display: grid; gap: .45rem; color: var(--muted); font-size: .67rem; font-weight: 700; }
+.catalogue-transfer { display: grid; grid-template-columns: minmax(18rem, 1fr) repeat(4, auto); gap: .8rem; align-items: end; margin-bottom: 1rem; border: 1px solid var(--line); padding: 1rem; background: #fffaf5; }
+.catalogue-transfer h2 { margin: 0; font: 500 1.6rem Georgia, serif; }
+.catalogue-transfer p { color: var(--muted); font-size: .7rem; line-height: 1.5; }
+.catalogue-transfer label { display: grid; gap: .4rem; color: var(--muted); font-size: .65rem; font-weight: 700; }
+.catalogue-transfer button { border: 1px solid var(--ink); background: transparent; padding: .7rem .85rem; }
+.catalogue-transfer > div:last-of-type, .catalogue-transfer > .shell-notice { grid-column: 1 / -1; }
+.transfer-pass, .transfer-fail { display: grid; gap: .35rem; padding: .8rem; font-size: .7rem; }
+.transfer-pass { background: #eff8f1; color: #315b39; }
+.transfer-fail { background: #fff1f0; color: #812f2f; }
+.transfer-fail ul { margin: .4rem 0 0; padding-left: 1.2rem; }
 .catalogue-form-error { border: 1px solid #b96b6b; background: #fff0ee; color: #7a2929; padding: .9rem 1rem; }
 .catalogue-editor > fieldset { min-width: 0; display: grid; gap: 1rem; border: 0; margin: 0; padding: 0; }
 .editor-panel, .catalogue-audit { border: 1px solid var(--line); padding: clamp(1.1rem, 2.5vw, 2rem); background: var(--surface); }
@@ -431,6 +456,8 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
   .insight-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .report-generation-form { grid-template-columns: 1fr 1fr; }
   .demo-reset { grid-template-columns: 1fr; }
+  .catalogue-transfer { grid-template-columns: 1fr 1fr; }
+  .configuration-transfer { grid-template-columns: 1fr; }
   .insight-numbers div:nth-child(2n) { border-right: 0; }
 }
 
@@ -458,6 +485,7 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
   .insight-numbers div { border-right: 0; border-bottom: 1px solid var(--line); }
   .report-generation-form { grid-template-columns: 1fr; }
   .demo-scenarios, .demo-parameters, .demo-counts { grid-template-columns: 1fr; }
+  .catalogue-transfer { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {

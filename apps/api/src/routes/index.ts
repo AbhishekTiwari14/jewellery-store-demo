@@ -15,6 +15,7 @@ import { AdminOverviewService } from "../services/admin-overview-service.js";
 import type { AdminOverviewServicePort } from "../services/admin-overview-service.js";
 import { AdminCatalogueService } from "../services/admin-catalogue-service.js";
 import type { AdminCatalogueServicePort } from "../services/admin-catalogue-service.js";
+import { CatalogueTransferService, type CatalogueTransferServicePort } from "../services/catalogue-transfer-service.js";
 import { AdminInventoryService } from "../services/admin-inventory-service.js";
 import type { AdminInventoryServicePort } from "../services/admin-inventory-service.js";
 import { AdminBusinessService, type AdminBusinessServicePort } from "../services/admin-business-service.js";
@@ -27,6 +28,8 @@ import { AdminReportService, type AdminReportServicePort } from "../services/adm
 import { ReportDeliveryService, type ReportDeliveryServicePort } from "../services/report-delivery-service.js";
 import { CronService, type CronServicePort } from "../services/cron-service.js";
 import { DemoSimulationService, type DemoSimulationServicePort } from "../services/demo-simulation-service.js";
+import { MediaService, type MediaServicePort } from "../services/media-service.js";
+import { CloudinaryStorageProvider } from "../services/storage-provider.js";
 import { BrandConfigService } from "../services/brand-config-service.js";
 import type { PublicBrandConfigLoader } from "../services/brand-config-service.js";
 import {
@@ -55,6 +58,7 @@ import { createAdminBusinessRouter } from "./admin-business-routes.js";
 import { createAdminOrderRouter } from "./admin-order-routes.js";
 import { createAdminAutomationRouter, createCronRouter } from "./cron-routes.js";
 import { createDemoSimulationRouter } from "./demo-simulation-routes.js";
+import { createMediaRouter } from "./media-routes.js";
 import { testRouter } from "./test-routes.js";
 
 type ApiRouterOptions = Readonly<{
@@ -62,6 +66,7 @@ type ApiRouterOptions = Readonly<{
   adminAuthService?: AdminAuthServicePort;
   adminOverviewService?: AdminOverviewServicePort;
   adminCatalogueService?: AdminCatalogueServicePort;
+  catalogueTransferService?: CatalogueTransferServicePort;
   adminInventoryService?: AdminInventoryServicePort;
   adminBusinessService?: AdminBusinessServicePort;
   adminOrderService?: AdminOrderServicePort;
@@ -73,6 +78,9 @@ type ApiRouterOptions = Readonly<{
   catalogueService?: PublicCatalogueServicePort;
   cartService?: CartServicePort;
   checkoutService?: CheckoutServicePort;
+  cloudinaryApiKey?: string;
+  cloudinaryApiSecret?: string;
+  cloudinaryCloudName?: string;
   cronSecret?: string;
   cronService?: CronServicePort;
   demoMode: boolean;
@@ -82,6 +90,7 @@ type ApiRouterOptions = Readonly<{
   inventoryService?: InventoryServicePort;
   loadBrandConfig?: PublicBrandConfigLoader;
   logger: Logger;
+  mediaService?: MediaServicePort;
   mixpanelToken?: string;
   orderAccessTokenSecret: string;
   production: boolean;
@@ -97,6 +106,7 @@ export function createApiRouter(options: ApiRouterOptions): Router {
     options.adminOverviewService ?? new AdminOverviewService();
   const adminCatalogueService =
     options.adminCatalogueService ?? new AdminCatalogueService();
+  const catalogueTransferService = options.catalogueTransferService ?? new CatalogueTransferService(undefined, adminCatalogueService);
   const inventoryService = options.inventoryService ?? new InventoryService();
   const adminInventoryService =
     options.adminInventoryService ??
@@ -130,6 +140,8 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   const reportDeliveryService = options.reportDeliveryService ?? new ReportDeliveryService({ emailProvider });
   const cronService = options.cronService ?? new CronService({ analytics: adminAnalyticsService, cronEnabled: options.cronSecret !== undefined, delivery: reportDeliveryService, inventory: inventoryService, reports: adminReportService });
   const demoSimulationService = options.demoSimulationService ?? new DemoSimulationService(options.demoMode, { analytics: adminAnalyticsService, insights: adminInsightService, inventory: inventoryService, reports: adminReportService });
+  const storage = options.cloudinaryCloudName !== undefined && options.cloudinaryApiKey !== undefined && options.cloudinaryApiSecret !== undefined ? new CloudinaryStorageProvider({ apiKey: options.cloudinaryApiKey, apiSecret: options.cloudinaryApiSecret, cloudName: options.cloudinaryCloudName }) : null;
+  const mediaService = options.mediaService ?? new MediaService(storage);
   const orderExperienceService = new OrderExperienceService({
     emailProvider,
     logger: options.logger,
@@ -155,11 +167,12 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   router.use(createAdminReportRouter(adminAuthService, adminReportService, reportDeliveryService));
   router.use(createAdminAutomationRouter(adminAuthService, cronService));
   if (options.demoMode) router.use(createDemoSimulationRouter(adminAuthService, demoSimulationService));
+  router.use(createMediaRouter(adminAuthService, mediaService));
   router.use(
     createAdminOverviewRouter(adminAuthService, adminOverviewService),
   );
   router.use(
-    createAdminCatalogueRouter(adminAuthService, adminCatalogueService),
+    createAdminCatalogueRouter(adminAuthService, adminCatalogueService, catalogueTransferService),
   );
   router.use(
     createAdminInventoryRouter(adminAuthService, adminInventoryService),

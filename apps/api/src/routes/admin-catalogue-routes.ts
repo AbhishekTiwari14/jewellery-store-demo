@@ -6,6 +6,8 @@ import {
   adminProductInputSchema,
   emptyRequestBodySchema,
   noQueryParametersSchema,
+  productCsvDryRunBodySchema,
+  productCsvImportBodySchema,
 } from "@jewellery/contracts";
 import { Router } from "express";
 
@@ -23,14 +25,17 @@ import {
   createUpdateAdminCollection,
   createUpdateAdminProduct,
 } from "../controllers/admin-catalogue-controller.js";
+import { createDryRunProductsCsv, createExportProductsCsv, createImportProductsCsv } from "../controllers/catalogue-transfer-controller.js";
 import { createRequireAdminSession, createRequirePermission } from "../middleware/admin-auth.js";
 import { validateRequest } from "../middleware/validate-request.js";
 import type { AdminAuthServicePort } from "../services/admin-auth-service.js";
 import type { AdminCatalogueServicePort } from "../services/admin-catalogue-service.js";
+import type { CatalogueTransferServicePort } from "../services/catalogue-transfer-service.js";
 
 export function createAdminCatalogueRouter(
   authService: AdminAuthServicePort,
   catalogueService: AdminCatalogueServicePort,
+  transferService: CatalogueTransferServicePort,
 ): Router {
   const router = Router();
   router.use(
@@ -47,6 +52,9 @@ export function createAdminCatalogueRouter(
     validateRequest({ query: adminCatalogueListQuerySchema }),
     createListAdminProducts(catalogueService),
   );
+  router.get("/admin/catalogue/products/export.csv", validateRequest({ query: noQueryParametersSchema }), createExportProductsCsv(transferService));
+  router.post("/admin/catalogue/products/import/dry-run", validateRequest({ body: productCsvDryRunBodySchema, query: noQueryParametersSchema }), createDryRunProductsCsv(transferService));
+  router.post("/admin/catalogue/products/import", validateRequest({ body: productCsvImportBodySchema, query: noQueryParametersSchema }), createImportProductsCsv(transferService));
   router.post(
     "/admin/catalogue/products",
     validateRequest({ body: adminProductInputSchema, query: noQueryParametersSchema }),

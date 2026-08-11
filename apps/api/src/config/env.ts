@@ -63,6 +63,9 @@ const corsOriginsSchema = z
 const rawEnvironmentSchema = z
   .object({
     CORS_ALLOWED_ORIGINS: corsOriginsSchema.optional(),
+    CLOUDINARY_API_KEY: z.string().trim().min(1).optional(),
+    CLOUDINARY_API_SECRET: z.string().trim().min(1).optional(),
+    CLOUDINARY_CLOUD_NAME: z.string().trim().regex(/^[a-zA-Z0-9_-]+$/).optional(),
     CRON_SECRET: z.string().min(16).max(256).optional(),
     DEMO_MODE: booleanEnvironmentSchema.default(false),
     LOG_LEVEL: logLevelSchema.default("info"),
@@ -146,9 +149,14 @@ const rawEnvironmentSchema = z
         ],
       });
     }
+    const cloudinaryValues = [value.CLOUDINARY_CLOUD_NAME, value.CLOUDINARY_API_KEY, value.CLOUDINARY_API_SECRET];
+    if (cloudinaryValues.some((entry) => entry !== undefined) && cloudinaryValues.some((entry) => entry === undefined)) context.addIssue({ code: "custom", message: "CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET must be configured together.", path: ["CLOUDINARY_CLOUD_NAME"] });
   });
 
 export type ApiEnvironment = Readonly<{
+  cloudinaryApiKey?: string;
+  cloudinaryApiSecret?: string;
+  cloudinaryCloudName?: string;
   corsAllowedOrigins: readonly string[];
   cronSecret?: string;
   demoMode: boolean;
@@ -178,6 +186,9 @@ export function parseEnvironment(input: NodeJS.ProcessEnv): ApiEnvironment {
   }
 
   return {
+    ...(result.data.CLOUDINARY_API_KEY === undefined ? {} : { cloudinaryApiKey: result.data.CLOUDINARY_API_KEY }),
+    ...(result.data.CLOUDINARY_API_SECRET === undefined ? {} : { cloudinaryApiSecret: result.data.CLOUDINARY_API_SECRET }),
+    ...(result.data.CLOUDINARY_CLOUD_NAME === undefined ? {} : { cloudinaryCloudName: result.data.CLOUDINARY_CLOUD_NAME }),
     corsAllowedOrigins:
       result.data.CORS_ALLOWED_ORIGINS ?? defaultCorsAllowedOrigins,
     ...(result.data.CRON_SECRET === undefined ? {} : { cronSecret: result.data.CRON_SECRET }),

@@ -108,6 +108,9 @@ function Footer({
               {brand.contact.instagramUrl === undefined ? null : (
                 <a href={brand.contact.instagramUrl}>Instagram</a>
               )}
+              {brand.contact.facebookUrl === undefined ? null : <a href={brand.contact.facebookUrl}>Facebook</a>}
+              {brand.contact.pinterestUrl === undefined ? null : <a href={brand.contact.pinterestUrl}>Pinterest</a>}
+              {brand.contact.youtubeUrl === undefined ? null : <a href={brand.contact.youtubeUrl}>YouTube</a>}
             </div>
           </div>
         </div>

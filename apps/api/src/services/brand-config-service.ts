@@ -36,15 +36,18 @@ export class BrandConfigService {
       brandId: brand._id.toString(),
       contact: {
         email: brand.contact.email,
+        ...(brand.contact.facebookUrl == null ? {} : { facebookUrl: brand.contact.facebookUrl }),
         phone: brand.contact.phone,
         ...(brand.contact.instagramUrl === null ||
         brand.contact.instagramUrl === undefined
           ? {}
           : { instagramUrl: brand.contact.instagramUrl }),
+        ...(brand.contact.pinterestUrl == null ? {} : { pinterestUrl: brand.contact.pinterestUrl }),
         ...(brand.contact.whatsappPhone === null ||
         brand.contact.whatsappPhone === undefined
           ? {}
           : { whatsappPhone: brand.contact.whatsappPhone }),
+        ...(brand.contact.youtubeUrl == null ? {} : { youtubeUrl: brand.contact.youtubeUrl }),
       },
       content: brand.toObject().content,
       currency: brand.currency,
@@ -56,6 +59,15 @@ export class BrandConfigService {
       },
       locale: brand.locale,
       name: brand.name,
+      seo: brand.seo === null || brand.seo === undefined
+        ? { description: brand.content.hero.body, title: brand.name }
+        : {
+            description: brand.seo.description,
+            ...(brand.seo.ogImageUrl === null || brand.seo.ogImageUrl === undefined
+              ? {}
+              : { ogImageUrl: brand.seo.ogImageUrl }),
+            title: brand.seo.title,
+          },
       theme: {
         accentColour: brand.theme.accentColour,
         backgroundColour: brand.theme.backgroundColour,

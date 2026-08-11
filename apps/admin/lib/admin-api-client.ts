@@ -90,8 +90,17 @@ import {
   type DemoResetResult,
   type DemoSimulationBody,
   type DemoSimulationResult,
+  mediaAssetSchema,
+  mediaDeleteResultSchema,
+  productCsvDryRunResultSchema,
+  productCsvImportResultSchema,
+  type MediaAsset,
+  type MediaDeleteResult,
+  type MediaUploadQuery,
+  type ProductCsvDryRunResult,
+  type ProductCsvImportResult,
 } from "@jewellery/contracts";
-import { privateBrandSettingsSchema, storefrontContentSchema, type PrivateBrandSettings, type PrivateBrandSettingsInput, type StorefrontContent } from "@jewellery/config";
+import { brandConfigurationDocumentSchema, privateBrandSettingsSchema, storefrontContentSchema, type BrandConfigurationDocument, type PrivateBrandSettings, type PrivateBrandSettingsInput, type StorefrontContent } from "@jewellery/config";
 
 const localApiUrl = "http://localhost:4000";
 
@@ -136,6 +145,7 @@ async function requestAdminApi<TOutput>(
   path: string,
   schema: RuntimeSchema<TOutput>,
   init: RequestInit = {},
+  timeoutMs = 8_000,
 ): Promise<TOutput> {
   let response: Response;
 
@@ -148,7 +158,7 @@ async function requestAdminApi<TOutput>(
         ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
         ...init.headers,
       },
-      signal: AbortSignal.timeout(8_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error: unknown) {
     throw new AdminApiError("The admin app could not reach its API.", {
@@ -238,6 +248,13 @@ export function getAdminContent(): Promise<StorefrontContent> { return requestAd
 export function saveAdminContent(input: StorefrontContent): Promise<StorefrontContent> { return requestAdminApi("/api/v1/admin/content", storefrontContentSchema, { body: JSON.stringify(input), method: "PUT" }); }
 export function getAdminSettings(): Promise<PrivateBrandSettings> { return requestAdminApi("/api/v1/admin/settings", privateBrandSettingsSchema); }
 export function saveAdminSettings(input: PrivateBrandSettingsInput): Promise<PrivateBrandSettings> { return requestAdminApi("/api/v1/admin/settings", privateBrandSettingsSchema, { body: JSON.stringify(input), method: "PUT" }); }
+export function importBrandConfiguration(input: BrandConfigurationDocument): Promise<PrivateBrandSettings> { return requestAdminApi("/api/v1/admin/settings/import", privateBrandSettingsSchema, { body: JSON.stringify(input), method: "POST" }); }
+export async function downloadBrandConfiguration(): Promise<Readonly<{ blob: Blob; filename: string }>> { const response = await fetch(`${getApiBaseUrl()}/api/v1/admin/settings/export.json`, { credentials: "include", signal: AbortSignal.timeout(15_000) }); if (!response.ok) throw new AdminApiError(`Brand configuration export returned HTTP ${response.status}.`, { statusCode: response.status }); const payload: unknown = await response.clone().json(); brandConfigurationDocumentSchema.parse(payload); return { blob: await response.blob(), filename: "brand-configuration.json" }; }
+export function dryRunProductCsv(csv: string): Promise<ProductCsvDryRunResult> { return requestAdminApi("/api/v1/admin/catalogue/products/import/dry-run", productCsvDryRunResultSchema, { body: JSON.stringify({ csv }), method: "POST" }); }
+export function importProductCsv(csv: string, dryRunToken: string): Promise<ProductCsvImportResult> { return requestAdminApi("/api/v1/admin/catalogue/products/import", productCsvImportResultSchema, { body: JSON.stringify({ csv, dryRunToken }), method: "POST" }); }
+export async function downloadProductCsv(): Promise<Readonly<{ blob: Blob; filename: string }>> { const response = await fetch(`${getApiBaseUrl()}/api/v1/admin/catalogue/products/export.csv`, { credentials: "include", signal: AbortSignal.timeout(30_000) }); if (!response.ok) throw new AdminApiError(`Product export returned HTTP ${response.status}.`, { statusCode: response.status }); const disposition = response.headers.get("content-disposition") ?? ""; return { blob: await response.blob(), filename: /filename="([^"]+)"/.exec(disposition)?.[1] ?? "products.csv" }; }
+export function uploadAdminMedia(file: File, context: MediaUploadQuery["context"]): Promise<MediaAsset> { return requestAdminApi(`/api/v1/admin/media?context=${encodeURIComponent(context)}`, mediaAssetSchema, { body: file, headers: { "Content-Type": file.type || "application/octet-stream" }, method: "POST" }, 30_000); }
+export function deleteAdminMedia(mediaAssetId: string): Promise<MediaDeleteResult> { return requestAdminApi(`/api/v1/admin/media/${encodeURIComponent(mediaAssetId)}`, mediaDeleteResultSchema, { method: "DELETE" }); }
 
 function orderQuery(query: AdminOrderExportQuery | AdminOrderListQuery): string {
   return new URLSearchParams({

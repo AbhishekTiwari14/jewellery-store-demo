@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   try {
     const { brand, demoMode } = await getStorefrontConfig();
-    const description =
-      brand.tagline ?? `Discover the considered jewellery of ${brand.name}.`;
+    const description = brand.seo?.description ?? brand.tagline ?? `Discover the considered jewellery of ${brand.name}.`;
+    const title = brand.seo?.title ?? brand.name;
 
     return {
       description,
@@ -20,16 +20,17 @@ export async function generateMetadata(): Promise<Metadata> {
         : { icons: { icon: brand.faviconUrl } }),
       openGraph: {
         description,
+        ...(brand.seo?.ogImageUrl === undefined ? {} : { images: [brand.seo.ogImageUrl] }),
         locale: brand.locale.replace("-", "_"),
         siteName: brand.name,
-        title: brand.name,
+        title,
         type: "website",
       },
       robots: demoMode
         ? { follow: false, index: false }
         : { follow: true, index: true },
       title: {
-        default: brand.name,
+        default: title,
         template: `%s | ${brand.name}`,
       },
     };

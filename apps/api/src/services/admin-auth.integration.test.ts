@@ -706,6 +706,20 @@ describe.sequential("admin authentication and RBAC", () => {
     const fulfilment = await login(fulfilmentCredentials);
     const owner = await login(ownerCredentials);
 
+    await request(app)
+      .post("/api/v1/admin/media?context=product")
+      .set("Content-Type", "image/png")
+      .set("Cookie", fulfilment.cookie)
+      .send(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+      .expect(403);
+
+    await request(app)
+      .post("/api/v1/admin/media?context=product")
+      .set("Content-Type", "image/png")
+      .set("Cookie", marketing.cookie)
+      .send(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+      .expect(503);
+
     const created = await request(app)
       .post("/api/v1/admin/discounts")
       .set("Cookie", marketing.cookie)
@@ -765,6 +779,10 @@ describe.sequential("admin authentication and RBAC", () => {
         legalName: "Admin Test Jewellery Private Limited",
         name: "Admin Test Jewellery",
         reportRecipients: ["owner-reports@example.test"],
+        seo: {
+          description: "Admin-managed jewellery for integration testing.",
+          title: "Admin Test Jewellery",
+        },
         tagline: "Private operational settings test.",
         theme: {
           accentColour: "#B8894A",

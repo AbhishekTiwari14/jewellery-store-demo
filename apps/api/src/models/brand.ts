@@ -7,9 +7,12 @@ const { model, models, Schema } = mongoose;
 const contactSchema = new Schema(
   {
     email: { ...requiredString, lowercase: true },
+    facebookUrl: { default: null, trim: true, type: String },
     instagramUrl: { default: null, trim: true, type: String },
+    pinterestUrl: { default: null, trim: true, type: String },
     phone: requiredString,
     whatsappPhone: { default: null, trim: true, type: String },
+    youtubeUrl: { default: null, trim: true, type: String },
   },
   { _id: false, strict: "throw" },
 );
@@ -37,6 +40,12 @@ const featureFlagsSchema = new Schema(
   { _id: false, strict: "throw" },
 );
 
+const seoSchema = new Schema({
+  description: { default: "Premium jewellery, thoughtfully presented.", type: String, trim: true },
+  ogImageUrl: { default: null, type: String, trim: true },
+  title: { default: "Jewellery Store", type: String, trim: true },
+}, { _id: false, strict: "throw" });
+
 const storefrontSectionSchema = new Schema({ body: requiredString, eyebrow: requiredString, heading: requiredString }, { _id: false, strict: "throw" });
 const storefrontContentSchema = new Schema({
   announcement: { default: () => ({ enabled: true, text: "Jewellery, considered in every detail." }), type: new Schema({ enabled: { type: Boolean, required: true }, text: requiredString }, { _id: false, strict: "throw" }) },
@@ -61,6 +70,7 @@ export const brandSchema = new Schema(
     logoUrl: { default: null, trim: true, type: String },
     name: requiredString,
     reportRecipients: { default: () => [], type: [String] },
+    seo: { default: null, type: seoSchema },
     tagline: { default: null, trim: true, type: String },
     theme: { required: true, type: themeSchema },
     timezone: { default: "Asia/Kolkata", type: String },

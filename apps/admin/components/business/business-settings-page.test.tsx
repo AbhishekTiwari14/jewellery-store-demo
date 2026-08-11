@@ -29,6 +29,10 @@ const settings = {
   legalName: "Private Jewellery Limited",
   name: "Private Jewellery",
   reportRecipients: ["owner@example.test"],
+  seo: {
+    description: "Private jewellery selected with intention.",
+    title: "Private Jewellery",
+  },
   tagline: "Jewellery selected with intention.",
   theme: {
     accentColour: "#B8894A",
@@ -61,6 +65,10 @@ describe("BusinessSettingsPage", () => {
     expect(screen.getByLabelText("Report recipients, one per line")).toHaveValue(
       "owner@example.test",
     );
+    expect(screen.getByText(/Text\/background contrast:/)).toHaveTextContent("WCAG AA pass");
+    await user.clear(screen.getByLabelText("Display name"));
+    await user.type(screen.getByLabelText("Display name"), "Rebranded Jewellery");
+    expect(screen.getByRole("heading", { name: "Rebranded Jewellery" })).toBeVisible();
     await user.clear(screen.getByLabelText("Report recipients, one per line"));
     await user.type(
       screen.getByLabelText("Report recipients, one per line"),

@@ -1,4 +1,4 @@
-import type { PrivateBrandSettingsInput, StorefrontContent } from "@jewellery/config";
+import type { BrandConfigurationDocument, PrivateBrandSettingsInput, StorefrontContent } from "@jewellery/config";
 import type { AdminDiscountEntityParams, AdminDiscountInput, AdminDiscountListQuery, ApiSuccess } from "@jewellery/contracts";
 import type { Request, RequestHandler } from "express";
 import { asyncHandler } from "../middleware/async-handler.js";
@@ -16,3 +16,5 @@ export const createGetAdminContent = (service: AdminBusinessServicePort): Reques
 export const createUpdateAdminContent = (service: AdminBusinessServicePort): RequestHandler => asyncHandler(async (request, response) => { response.status(200).json(success(await service.updateContent(principal(request), getValidatedRequestInput<StorefrontContent>(request, "body")))); });
 export const createGetAdminSettings = (service: AdminBusinessServicePort): RequestHandler => asyncHandler(async (request, response) => { response.status(200).json(success(await service.getSettings(principal(request)))); });
 export const createUpdateAdminSettings = (service: AdminBusinessServicePort): RequestHandler => asyncHandler(async (request, response) => { response.status(200).json(success(await service.updateSettings(principal(request), getValidatedRequestInput<PrivateBrandSettingsInput>(request, "body")))); });
+export const createExportBrandConfiguration = (service: AdminBusinessServicePort): RequestHandler => asyncHandler(async (request, response) => { const data = await service.exportConfiguration(principal(request)); response.status(200).type("application/json").setHeader("Content-Disposition", "attachment; filename=brand-configuration.json").send(JSON.stringify(data, null, 2)); });
+export const createImportBrandConfiguration = (service: AdminBusinessServicePort): RequestHandler => asyncHandler(async (request, response) => { response.status(200).json(success(await service.importConfiguration(principal(request), getValidatedRequestInput<BrandConfigurationDocument>(request, "body")))); });

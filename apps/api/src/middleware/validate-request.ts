@@ -14,7 +14,9 @@ const requestInputLocations = ["body", "params", "query"] as const;
 
 export function validateRequest(schemas: RequestValidationSchemas): RequestHandler {
   return (request, _response, next) => {
-    const validatedInput: Partial<Record<RequestInputLocation, unknown>> = {};
+    const validatedInput: Partial<Record<RequestInputLocation, unknown>> = {
+      ...request.validatedInput,
+    };
 
     for (const location of requestInputLocations) {
       const schema = schemas[location];
