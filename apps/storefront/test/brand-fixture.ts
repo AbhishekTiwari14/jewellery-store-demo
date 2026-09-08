@@ -1,4 +1,8 @@
-import { DEFAULT_STOREFRONT_CONTENT, type BrandConfig } from "@jewellery/config";
+import {
+  DEFAULT_STOREFRONT_CONTENT,
+  createDefaultStorefrontMerchandising,
+  type BrandConfig,
+} from "@jewellery/config";
 
 export const brandFixture: BrandConfig = {
   brandId: "brand-test-id",
@@ -31,3 +35,8 @@ export const brandFixture: BrandConfig = {
   },
   timezone: "Asia/Kolkata",
 };
+
+export const merchandisingFixture = createDefaultStorefrontMerchandising({
+  announcement: brandFixture.content.announcement,
+  contact: brandFixture.contact,
+});

@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i);
-export const MEDIA_UPLOAD_CONTEXTS = ["brand", "collection", "product"] as const;
+export const MEDIA_UPLOAD_CONTEXTS = [
+  "brand",
+  "collection",
+  "product",
+  "storefront",
+] as const;
 export const mediaUploadContextSchema = z.enum(MEDIA_UPLOAD_CONTEXTS);
 export const mediaUploadQuerySchema = z.object({ context: mediaUploadContextSchema }).strict();
 export type MediaUploadQuery = z.infer<typeof mediaUploadQuerySchema>;

@@ -1,4 +1,5 @@
 import { compare as comparePassword } from "bcryptjs";
+import { createDefaultStorefrontMerchandising } from "@jewellery/config";
 import { MongoMemoryServer } from "mongodb-memory-server-core";
 import mongoose, { Types } from "mongoose";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -22,6 +23,7 @@ import {
   OrderModel,
   ProductModel,
   ReportModel,
+  StorefrontConfigModel,
 } from "../models/index.js";
 import {
   AdminRepository,
@@ -30,6 +32,8 @@ import {
   InventoryRepository,
   OrderRepository,
 } from "../repositories/index.js";
+import { MediaRepository } from "../repositories/media-repository.js";
+import { StorefrontConfigRepository } from "../repositories/storefront-config-repository.js";
 import {
   DEMO_OWNER_EMAIL,
   DEMO_VIEWER_EMAIL,
@@ -47,6 +51,8 @@ const catalogueRepository = new CatalogueRepository();
 const inventoryRepository = new InventoryRepository();
 const orderRepository = new OrderRepository();
 const adminRepository = new AdminRepository();
+const mediaRepository = new MediaRepository();
+const storefrontConfigRepository = new StorefrontConfigRepository();
 
 function productInput(input: {
   brandId: Types.ObjectId;
@@ -168,6 +174,49 @@ afterAll(async () => {
 });
 
 describe("core MongoDB models and repositories", () => {
+  it("persists one normalized storefront configuration per brand and protects its media", async () => {
+    const brandId = new Types.ObjectId();
+    const image = "https://images.example.test/storefront-hero.jpg";
+    const base = createDefaultStorefrontMerchandising({
+      announcement: { enabled: true, text: "Insured delivery." },
+      contact: {
+        email: "care@example.test",
+        phone: "+919000000001",
+      },
+    });
+    const configuration = {
+      ...base,
+      heroCarousel: {
+        ...base.heroCarousel,
+        slides: [
+          {
+            alt: "Storefront campaign",
+            desktopImage: image,
+            enabled: true,
+            id: "campaign",
+            order: 0,
+          },
+        ],
+      },
+    };
+
+    await storefrontConfigRepository.upsert(brandId.toString(), configuration);
+
+    await expect(
+      storefrontConfigRepository.findByBrandId(brandId.toString()),
+    ).resolves.toMatchObject({ configuration });
+    await expect(
+      mediaRepository.isReferenced(brandId.toString(), image),
+    ).resolves.toBe(true);
+    await expect(
+      StorefrontConfigModel.create({
+        ...configuration,
+        brandId,
+        version: 1,
+      }),
+    ).rejects.toMatchObject({ code: 11_000 });
+  });
+
   it("enforces collection slug uniqueness per brand", async () => {
     const brandId = new Types.ObjectId();
     const collection = {

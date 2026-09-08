@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { brandFixture } from "../test/brand-fixture";
+import {
+  brandFixture,
+  merchandisingFixture,
+} from "../test/brand-fixture";
 import {
   collectionFixture,
   productCardFixture,
 } from "../test/catalogue-fixture";
-import { createHomepageHeroSlides } from "./homepage-hero";
+import {
+  createHomepageHeroSlides,
+  resolveHomepageHeroSlides,
+} from "./homepage-hero";
 
 describe("homepage hero slides", () => {
   it("builds a four-slide editorial sequence from existing public routes", () => {
@@ -90,5 +96,59 @@ describe("homepage hero slides", () => {
       "/products/featured-fallback",
     ]);
     expect(new Set(slides.map((slide) => slide.image)).size).toBe(slides.length);
+  });
+
+  it("preserves the existing generated hero when normalized defaults have no slides", () => {
+    const input = {
+      bestSellers: [productCardFixture],
+      brand: brandFixture,
+      collections: [collectionFixture],
+      featuredProducts: [],
+      newArrivals: [],
+    };
+
+    expect(
+      resolveHomepageHeroSlides(input, merchandisingFixture.heroCarousel),
+    ).toEqual(createHomepageHeroSlides(input));
+  });
+
+  it("uses enabled configured slides in their persisted order", () => {
+    const slides = resolveHomepageHeroSlides(
+      {
+        bestSellers: [],
+        brand: brandFixture,
+        collections: [],
+        featuredProducts: [],
+        newArrivals: [],
+      },
+      {
+        enabled: true,
+        slides: [
+          {
+            alt: "Later",
+            desktopImage: "https://images.example.test/later.jpg",
+            enabled: true,
+            id: "later",
+            order: 2,
+          },
+          {
+            alt: "Hidden",
+            desktopImage: "https://images.example.test/hidden.jpg",
+            enabled: false,
+            id: "hidden",
+            order: 0,
+          },
+          {
+            alt: "First",
+            desktopImage: "https://images.example.test/first.jpg",
+            enabled: true,
+            id: "first",
+            order: 1,
+          },
+        ],
+      },
+    );
+
+    expect(slides.map((slide) => slide.id)).toEqual(["first", "later"]);
   });
 });

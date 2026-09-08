@@ -33,6 +33,11 @@ import { CloudinaryStorageProvider } from "../services/storage-provider.js";
 import { BrandConfigService } from "../services/brand-config-service.js";
 import type { PublicBrandConfigLoader } from "../services/brand-config-service.js";
 import {
+  StorefrontConfigService,
+  type PublicStorefrontMerchandisingLoader,
+  type StorefrontConfigServicePort,
+} from "../services/storefront-config-service.js";
+import {
   ConsoleEmailProvider,
   ResendEmailProvider,
   type EmailProvider,
@@ -60,6 +65,7 @@ import { createAdminOrderRouter } from "./admin-order-routes.js";
 import { createAdminAutomationRouter, createCronRouter } from "./cron-routes.js";
 import { createDemoSimulationRouter } from "./demo-simulation-routes.js";
 import { createMediaRouter } from "./media-routes.js";
+import { createStorefrontConfigRouter } from "./storefront-config-routes.js";
 import { testRouter } from "./test-routes.js";
 
 type ApiRouterOptions = Readonly<{
@@ -93,8 +99,10 @@ type ApiRouterOptions = Readonly<{
   enableTestRoutes?: boolean;
   inventoryService?: InventoryServicePort;
   loadBrandConfig?: PublicBrandConfigLoader;
+  loadStorefrontMerchandising?: PublicStorefrontMerchandisingLoader;
   logger: Logger;
   mediaService?: MediaServicePort;
+  storefrontConfigService?: StorefrontConfigServicePort;
   mixpanelToken?: string;
   orderAccessTokenSecret: string;
   production: boolean;
@@ -131,6 +139,8 @@ export function createApiRouter(options: ApiRouterOptions): Router {
     options.adminInsightService ?? new AdminInsightService({ analytics: adminAnalyticsService });
   const adminReportService = options.adminReportService ?? new AdminReportService({ analytics: adminAnalyticsService, insights: adminInsightService });
   const brandConfigService = new BrandConfigService();
+  const storefrontConfigService =
+    options.storefrontConfigService ?? new StorefrontConfigService();
   const catalogueService = options.catalogueService ?? new CatalogueService();
   const cartService = options.cartService ?? new CartService();
   const emailProvider =
@@ -165,6 +175,9 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   const loadBrandConfig =
     options.loadBrandConfig ??
     (() => brandConfigService.getPublicBrandConfig());
+  const loadStorefrontMerchandising =
+    options.loadStorefrontMerchandising ??
+    ((brand) => storefrontConfigService.getPublicConfiguration(brand));
 
   router.use(createHealthRouter(options.databaseReadinessProbe));
   router.use(createCronRouter(options.cronSecret, cronService));
@@ -176,6 +189,9 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   router.use(createAdminAutomationRouter(adminAuthService, cronService));
   if (options.demoMode) router.use(createDemoSimulationRouter(adminAuthService, demoSimulationService));
   router.use(createMediaRouter(adminAuthService, mediaService));
+  router.use(
+    createStorefrontConfigRouter(adminAuthService, storefrontConfigService),
+  );
   router.use(
     createAdminOverviewRouter(adminAuthService, adminOverviewService),
   );
@@ -192,6 +208,7 @@ export function createApiRouter(options: ApiRouterOptions): Router {
       demoMode: options.demoMode,
       paymentMode: options.paymentMode,
       loadBrandConfig,
+      loadMerchandisingConfig: loadStorefrontMerchandising,
     }),
   );
   router.use(createCatalogueRouter(catalogueService));

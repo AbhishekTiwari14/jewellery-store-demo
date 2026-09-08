@@ -20,6 +20,10 @@ import {
 } from "./routes/health-routes.js";
 import { createApiRouter } from "./routes/index.js";
 import type { PublicBrandConfigLoader } from "./services/brand-config-service.js";
+import type {
+  PublicStorefrontMerchandisingLoader,
+  StorefrontConfigServicePort,
+} from "./services/storefront-config-service.js";
 import type { PublicCatalogueServicePort } from "./services/catalogue-service.js";
 import type { CartServicePort } from "./services/cart-service.js";
 import type { CheckoutServicePort } from "./services/checkout-service.js";
@@ -65,7 +69,9 @@ type CreateAppOptions = Readonly<{
   emailProvider?: EmailProvider;
   inventoryService?: InventoryServicePort;
   loadBrandConfig?: PublicBrandConfigLoader;
+  loadStorefrontMerchandising?: PublicStorefrontMerchandisingLoader;
   mediaService?: MediaServicePort;
+  storefrontConfigService?: StorefrontConfigServicePort;
   logger?: Logger;
   razorpayWebhookService?: RazorpayWebhookServicePort;
 }>;
@@ -197,7 +203,16 @@ export function createApp(
       ...(options.loadBrandConfig === undefined
         ? {}
         : { loadBrandConfig: options.loadBrandConfig }),
+      ...(options.loadStorefrontMerchandising === undefined
+        ? {}
+        : {
+            loadStorefrontMerchandising:
+              options.loadStorefrontMerchandising,
+          }),
       ...(options.mediaService === undefined ? {} : { mediaService: options.mediaService }),
+      ...(options.storefrontConfigService === undefined
+        ? {}
+        : { storefrontConfigService: options.storefrontConfigService }),
       ...(config.resendApiKey === undefined
         ? {}
         : { resendApiKey: config.resendApiKey }),

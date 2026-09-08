@@ -30,6 +30,7 @@ import {
   ProductModel,
   ReportModel,
   ReportDeliveryModel,
+  StorefrontConfigModel,
 } from "../models/index.js";
 import type {
   CollectionCreateInput,
@@ -119,6 +120,7 @@ const brandScopedModels = [
   ProductModel,
   ReportModel,
   ReportDeliveryModel,
+  StorefrontConfigModel,
 ] as const;
 
 export class DemoSeedRepository {

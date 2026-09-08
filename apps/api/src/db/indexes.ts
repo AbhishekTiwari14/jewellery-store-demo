@@ -26,6 +26,7 @@ import {
   RazorpayWebhookEventModel,
   ReportDeliveryModel,
   ReportModel,
+  StorefrontConfigModel,
 } from "../models/index.js";
 
 const indexCreators: readonly (() => Promise<unknown>)[] = [
@@ -56,6 +57,7 @@ const indexCreators: readonly (() => Promise<unknown>)[] = [
   () => RazorpayWebhookEventModel.createIndexes(),
   () => ReportDeliveryModel.createIndexes(),
   () => ReportModel.createIndexes(),
+  () => StorefrontConfigModel.createIndexes(),
 ];
 
 export async function createApplicationIndexes(): Promise<void> {

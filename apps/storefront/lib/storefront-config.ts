@@ -19,6 +19,7 @@ export async function fetchStorefrontConfig() {
     return await fetchPublicApi(
       "/api/v1/brand-config",
       publicStorefrontConfigSchema,
+      { revalidateSeconds: 60 },
     );
   } catch (error: unknown) {
     if (error instanceof PublicApiError) {

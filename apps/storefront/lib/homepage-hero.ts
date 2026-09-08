@@ -1,4 +1,7 @@
-import type { BrandConfig } from "@jewellery/config";
+import type {
+  BrandConfig,
+  HeroSlideConfiguration,
+} from "@jewellery/config";
 import type {
   PublicCollectionSummary,
   PublicProductCard,
@@ -9,16 +12,16 @@ export type HomepageHeroSlide = Readonly<{
   ctaLabel?: string;
   description?: string;
   eyebrow?: string;
-  href: string;
+  href?: string;
   id: string;
   image?: string;
   mobileImage?: string;
   secondaryCtaLabel?: string;
   secondaryHref?: string;
-  title: string;
+  title?: string;
 }>;
 
-type HomepageHeroInput = Readonly<{
+export type HomepageHeroInput = Readonly<{
   bestSellers: readonly PublicProductCard[];
   brand: BrandConfig;
   collections: readonly PublicCollectionSummary[];
@@ -149,4 +152,37 @@ export function createHomepageHeroSlides({
   }
 
   return slides;
+}
+
+export function resolveHomepageHeroSlides(
+  input: HomepageHeroInput,
+  configuration: Readonly<{
+    enabled: boolean;
+    slides: readonly HeroSlideConfiguration[];
+  }>,
+): readonly HomepageHeroSlide[] {
+  if (!configuration.enabled) return [];
+  if (configuration.slides.length === 0) return createHomepageHeroSlides(input);
+
+  return [...configuration.slides]
+    .filter((slide) => slide.enabled)
+    .sort(
+      (left, right) =>
+        left.order - right.order || left.id.localeCompare(right.id),
+    )
+    .map((slide) => ({
+      alt: slide.alt,
+      ...(slide.ctaLabel === undefined ? {} : { ctaLabel: slide.ctaLabel }),
+      ...(slide.description === undefined
+        ? {}
+        : { description: slide.description }),
+      ...(slide.eyebrow === undefined ? {} : { eyebrow: slide.eyebrow }),
+      ...(slide.href === undefined ? {} : { href: slide.href }),
+      id: slide.id,
+      image: slide.desktopImage,
+      ...(slide.mobileImage === undefined
+        ? {}
+        : { mobileImage: slide.mobileImage }),
+      ...(slide.heading === undefined ? {} : { title: slide.heading }),
+    }));
 }

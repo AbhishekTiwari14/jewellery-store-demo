@@ -21,7 +21,9 @@ const AUTOPLAY_DELAY_MS = 6_000;
 const SWIPE_THRESHOLD_PX = 48;
 
 type HeroCarouselProps = Readonly<{
+  autoplay?: boolean;
   demoMode: boolean;
+  intervalMs?: number;
   slides: readonly HomepageHeroSlide[];
 }>;
 
@@ -29,7 +31,12 @@ function PreviousIcon() {
   return <ArrowIcon className="hero-carousel__previous-icon" />;
 }
 
-export function HeroCarousel({ demoMode, slides }: HeroCarouselProps) {
+export function HeroCarousel({
+  autoplay = true,
+  demoMode,
+  intervalMs = AUTOPLAY_DELAY_MS,
+  slides,
+}: HeroCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [announcement, setAnnouncement] = useState("");
   const [interactionVersion, setInteractionVersion] = useState(0);
@@ -54,7 +61,7 @@ export function HeroCarousel({ demoMode, slides }: HeroCarouselProps) {
         setAnnouncement(
           nextSlide === undefined
             ? ""
-            : `Slide ${nextIndex + 1} of ${slides.length}: ${nextSlide.title}`,
+            : `Slide ${nextIndex + 1} of ${slides.length}: ${nextSlide.title ?? nextSlide.alt}`,
         );
       }
     },
@@ -92,6 +99,7 @@ export function HeroCarousel({ demoMode, slides }: HeroCarouselProps) {
 
   useEffect(() => {
     const isPaused =
+      !autoplay ||
       isFocusWithin ||
       isHovered ||
       isPointerInteracting ||
@@ -101,17 +109,19 @@ export function HeroCarousel({ demoMode, slides }: HeroCarouselProps) {
 
     const timeoutId = window.setTimeout(() => {
       selectSlide(activeIndex + 1, false);
-    }, AUTOPLAY_DELAY_MS);
+    }, intervalMs);
 
     return () => {
       window.clearTimeout(timeoutId);
     };
   }, [
     activeIndex,
+    autoplay,
     interactionVersion,
     isDocumentVisible,
     isFocusWithin,
     isHovered,
+    intervalMs,
     isPointerInteracting,
     prefersReducedMotion,
     selectSlide,
@@ -198,13 +208,16 @@ export function HeroCarousel({ demoMode, slides }: HeroCarouselProps) {
                       {slide.eyebrow === undefined ? null : (
                         <Eyebrow>{slide.eyebrow}</Eyebrow>
                       )}
-                      <Heading as={index === 0 ? "h1" : "h2"}>
-                        {slide.title}
-                      </Heading>
+                      {slide.title === undefined ? null : (
+                        <Heading as={index === 0 ? "h1" : "h2"}>
+                          {slide.title}
+                        </Heading>
+                      )}
                       {slide.description === undefined ? null : (
                         <Text>{slide.description}</Text>
                       )}
-                      {slide.ctaLabel === undefined ? null : (
+                      {slide.ctaLabel === undefined ||
+                      slide.href === undefined ? null : (
                         <div className="hero__actions">
                           <Link
                             className="button button--primary"
@@ -273,7 +286,7 @@ export function HeroCarousel({ demoMode, slides }: HeroCarouselProps) {
                   <button
                     aria-controls={viewportId}
                     aria-current={index === activeIndex ? "true" : undefined}
-                    aria-label={`Show slide ${index + 1}: ${slide.title}`}
+                    aria-label={`Show slide ${index + 1}: ${slide.title ?? slide.alt}`}
                     className="hero-carousel__dot"
                     key={slide.id}
                     onClick={() => selectSlide(index, true)}

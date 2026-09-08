@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { brandFixture } from "../test/brand-fixture";
+import {
+  brandFixture,
+  merchandisingFixture,
+} from "../test/brand-fixture";
 import { fetchStorefrontConfig } from "./storefront-config";
 
 const originalApiUrl = process.env.NEXT_PUBLIC_API_URL;
@@ -21,7 +24,12 @@ describe("fetchStorefrontConfig", () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(
         JSON.stringify({
-          data: { brand: brandFixture, demoMode: true, paymentMode: "demo" },
+          data: {
+            brand: brandFixture,
+            demoMode: true,
+            merchandising: merchandisingFixture,
+            paymentMode: "demo",
+          },
           success: true,
         }),
         { headers: { "Content-Type": "application/json" }, status: 200 },
@@ -32,11 +40,12 @@ describe("fetchStorefrontConfig", () => {
     await expect(fetchStorefrontConfig()).resolves.toEqual({
       brand: brandFixture,
       demoMode: true,
+      merchandising: merchandisingFixture,
       paymentMode: "demo",
     });
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.example.test/api/v1/brand-config",
-      expect.objectContaining({ cache: "no-store" }),
+      expect.objectContaining({ next: { revalidate: 60 } }),
     );
   });
 
@@ -50,6 +59,7 @@ describe("fetchStorefrontConfig", () => {
             data: {
               brand: { ...brandFixture, paymentSecret: "must-not-be-public" },
               demoMode: true,
+              merchandising: merchandisingFixture,
               paymentMode: "demo",
             },
             success: true,

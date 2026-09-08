@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AdminSessionModel, AnalyticsEventModel, CartModel, InventoryItemModel, InventoryReservationModel, MetricRollupModel, OrderModel, ProductModel, RazorpayWebhookEventModel, ReportModel } from "./index.js";
+import { AdminSessionModel, AnalyticsEventModel, CartModel, InventoryItemModel, InventoryReservationModel, MetricRollupModel, OrderModel, ProductModel, RazorpayWebhookEventModel, ReportModel, StorefrontConfigModel } from "./index.js";
 
 describe("critical query index review", () => {
   it.each([
@@ -14,6 +14,7 @@ describe("critical query index review", () => {
     [MetricRollupModel, ["metric_rollup_daily_unique", "metric_rollup_brand_day"]],
     [ReportModel, ["report_period_unique", "report_status_created"]],
     [RazorpayWebhookEventModel, ["razorpay_event_id_unique", "razorpay_event_status_received"]],
+    [StorefrontConfigModel, ["storefront_config_brand_unique"]],
   ] as const)("keeps reviewed indexes on %s", (model, expected) => {
     const names = model.schema.indexes().flatMap(([, options]) => options.name === undefined ? [] : [options.name]);
     expect(names).toEqual(expect.arrayContaining([...expected]));

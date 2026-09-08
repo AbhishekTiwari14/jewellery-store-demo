@@ -1,5 +1,9 @@
 import { ERROR_CODES } from "@jewellery/contracts";
-import { DEFAULT_STOREFRONT_CONTENT, type BrandConfig } from "@jewellery/config";
+import {
+  DEFAULT_STOREFRONT_CONTENT,
+  createDefaultStorefrontMerchandising,
+  type BrandConfig,
+} from "@jewellery/config";
 import express from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
@@ -52,11 +56,16 @@ const testBrandConfig: BrandConfig = {
   },
   timezone: "Asia/Kolkata",
 };
+const testMerchandisingConfig = createDefaultStorefrontMerchandising({
+  announcement: testBrandConfig.content.announcement,
+  contact: testBrandConfig.contact,
+});
 
 const testApp = createApp(testEnvironment, {
   databaseReadinessProbe: () => true,
   enableTestRoutes: true,
   loadBrandConfig: async () => testBrandConfig,
+  loadStorefrontMerchandising: async () => testMerchandisingConfig,
   logger: createLogger(testEnvironment),
   razorpayWebhookService: { process: async (_rawBody, headers) => ({ duplicate: false, eventId: headers.eventId, outcome: "paid" }) },
 });
@@ -105,6 +114,7 @@ describe("API foundation", () => {
       data: {
         brand: testBrandConfig,
         demoMode: false,
+        merchandising: testMerchandisingConfig,
         paymentMode: "demo",
       },
       success: true,

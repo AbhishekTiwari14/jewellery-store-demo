@@ -139,4 +139,25 @@ describe("HeroCarousel", () => {
     act(() => vi.advanceTimersByTime(12_000));
     expectActiveSlide("1 of 3");
   });
+
+  it("honours disabled autoplay and a configured interval", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(
+      <HeroCarousel autoplay={false} demoMode={false} slides={slides} />,
+    );
+
+    act(() => vi.advanceTimersByTime(10_000));
+    expectActiveSlide("1 of 3");
+
+    rerender(
+      <HeroCarousel
+        autoplay
+        demoMode={false}
+        intervalMs={5_000}
+        slides={slides}
+      />,
+    );
+    act(() => vi.advanceTimersByTime(5_000));
+    expectActiveSlide("2 of 3");
+  });
 });

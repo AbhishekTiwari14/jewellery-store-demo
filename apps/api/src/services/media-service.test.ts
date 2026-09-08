@@ -1,6 +1,8 @@
 import { Types } from "mongoose";
 import { describe, expect, it } from "vitest";
 
+import type { MediaUploadQuery } from "@jewellery/contracts";
+
 import type { MediaRepositoryPort, StoredMediaAsset } from "../repositories/media-repository.js";
 import type { AdminAuthenticatedPrincipal } from "./admin-auth-service.js";
 import { MediaService } from "./media-service.js";
@@ -33,7 +35,7 @@ class FakeMediaRepository implements MediaRepositoryPort {
   public createFailure = false;
   public deletedAt: Date | undefined;
   public referenced = false;
-  public async create(_brandId: string, _adminUserId: string, _context: "brand" | "collection" | "product", upload: StorageUpload): Promise<StoredMediaAsset> { if (this.createFailure) throw new Error("Metadata unavailable."); return { _id: assetId, publicId: "managed/public-id", url: upload.secureUrl }; }
+  public async create(_brandId: string, _adminUserId: string, _context: MediaUploadQuery["context"], upload: StorageUpload): Promise<StoredMediaAsset> { if (this.createFailure) throw new Error("Metadata unavailable."); return { _id: assetId, publicId: "managed/public-id", url: upload.secureUrl }; }
   public async findActive(requestedBrandId: string, id: string): Promise<StoredMediaAsset | null> { return requestedBrandId === brandId && id === assetId.toString() ? this.active : null; }
   public async isReferenced(): Promise<boolean> { return this.referenced; }
   public async markDeleted(requestedBrandId: string, id: string, deletedAt: Date): Promise<boolean> { if (requestedBrandId !== brandId || id !== assetId.toString() || this.active === null) return false; this.active = null; this.deletedAt = deletedAt; return true; }
@@ -46,9 +48,9 @@ describe("MediaService", () => {
     const storage = new FakeStorage();
     const service = new MediaService(storage, new FakeMediaRepository());
 
-    const result = await service.upload(principal, "product", png);
+    const result = await service.upload(principal, "storefront", png);
 
-    expect(storage.uploads).toEqual([{ folder: `jewellery/${brandId}/product`, mimeType: "image/png" }]);
+    expect(storage.uploads).toEqual([{ folder: `jewellery/${brandId}/storefront`, mimeType: "image/png" }]);
     expect(result).toMatchObject({ bytes: png.length, format: "png", mediaAssetId: assetId.toString() });
   });
 

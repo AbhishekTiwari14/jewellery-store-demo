@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { publicStorefrontMerchandisingSchema } from "./storefront-merchandising.js";
+
 const hexColourSchema = z
   .string()
   .regex(/^#[0-9a-f]{6}$/i, "Colour must be a six-digit hexadecimal value.");
@@ -160,6 +162,7 @@ export const publicStorefrontConfigSchema = z
   .object({
     brand: publicBrandConfigSchema,
     demoMode: z.boolean(),
+    merchandising: publicStorefrontMerchandisingSchema,
     paymentMode: z.enum(["demo", "razorpay_test"]),
   })
   .strict();

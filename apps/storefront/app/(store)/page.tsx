@@ -13,7 +13,7 @@ import {
   Text,
 } from "../../components/ui/primitives";
 import { getCollections, getProducts } from "../../lib/catalogue";
-import { createHomepageHeroSlides } from "../../lib/homepage-hero";
+import { resolveHomepageHeroSlides } from "../../lib/homepage-hero";
 import { getStorefrontConfig } from "../../lib/storefront-config";
 
 const featuredQuery = productListQuerySchema.parse({
@@ -39,21 +39,29 @@ export default async function StorefrontHome() {
       getProducts(bestSellerQuery),
       getProducts(newArrivalQuery),
     ]);
-  const { brand, demoMode } = storefront;
+  const { brand, demoMode, merchandising } = storefront;
   const featuredCollections = collections.items
     .filter((collection) => collection.isFeatured)
     .slice(0, 4);
-  const heroSlides = createHomepageHeroSlides({
-    bestSellers: bestSellers.items,
-    brand,
-    collections: collections.items,
-    featuredProducts: featured.items,
-    newArrivals: newArrivals.items,
-  });
+  const heroSlides = resolveHomepageHeroSlides(
+    {
+      bestSellers: bestSellers.items,
+      brand,
+      collections: collections.items,
+      featuredProducts: featured.items,
+      newArrivals: newArrivals.items,
+    },
+    merchandising.heroCarousel,
+  );
 
   return (
     <>
-      <HeroCarousel demoMode={demoMode} slides={heroSlides} />
+      <HeroCarousel
+        autoplay={merchandising.heroCarousel.autoplay}
+        demoMode={demoMode}
+        intervalMs={merchandising.heroCarousel.intervalMs}
+        slides={heroSlides}
+      />
 
       {featuredCollections.length === 0 ? null : (
         <Section className="collection-feature">

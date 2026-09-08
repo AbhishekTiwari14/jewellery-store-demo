@@ -20,3 +20,4 @@ export * from "./product.js";
 export * from "./report.js";
 export * from "./razorpay-webhook-event.js";
 export * from "./report-delivery.js";
+export * from "./storefront-config.js";
