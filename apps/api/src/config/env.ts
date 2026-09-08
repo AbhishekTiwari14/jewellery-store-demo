@@ -3,10 +3,12 @@ import { fileURLToPath } from "node:url";
 import { config as loadDotEnv } from "dotenv";
 import { z } from "zod";
 
-loadDotEnv({
-  path: fileURLToPath(new URL("../../../../.env", import.meta.url)),
-  quiet: true,
-});
+if (process.env.NODE_ENV !== "production") {
+  loadDotEnv({
+    path: fileURLToPath(new URL("../../../../.env", import.meta.url)),
+    quiet: true,
+  });
+}
 
 const nodeEnvironmentSchema = z.enum(["development", "test", "production"]);
 const logLevelSchema = z.enum(["trace", "debug", "info", "warn", "error", "fatal", "silent"]);
@@ -76,7 +78,7 @@ const rawEnvironmentSchema = z
     NODE_ENV: nodeEnvironmentSchema.default("development"),
     ORDER_ACCESS_TOKEN_SECRET: z.string().min(32).optional(),
     PAYMENT_MODE: paymentModeSchema.default("demo"),
-    PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
+    PORT: z.coerce.number().int().min(1).max(65_535).optional(),
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
     RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
     RESEND_API_KEY: z.string().trim().min(1).optional(),
@@ -96,6 +98,14 @@ const rawEnvironmentSchema = z
         code: "custom",
         message: "CORS_ALLOWED_ORIGINS must be set explicitly in production.",
         path: ["CORS_ALLOWED_ORIGINS"],
+      });
+    }
+
+    if (value.NODE_ENV === "production" && value.PORT === undefined) {
+      context.addIssue({
+        code: "custom",
+        message: "PORT must be supplied by the production container platform.",
+        path: ["PORT"],
       });
     }
 
@@ -219,7 +229,7 @@ export function parseEnvironment(input: NodeJS.ProcessEnv): ApiEnvironment {
     orderAccessTokenSecret:
       result.data.ORDER_ACCESS_TOKEN_SECRET ?? defaultOrderAccessTokenSecret,
     paymentMode: result.data.PAYMENT_MODE,
-    port: result.data.PORT,
+    port: result.data.PORT ?? 4000,
     rateLimitMax: result.data.RATE_LIMIT_MAX,
     rateLimitWindowMs: result.data.RATE_LIMIT_WINDOW_MS,
     ...(result.data.RESEND_API_KEY === undefined

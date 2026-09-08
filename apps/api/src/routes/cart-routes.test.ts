@@ -40,7 +40,7 @@ const session: CartSession = {
     subtotalPaise: 0,
   }),
   cartId,
-  expiresAt: new Date("2026-09-07T00:00:00.000Z"),
+  expiresAt: new Date("2099-09-07T00:00:00.000Z"),
 };
 
 function createService(): CartServicePort & {

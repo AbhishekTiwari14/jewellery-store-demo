@@ -44,7 +44,7 @@ async function postOrderRequest<TOutput>(
         "Content-Type": "application/json",
       },
       method: "POST",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(20_000),
     });
   } catch (error: unknown) {
     throw new PublicApiError("The order service could not be reached.", {

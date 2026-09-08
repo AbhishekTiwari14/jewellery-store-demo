@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "turbo run dev --parallel",
     "build": "turbo run build",
+    "db:indexes": "pnpm --filter api db:indexes",
     "db:reset-demo": "pnpm --filter api db:reset-demo",
     "db:seed": "pnpm --filter api db:seed",
     "lint": "turbo run lint",

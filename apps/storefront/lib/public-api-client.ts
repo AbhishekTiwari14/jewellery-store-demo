@@ -24,6 +24,10 @@ type RuntimeSchema<TOutput> = Readonly<{
   parse: (input: unknown) => TOutput;
 }>;
 
+type PublicApiFetchOptions = Readonly<{
+  revalidateSeconds?: number;
+}>;
+
 export function getPublicApiBaseUrl(): string {
   const configuredUrl = process.env.NEXT_PUBLIC_API_URL;
 
@@ -56,18 +60,23 @@ export function getPublicApiBaseUrl(): string {
 export async function fetchPublicApi<TOutput>(
   path: string,
   dataSchema: RuntimeSchema<TOutput>,
+  options: PublicApiFetchOptions = {},
 ): Promise<TOutput> {
   if (!path.startsWith("/api/v1/")) {
     throw new PublicApiError("Public API paths must remain under /api/v1/.");
   }
 
   let response: Response;
+  const cacheOptions =
+    options.revalidateSeconds === undefined
+      ? ({ cache: "no-store" } as const)
+      : ({ next: { revalidate: options.revalidateSeconds } } as const);
 
   try {
     response = await fetch(`${getPublicApiBaseUrl()}${path}`, {
-      cache: "no-store",
+      ...cacheOptions,
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(8_000),
+      signal: AbortSignal.timeout(20_000),
     });
   } catch (error: unknown) {
     throw new PublicApiError(

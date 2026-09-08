@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "db:indexes": "tsx src/scripts/ensure-indexes.ts",
     "db:reset-demo": "tsx src/scripts/reset-demo.ts",
     "db:seed": "tsx src/scripts/seed.ts",
     "dev": "tsx watch src/server.ts",

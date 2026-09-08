@@ -145,7 +145,7 @@ async function requestAdminApi<TOutput>(
   path: string,
   schema: RuntimeSchema<TOutput>,
   init: RequestInit = {},
-  timeoutMs = 8_000,
+  timeoutMs = 20_000,
 ): Promise<TOutput> {
   let response: Response;
 

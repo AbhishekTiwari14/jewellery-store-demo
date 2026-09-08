@@ -5,10 +5,11 @@ import { logger } from "./lib/logger.js";
 
 await connectToDatabase();
 
-const server = app.listen(environment.port, () => {
+const host = "0.0.0.0";
+const server = app.listen(environment.port, host, () => {
   logger.info(
-    { port: environment.port },
-    `Jewellery API listening at http://localhost:${environment.port}`,
+    { host, port: environment.port },
+    "Jewellery API is listening",
   );
 });
 

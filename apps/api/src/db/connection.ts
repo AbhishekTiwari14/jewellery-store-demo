@@ -41,9 +41,11 @@ export async function connectToDatabase(
   ) {
     connectionCache.uri = uri;
     connectionCache.promise = mongoose.connect(uri, {
-      autoIndex: true,
+      autoIndex: environment.nodeEnvironment !== "production",
       bufferCommands: false,
-      maxPoolSize: 10,
+      maxIdleTimeMS: 60_000,
+      maxPoolSize: 5,
+      minPoolSize: 0,
       serverSelectionTimeoutMS: 10_000,
     });
   }

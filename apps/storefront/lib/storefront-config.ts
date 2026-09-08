@@ -1,4 +1,5 @@
 import { publicStorefrontConfigSchema } from "@jewellery/config";
+import { connection } from "next/server";
 import { cache } from "react";
 
 import { fetchPublicApi, PublicApiError } from "./public-api-client";
@@ -36,4 +37,9 @@ export async function fetchStorefrontConfig() {
   }
 }
 
-export const getStorefrontConfig = cache(fetchStorefrontConfig);
+async function fetchRequestStorefrontConfig() {
+  await connection();
+  return fetchStorefrontConfig();
+}
+
+export const getStorefrontConfig = cache(fetchRequestStorefrontConfig);

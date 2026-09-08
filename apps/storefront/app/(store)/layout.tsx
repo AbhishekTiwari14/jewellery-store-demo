@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
+import { unstable_rethrow } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { StorefrontShell } from "../../components/storefront-shell";
 import { getStorefrontConfig } from "../../lib/storefront-config";
 import { createBrandThemeStyle } from "../../lib/theme-style";
-
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   try {
@@ -35,6 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
       },
     };
   } catch (error: unknown) {
+    unstable_rethrow(error);
     console.error("Unable to generate storefront metadata.", error);
 
     return {

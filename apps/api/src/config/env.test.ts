@@ -59,6 +59,22 @@ describe("parseEnvironment", () => {
     expect(result.mongodbUri).toBe(
       "mongodb://127.0.0.1:27017/jewellery-commerce-demo",
     );
+    expect(result.port).toBe(4000);
+  });
+
+  it("requires the container platform to supply PORT in production", () => {
+    expect(() =>
+      parseEnvironment({
+        CORS_ALLOWED_ORIGINS: "https://store.example.test",
+        CRON_SECRET: "production-cron-secret-at-least-16",
+        MONGODB_URI: "mongodb://127.0.0.1:27017/test",
+        NODE_ENV: "production",
+        ORDER_ACCESS_TOKEN_SECRET:
+          "production-order-access-secret-at-least-32-characters",
+        STOREFRONT_URL: "https://store.example.test",
+        TRUST_PROXY_HOPS: "1",
+      }),
+    ).toThrow("PORT must be supplied by the production container platform.");
   });
 
   it("requires an explicit CORS allowlist in production", () => {

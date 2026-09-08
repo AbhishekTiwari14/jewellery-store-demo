@@ -39,6 +39,7 @@ E2E tests use an isolated in-memory MongoDB replica set and fictional fixtures. 
 
 ## Documentation
 
+- [Google Cloud Run deployment runbook](docs/cloud-run-deployment.md)
 - [Deployment and provider setup](docs/deployment.md)
 - [Architecture](docs/architecture.md)
 - [Demo walkthrough](docs/demo-walkthrough.md)

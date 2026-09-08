@@ -39,6 +39,7 @@ import type {
   InventoryItemCreateInput,
   InventoryMovementCreateInput,
 } from "./inventory-repository.js";
+import { createApplicationIndexes } from "../db/indexes.js";
 
 type BrandSeedRecord = Readonly<{
   _id: Types.ObjectId;
@@ -120,37 +121,9 @@ const brandScopedModels = [
   ReportDeliveryModel,
 ] as const;
 
-const modelInitializers: readonly (() => Promise<unknown>)[] = [
-  () => AdminAuthAuditModel.init(),
-  () => AdminCatalogueAuditModel.init(),
-  () => AdminConfigurationAuditModel.init(),
-  () => AdminOrderEventModel.init(),
-  () => AdminSessionModel.init(),
-  () => AdminUserModel.init(),
-  () => AnalyticsEventModel.init(),
-  () => BrandModel.init(),
-  () => CartModel.init(),
-  () => CouponClaimModel.init(),
-  () => CollectionModel.init(),
-  () => CustomerModel.init(),
-  () => CronRunModel.init(),
-  () => DiscountModel.init(),
-  () => EmailDeliveryModel.init(),
-  () => InsightModel.init(),
-  () => InventoryItemModel.init(),
-  () => InventoryMovementModel.init(),
-  () => InventoryReservationModel.init(),
-  () => MetricRollupModel.init(),
-  () => OrderModel.init(),
-  () => RazorpayWebhookEventModel.init(),
-  () => ProductModel.init(),
-  () => ReportModel.init(),
-  () => ReportDeliveryModel.init(),
-];
-
 export class DemoSeedRepository {
   public async ensureIndexes(): Promise<void> {
-    await Promise.all(modelInitializers.map((initialize) => initialize()));
+    await createApplicationIndexes();
   }
 
   public async resetBrandData(brandId: Types.ObjectId): Promise<void> {

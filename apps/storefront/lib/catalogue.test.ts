@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { productCardFixture } from "../test/catalogue-fixture";
 import {
   catalogueQueryToSearchParams,
+  fetchCollections,
   fetchProducts,
   parseCatalogueQuery,
 } from "./catalogue";
@@ -96,6 +97,24 @@ describe("storefront catalogue data", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.example.test/api/v1/products",
       expect.objectContaining({ cache: "no-store" }),
+    );
+  });
+
+  it("revalidates collection merchandising without caching stock-sensitive products", async () => {
+    process.env.NEXT_PUBLIC_API_URL = "https://api.example.test";
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ data: { items: [] }, success: true }), {
+        headers: { "Content-Type": "application/json" },
+        status: 200,
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await fetchCollections();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.test/api/v1/collections",
+      expect.objectContaining({ next: { revalidate: 300 } }),
     );
   });
 });

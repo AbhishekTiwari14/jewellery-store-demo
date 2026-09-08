@@ -29,7 +29,7 @@ export async function verifyRazorpayCheckout(input: RazorpayCheckoutVerification
   const body = razorpayCheckoutVerificationBodySchema.parse(input);
   let response: Response;
   try {
-    response = await fetch(`${getPublicApiBaseUrl()}/api/v1/checkout/razorpay/verify`, { body: JSON.stringify(body), credentials: "include", headers: { Accept: "application/json", "Content-Type": "application/json" }, method: "POST", signal: AbortSignal.timeout(15_000) });
+    response = await fetch(`${getPublicApiBaseUrl()}/api/v1/checkout/razorpay/verify`, { body: JSON.stringify(body), credentials: "include", headers: { Accept: "application/json", "Content-Type": "application/json" }, method: "POST", signal: AbortSignal.timeout(30_000) });
   } catch (error: unknown) {
     throw new PublicApiError("Razorpay verification could not be reached.", { cause: error });
   }
@@ -54,7 +54,7 @@ export async function submitGuestCheckout(
         "Content-Type": "application/json",
       },
       method: "POST",
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(30_000),
     });
   } catch (error: unknown) {
     throw new PublicApiError("The checkout service could not be reached.", {

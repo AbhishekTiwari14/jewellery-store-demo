@@ -23,7 +23,7 @@ async function requestCart(
         ...(options.body === undefined ? {} : { "Content-Type": "application/json" }),
       },
       method: options.method,
-      signal: AbortSignal.timeout(8_000),
+      signal: AbortSignal.timeout(20_000),
       ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
     });
   } catch (error: unknown) {

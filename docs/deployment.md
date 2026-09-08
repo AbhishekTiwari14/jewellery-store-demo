@@ -1,5 +1,7 @@
 # Zero-cost deployment and provider setup
 
+This document describes the retained Vercel alternative. For the current Cloudflare + three-service Google Cloud Run target, use the [Cloud Run deployment runbook](cloud-run-deployment.md).
+
 Create three Vercel projects from this monorepo and set Root Directory to `apps/storefront`, `apps/admin`, and `apps/api` respectively. Each application contains its own `vercel.json`. In each project's Root Directory settings, keep **Include source files outside of the Root Directory** enabled so Vercel can install and build the shared workspace packages. Vercel recommends a separate project per monorepo directory. The zero-cost target is suitable for demonstrations, not an uptime or throughput commitment.
 
 ## Environment matrix

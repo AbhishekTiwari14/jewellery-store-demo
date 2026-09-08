@@ -7,9 +7,12 @@ import {
   slugPathParametersSchema,
   type ProductListQuery,
 } from "@jewellery/contracts";
+import { connection } from "next/server";
 import { cache } from "react";
 
 import { fetchPublicApi } from "./public-api-client";
+
+const MERCHANDISING_REVALIDATE_SECONDS = 300;
 
 export type RawSearchParams = Readonly<
   Record<string, string | readonly string[] | undefined>
@@ -78,7 +81,11 @@ export function catalogueQueryToSearchParams(
 }
 
 export async function fetchCollections() {
-  return fetchPublicApi("/api/v1/collections", publicCollectionListSchema);
+  return fetchPublicApi(
+    "/api/v1/collections",
+    publicCollectionListSchema,
+    { revalidateSeconds: MERCHANDISING_REVALIDATE_SECONDS },
+  );
 }
 
 export async function fetchCollection(slug: string) {
@@ -87,6 +94,7 @@ export async function fetchCollection(slug: string) {
   return fetchPublicApi(
     `/api/v1/collections/${encodeURIComponent(params.slug)}`,
     publicCollectionDetailSchema,
+    { revalidateSeconds: MERCHANDISING_REVALIDATE_SECONDS },
   );
 }
 
@@ -106,8 +114,18 @@ export async function fetchProduct(slug: string) {
   );
 }
 
-export const getCollections = cache(fetchCollections);
-export const getCollection = cache(fetchCollection);
+const getRequestCollections = cache(async () => {
+  await connection();
+  return fetchCollections();
+});
+
+const getRequestCollection = cache(async (slug: string) => {
+  await connection();
+  return fetchCollection(slug);
+});
+
+export const getCollections = getRequestCollections;
+export const getCollection = getRequestCollection;
 export const getProduct = cache(fetchProduct);
 
 const getProductsBySearch = cache(async (search: string) => {
