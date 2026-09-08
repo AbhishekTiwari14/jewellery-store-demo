@@ -2,12 +2,10 @@ import { productListQuerySchema } from "@jewellery/contracts";
 import Link from "next/link";
 
 import { CollectionCard } from "../../components/catalogue/collection-card";
-import { ProductImage } from "../../components/catalogue/product-image";
 import { ProductSection } from "../../components/catalogue/product-section";
+import { HeroCarousel } from "../../components/home/hero-carousel";
 import { ArrowIcon } from "../../components/icons";
 import {
-  Badge,
-  ButtonLink,
   Container,
   Eyebrow,
   Heading,
@@ -15,6 +13,7 @@ import {
   Text,
 } from "../../components/ui/primitives";
 import { getCollections, getProducts } from "../../lib/catalogue";
+import { createHomepageHeroSlides } from "../../lib/homepage-hero";
 import { getStorefrontConfig } from "../../lib/storefront-config";
 
 const featuredQuery = productListQuerySchema.parse({
@@ -41,56 +40,20 @@ export default async function StorefrontHome() {
       getProducts(newArrivalQuery),
     ]);
   const { brand, demoMode } = storefront;
-  const heroCollection = collections.items[0];
   const featuredCollections = collections.items
     .filter((collection) => collection.isFeatured)
     .slice(0, 4);
+  const heroSlides = createHomepageHeroSlides({
+    bestSellers: bestSellers.items,
+    brand,
+    collections: collections.items,
+    featuredProducts: featured.items,
+    newArrivals: newArrivals.items,
+  });
 
   return (
     <>
-      <Section className="catalogue-hero" id="atelier">
-        <Container className="catalogue-hero__grid">
-          <div className="catalogue-hero__copy">
-            {demoMode ? <Badge tone="accent">Store preview</Badge> : null}
-            <Eyebrow>{brand.content.hero.eyebrow}</Eyebrow>
-            <Heading as="h1">{brand.content.hero.heading}</Heading>
-            <Text>{brand.content.hero.body}</Text>
-            <div className="hero__actions">
-              <ButtonLink
-                href={brand.content.hero.primaryCtaPath}
-              >
-                {brand.content.hero.primaryCtaLabel}
-                <ArrowIcon className="button__icon" />
-              </ButtonLink>
-              <ButtonLink href={brand.content.hero.secondaryCtaPath} variant="text">
-                {brand.content.hero.secondaryCtaLabel}
-              </ButtonLink>
-            </div>
-          </div>
-
-          <div className="catalogue-hero__visual">
-            {heroCollection?.heroImageUrl === undefined ? (
-              <div aria-hidden="true" className="catalogue-hero__placeholder" />
-            ) : (
-              <ProductImage
-                alt={`${heroCollection.name} collection`}
-                className="catalogue-hero__image"
-                eager
-                url={heroCollection.heroImageUrl}
-              />
-            )}
-            {heroCollection === undefined ? null : (
-              <Link
-                className="catalogue-hero__caption"
-                href={`/collections/${heroCollection.slug}`}
-              >
-                <span>{heroCollection.name}</span>
-                <span>{heroCollection.productCount} pieces</span>
-              </Link>
-            )}
-          </div>
-        </Container>
-      </Section>
+      <HeroCarousel demoMode={demoMode} slides={heroSlides} />
 
       {featuredCollections.length === 0 ? null : (
         <Section className="collection-feature">
