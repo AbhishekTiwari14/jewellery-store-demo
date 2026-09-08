@@ -852,11 +852,17 @@ h3.heading {
 .hero-carousel {
   position: relative;
   min-width: 0;
+  min-height: clamp(32rem, 68vh, 44rem);
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-large);
-  background: var(--surface-soft);
+  background: var(--brand-primary);
   box-shadow: var(--shadow-soft);
+}
+
+.hero-carousel__viewport,
+.hero-carousel__track {
+  min-height: inherit;
 }
 
 .hero-carousel__viewport {
@@ -870,37 +876,80 @@ h3.heading {
 }
 
 .hero-carousel__slide {
-  display: grid;
+  position: relative;
   min-width: 100%;
-  background: var(--surface-soft);
+  min-height: inherit;
+  overflow: hidden;
+  background: var(--brand-primary);
+  isolation: isolate;
+}
+
+.hero-carousel__slide::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgb(15 10 8 / 82%) 0%,
+    rgb(15 10 8 / 60%) 34%,
+    rgb(15 10 8 / 18%) 66%,
+    rgb(15 10 8 / 6%) 100%
+  );
+  content: "";
+  pointer-events: none;
 }
 
 .hero-carousel__copy {
+  position: relative;
+  z-index: 2;
   display: flex;
+  width: min(43rem, 62%);
   min-width: 0;
+  min-height: inherit;
   align-items: flex-start;
   justify-content: center;
   flex-direction: column;
   gap: clamp(0.85rem, 2.5vw, 1.45rem);
-  padding: clamp(2rem, 7vw, 4rem) clamp(1.5rem, 7vw, 4rem);
+  padding: clamp(3rem, 7vw, 6rem) clamp(2rem, 6vw, 5.5rem);
+  color: #fff;
 }
 
 .hero-carousel__copy .heading {
   max-width: 13ch;
+  color: inherit;
 }
 
 .hero-carousel__copy .body-copy {
   max-width: 34rem;
+  color: rgb(255 255 255 / 86%);
+}
+
+.hero-carousel__copy .eyebrow {
+  color: color-mix(in srgb, var(--brand-accent) 72%, white);
+}
+
+.hero-carousel__copy .button--primary {
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+  color: #211d1b;
+}
+
+.hero-carousel__copy .button--text {
+  border-bottom-color: rgb(255 255 255 / 72%);
+  color: #fff;
 }
 
 .hero-carousel__visual {
-  position: relative;
-  min-height: clamp(18rem, 68vw, 24rem);
+  position: absolute;
+  z-index: 0;
+  inset: 0;
   overflow: hidden;
   background: var(--brand-secondary);
 }
 
 .hero-carousel__picture {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -911,7 +960,6 @@ h3.heading {
   display: block;
   width: 100%;
   height: 100%;
-  min-height: inherit;
 }
 
 .hero-carousel__image {
@@ -926,14 +974,17 @@ h3.heading {
 }
 
 .hero-carousel__controls {
+  position: absolute;
+  z-index: 3;
+  right: clamp(1rem, 2vw, 1.75rem);
+  bottom: clamp(1rem, 2vw, 1.75rem);
+  left: clamp(1rem, 2vw, 1.75rem);
   display: flex;
-  min-height: 4rem;
+  min-height: 3rem;
   align-items: center;
   justify-content: space-between;
   gap: 1.25rem;
-  padding: 0.65rem 1rem;
-  border-top: 1px solid var(--line);
-  background: var(--surface-soft);
+  pointer-events: none;
 }
 
 .hero-carousel__arrow,
@@ -948,10 +999,12 @@ h3.heading {
   height: 2.65rem;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid var(--line);
+  border: 1px solid rgb(255 255 255 / 56%);
   border-radius: 50%;
-  background: transparent;
-  color: var(--brand-text);
+  background: rgb(18 12 9 / 42%);
+  color: #fff;
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
   transition:
     border-color 180ms ease,
     background 180ms ease,
@@ -959,9 +1012,9 @@ h3.heading {
 }
 
 .hero-carousel__arrow:hover {
-  border-color: var(--brand-primary);
-  background: var(--brand-primary);
-  color: var(--brand-on-primary);
+  border-color: #fff;
+  background: #fff;
+  color: #211d1b;
 }
 
 .hero-carousel__arrow svg {
@@ -978,6 +1031,7 @@ h3.heading {
   align-items: center;
   justify-content: center;
   gap: 0.65rem;
+  pointer-events: auto;
 }
 
 .hero-carousel__dot {
@@ -985,7 +1039,7 @@ h3.heading {
   height: 0.2rem;
   padding: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--brand-text) 22%, transparent);
+  background: rgb(255 255 255 / 44%);
   transition:
     width 180ms ease,
     background 180ms ease;
@@ -993,7 +1047,7 @@ h3.heading {
 
 .hero-carousel__dot[aria-current="true"] {
   width: 3rem;
-  background: var(--brand-accent);
+  background: #fff;
 }
 
 .collection-feature,
@@ -2568,25 +2622,40 @@ h3.heading {
     word-break: break-word;
   }
 
-  .hero-carousel__visual {
-    min-height: clamp(14rem, 60vw, 18rem);
-    grid-row: 1;
+  .catalogue-hero {
+    padding-top: 1rem;
+  }
+
+  .hero-carousel {
+    min-height: clamp(29rem, 128vw, 35rem);
   }
 
   .hero-carousel__copy {
-    grid-row: 2;
-    padding: 1.65rem;
+    width: 100%;
+    justify-content: flex-end;
+    padding: 2rem 1.35rem 5.75rem;
+  }
+
+  .hero-carousel__slide::after {
+    background: linear-gradient(
+      0deg,
+      rgb(12 8 7 / 88%) 0%,
+      rgb(12 8 7 / 56%) 42%,
+      rgb(12 8 7 / 8%) 76%
+    );
   }
 
   .hero-carousel__copy h1.heading,
   .hero-carousel__copy h2.heading {
-    font-size: clamp(2.65rem, 11vw, 3.45rem);
+    max-width: 12ch;
+    font-size: clamp(2.35rem, 10vw, 3.1rem);
     overflow-wrap: normal;
   }
 
   .hero-carousel__copy .body-copy {
-    font-size: 0.96rem;
-    line-height: 1.65;
+    max-width: 33ch;
+    font-size: 0.9rem;
+    line-height: 1.55;
   }
 
   .hero-carousel__copy .button--text {
@@ -2594,20 +2663,11 @@ h3.heading {
   }
 
   .hero-carousel__controls {
-    position: absolute;
-    z-index: 2;
-    top: calc(clamp(14rem, 60vw, 18rem) - 3.45rem);
+    top: auto;
     right: 0.75rem;
+    bottom: 0.8rem;
     left: 0.75rem;
     min-height: 3rem;
-    padding: 0.2rem;
-    border-top: 0;
-    background: transparent;
-  }
-
-  .hero-carousel__arrow {
-    background: color-mix(in srgb, var(--surface) 88%, transparent);
-    backdrop-filter: blur(8px);
   }
 }
 
@@ -2672,12 +2732,8 @@ h3.heading {
     min-height: min(42rem, 68vh);
   }
 
-  .hero-carousel__slide {
-    grid-template-columns: minmax(20rem, 0.9fr) minmax(28rem, 1.1fr);
-  }
-
   .hero-carousel__copy {
-    padding: clamp(2.5rem, 4vw, 3rem);
+    padding: clamp(3rem, 6vw, 5.5rem) clamp(2.5rem, 6vw, 5.5rem);
   }
 
   .hero-carousel__copy h1.heading {
@@ -2687,10 +2743,6 @@ h3.heading {
 
   .hero-carousel__copy h2.heading {
     font-size: clamp(3rem, 4vw, 4rem);
-  }
-
-  .hero-carousel__visual {
-    min-height: min(38rem, 66vh);
   }
 
   .catalogue-layout {

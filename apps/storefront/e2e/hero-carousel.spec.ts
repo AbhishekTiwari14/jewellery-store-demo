@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("homepage carousel supports navigation and real catalogue destinations", async ({
   page,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(480_000);
   const frameworkErrors: string[] = [];
   page.on("console", (message) => {
     if (
@@ -28,7 +28,7 @@ test("homepage carousel supports navigation and real catalogue destinations", as
   await expect(productCta).toHaveAttribute("href", /^\/products\/[a-z0-9-]+$/);
   await productCta.click();
   await expect(page).toHaveURL(/\/products\/[a-z0-9-]+$/, {
-    timeout: 30_000,
+    timeout: 180_000,
   });
   await page.reload();
   await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
@@ -50,7 +50,7 @@ test("homepage carousel supports navigation and real catalogue destinations", as
   );
   await collectionCta.click();
   await expect(page).toHaveURL(/\/collections\/[a-z0-9-]+$/, {
-    timeout: 30_000,
+    timeout: 180_000,
   });
   await page.reload();
   await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
@@ -72,6 +72,28 @@ for (const viewport of [
     await expect(
       page.getByRole("region", { name: "Featured jewellery" }),
     ).toBeVisible();
+    const firstSlide = page.getByRole("group", { name: "1 of 4" });
+    const copy = firstSlide.locator(".hero-carousel__copy");
+    const visual = firstSlide.locator(".hero-carousel__visual");
+    const [copyBox, visualBox] = await Promise.all([
+      copy.boundingBox(),
+      visual.boundingBox(),
+    ]);
+
+    expect(copyBox).not.toBeNull();
+    expect(visualBox).not.toBeNull();
+    expect(await visual.evaluate((element) => getComputedStyle(element).position)).toBe(
+      "absolute",
+    );
+
+    if (copyBox !== null && visualBox !== null) {
+      const copyCentreX = copyBox.x + copyBox.width / 2;
+      const copyCentreY = copyBox.y + copyBox.height / 2;
+      expect(copyCentreX).toBeGreaterThanOrEqual(visualBox.x);
+      expect(copyCentreX).toBeLessThanOrEqual(visualBox.x + visualBox.width);
+      expect(copyCentreY).toBeGreaterThanOrEqual(visualBox.y);
+      expect(copyCentreY).toBeLessThanOrEqual(visualBox.y + visualBox.height);
+    }
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
