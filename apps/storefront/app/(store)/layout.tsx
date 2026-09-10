@@ -50,11 +50,15 @@ type StoreLayoutProps = Readonly<{
 }>;
 
 export default async function StoreLayout({ children }: StoreLayoutProps) {
-  const { brand, demoMode } = await getStorefrontConfig();
+  const { brand, demoMode, merchandising } = await getStorefrontConfig();
 
   return (
     <div className="brand-theme-root" style={createBrandThemeStyle(brand.theme)}>
-      <StorefrontShell brand={brand} demoMode={demoMode}>
+      <StorefrontShell
+        brand={brand}
+        demoMode={demoMode}
+        merchandising={merchandising}
+      >
         {children}
       </StorefrontShell>
     </div>

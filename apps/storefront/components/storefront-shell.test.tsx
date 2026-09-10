@@ -6,10 +6,24 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 import { brandFixture } from "../test/brand-fixture";
 import { StorefrontShell } from "./storefront-shell";
 
+const merchandising = {
+  announcementBar: {
+    enabled: true,
+    scrolling: false,
+    speedSeconds: 30,
+    text: "Complimentary insured delivery.",
+  },
+  promoPopup: {
+    delayMs: 4_000,
+    enabled: false,
+    frequency: "once_per_session",
+  },
+} as const;
+
 describe("StorefrontShell", () => {
   it("renders configured identity, contact details, and the demo disclosure", () => {
     render(
-      <StorefrontShell brand={brandFixture} demoMode>
+      <StorefrontShell brand={brandFixture} demoMode merchandising={merchandising}>
         <p>Page content</p>
       </StorefrontShell>,
     );
@@ -24,7 +38,7 @@ describe("StorefrontShell", () => {
 
   it("does not render demo-only messaging when demo mode is disabled", () => {
     render(
-      <StorefrontShell brand={brandFixture} demoMode={false}>
+      <StorefrontShell brand={brandFixture} demoMode={false} merchandising={merchandising}>
         <p>Production content</p>
       </StorefrontShell>,
     );

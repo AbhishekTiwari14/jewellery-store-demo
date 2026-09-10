@@ -1,7 +1,10 @@
+import type { ReactEventHandler } from "react";
+
 type ProductImageProps = Readonly<{
   alt: string;
   className?: string;
   eager?: boolean;
+  onError?: ReactEventHandler<HTMLImageElement>;
   url: string;
 }>;
 
@@ -9,6 +12,7 @@ export function ProductImage({
   alt,
   className,
   eager = false,
+  onError,
   url,
 }: ProductImageProps) {
   return (
@@ -20,6 +24,7 @@ export function ProductImage({
       decoding="async"
       fetchPriority={eager ? "high" : "auto"}
       loading={eager ? "eager" : "lazy"}
+      onError={onError}
       src={url}
     />
   );

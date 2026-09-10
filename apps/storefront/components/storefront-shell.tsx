@@ -1,4 +1,7 @@
-import type { BrandConfig } from "@jewellery/config";
+import type {
+  BrandConfig,
+  PublicStorefrontMerchandising,
+} from "@jewellery/config";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -11,12 +14,18 @@ import {
 import { StorefrontHeader } from "./storefront-header";
 import { CartProvider } from "./cart/cart-provider";
 import { AnalyticsProvider } from "./analytics/analytics-provider";
+import { AnnouncementBar } from "./announcement-bar";
+import { PromotionalPopup } from "./promotional-popup";
 import { Container } from "./ui/primitives";
 
 type StorefrontShellProps = Readonly<{
   brand: BrandConfig;
   children: ReactNode;
   demoMode: boolean;
+  merchandising: Pick<
+    PublicStorefrontMerchandising,
+    "announcementBar" | "promoPopup"
+  >;
 }>;
 
 function DemoBanner() {
@@ -28,17 +37,6 @@ function DemoBanner() {
           <span aria-hidden="true">·</span>
           No real orders or payments are processed.
         </p>
-      </Container>
-    </div>
-  );
-}
-
-function AnnouncementBar({ brand }: Readonly<{ brand: BrandConfig }>) {
-  if (!brand.content.announcement.enabled) return null;
-  return (
-    <div className="announcement-bar">
-      <Container>
-        <p>{brand.content.announcement.text}</p>
       </Container>
     </div>
   );
@@ -130,6 +128,7 @@ export function StorefrontShell({
   brand,
   children,
   demoMode,
+  merchandising,
 }: StorefrontShellProps) {
   return (
     <AnalyticsProvider
@@ -143,11 +142,14 @@ export function StorefrontShell({
         Skip to content
       </a>
       {demoMode ? <DemoBanner /> : null}
-      <AnnouncementBar brand={brand} />
+      <AnnouncementBar announcement={merchandising.announcementBar} />
       <StorefrontHeader brand={brand} />
       <main id="main-content">{children}</main>
       <TrustStrip brand={brand} />
       <Footer brand={brand} demoMode={demoMode} />
+      {merchandising.promoPopup.enabled ? (
+        <PromotionalPopup popup={merchandising.promoPopup} />
+      ) : null}
       </CartProvider>
     </AnalyticsProvider>
   );

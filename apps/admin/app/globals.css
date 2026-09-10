@@ -369,6 +369,19 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
 .confirmation-dialog h2 { margin: .3rem 0; font: 500 2rem Georgia, serif; }
 .confirmation-dialog > p:not(.eyebrow) { color: var(--muted); line-height: 1.6; }
 .confirmation-dialog > div { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.2rem; }
+.storefront-promotion-page { max-width: 76rem; }
+.storefront-promotion-editor { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(1.5rem, 4vw, 4rem); }
+.storefront-promotion-editor h2 { margin: .25rem 0 .5rem; font: 500 clamp(1.55rem, 3vw, 2.25rem) Georgia, serif; }
+.storefront-promotion-editor > div:first-child > p:last-child { max-width: 34rem; color: var(--muted); line-height: 1.65; }
+.storefront-popup-upload { display: grid; align-content: start; gap: .75rem; }
+.storefront-popup-upload .text-action { justify-self: start; }
+.storefront-promotion-preview { display: grid; gap: .75rem; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid var(--line); background: var(--surface); }
+.storefront-promotion-preview__empty { margin: 0; color: var(--muted); line-height: 1.6; }
+.announcement-admin-preview { overflow: hidden; border: 1px solid var(--line); background: var(--brand-secondary, #eadfd4); color: var(--ink); padding: .8rem 1rem; text-align: center; font: 500 .85rem Georgia, serif; letter-spacing: .04em; overflow-wrap: anywhere; }
+.announcement-admin-preview.is-scrolling span { display: inline-block; padding-inline: 10%; white-space: nowrap; }
+.popup-admin-preview { position: relative; width: min(100%, 34rem); overflow: hidden; border: 1px solid var(--line); background: #eee6df; }
+.popup-admin-preview > div { min-height: clamp(18rem, 52vw, 34rem); background-position: center; background-repeat: no-repeat; background-size: contain; }
+.popup-admin-preview > span { position: absolute; top: .75rem; right: .75rem; display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: 50%; background: rgb(25 18 15 / 78%); color: white; font-size: 1.25rem; }
 .checkbox-group { display: flex; flex-wrap: wrap; gap: .75rem 1rem; border: 1px solid var(--line); padding: 1rem; }
 .checkbox-group legend { padding: 0 .4rem; color: var(--muted); font-size: .67rem; font-weight: 700; }
 .checkbox-group label { display: inline-flex; align-items: center; gap: .4rem; color: var(--ink); font-size: .7rem; }
@@ -511,6 +524,7 @@ td > small { margin-top: .3rem; color: var(--muted); font-size: .61rem; }
   .hero-slide-card > header > div:first-child { width: 100%; }
   .hero-slide-card > header h2 { white-space: normal; overflow-wrap: anywhere; }
   .hero-slide-actions { justify-content: flex-start; }
+  .storefront-promotion-editor { grid-template-columns: 1fr; }
   .insight-numbers div:nth-child(2n) { border-right: 0; }
 }
 
