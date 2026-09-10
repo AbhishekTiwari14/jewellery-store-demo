@@ -1,10 +1,11 @@
 import {
   createDefaultStorefrontMerchandising,
+  storefrontMerchandisingSchema,
   type BrandConfig,
   type StorefrontMerchandising,
 } from "@jewellery/config";
 import { Types } from "mongoose";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type {
   StorefrontConfigActor,
@@ -100,6 +101,7 @@ class FakeStorefrontConfigRepository implements StorefrontConfigRepositoryPort {
   public defaultsAvailable = true;
   public referencesExistResult = true;
   public publicReferences: StorefrontReferenceState = emptyReferences;
+  public readError: Error | undefined;
 
   public async appendUpdateAudit(actor: StorefrontConfigActor): Promise<void> {
     this.audit = actor;
@@ -110,6 +112,7 @@ class FakeStorefrontConfigRepository implements StorefrontConfigRepositoryPort {
   }
 
   public async findByBrandId(): Promise<StorefrontConfigSnapshot | null> {
+    if (this.readError !== undefined) throw this.readError;
     return this.configuration;
   }
 
@@ -149,6 +152,21 @@ describe("StorefrontConfigService", () => {
       slides: [],
     });
     expect(result.homepageSections).toHaveLength(4);
+  });
+
+  it("logs malformed stored configuration and returns safe defaults", async () => {
+    const repository = new FakeStorefrontConfigRepository();
+    repository.readError = storefrontMerchandisingSchema.safeParse({}).error;
+    const logger = { warn: vi.fn() };
+    const service = new StorefrontConfigService(repository, logger);
+
+    const result = await service.getPublicConfiguration(brand);
+
+    expect(result.heroCarousel.slides).toEqual([]);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ brandId }),
+      expect.stringContaining("safe defaults"),
+    );
   });
 
   it("normalizes hero ordering and audits a valid admin update", async () => {

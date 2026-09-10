@@ -59,6 +59,7 @@ function entitySlugs(configuration: StorefrontMerchandising): Readonly<{
   const products = new Set<string>();
   const paths = [
     ...configuration.heroCarousel.slides.map((slide) => slide.href),
+    ...configuration.heroCarousel.slides.map((slide) => slide.secondaryHref),
     configuration.announcementBar.href,
     configuration.promoPopup.href,
     ...configuration.promotionalBanners.map((banner) => banner.href),

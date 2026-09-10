@@ -64,6 +64,7 @@ function breadcrumbLabel(pathname: string): string {
   if (pathname.includes("/catalogue/collections/")) return pathname.endsWith("/new") ? "New collection" : "Edit collection";
   if (pathname === "/catalogue/collections") return "Collections";
   if (pathname === "/discounts") return "Discounts";
+  if (pathname === "/storefront/hero-carousel") return "Hero Carousel";
   if (pathname === "/content") return "Storefront content";
   if (pathname === "/settings") return "Business settings";
   if (pathname === "/analytics") return "Analytics";
@@ -184,6 +185,8 @@ export function ProtectedAdminShell({ children }: Readonly<{ children: ReactNode
             <NavigationItem currentPath={pathname} href="/insights" label="Insight inbox" onNavigate={() => setNavigationOpen(false)} permission="analytics.view" session={session} />
             <NavigationItem currentPath={pathname} href="/reports" label="Reports" onNavigate={() => setNavigationOpen(false)} permission="reports.view" session={session} />
             <NavigationItem currentPath={pathname} href="/discounts" label="Discounts" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
+            <p>Storefront</p>
+            <NavigationItem currentPath={pathname} href="/storefront/hero-carousel" label="Hero Carousel" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
             <NavigationItem currentPath={pathname} href="/content" label="Storefront content" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
             <p>Business</p>
             <NavigationItem currentPath={pathname} href="/settings" label="Settings" onNavigate={() => setNavigationOpen(false)} permission="brand.manage" session={session} />

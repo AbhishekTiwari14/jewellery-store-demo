@@ -22,6 +22,8 @@ const imageUrlSchema = z
     );
   }, "Image URLs must use HTTP or HTTPS without embedded credentials.");
 
+export const MAXIMUM_HERO_SLIDES = 6;
+
 const STATIC_STOREFRONT_PATHS = new Set([
   "/",
   "/cart",
@@ -146,6 +148,8 @@ export const heroSlideSchema = z
     id: stableIdSchema,
     mobileImage: imageUrlSchema.optional(),
     order: z.number().int().min(0).max(999),
+    secondaryCtaLabel: optionalText(80),
+    secondaryHref: storefrontHrefSchema.optional(),
   })
   .strict()
   .superRefine((slide, context) => {
@@ -156,6 +160,30 @@ export const heroSlideSchema = z
         path: slide.ctaLabel === undefined ? ["ctaLabel"] : ["href"],
       });
     }
+    if (
+      (slide.secondaryCtaLabel === undefined) !==
+      (slide.secondaryHref === undefined)
+    ) {
+      context.addIssue({
+        code: "custom",
+        message:
+          "Secondary CTA label and destination must be provided together.",
+        path:
+          slide.secondaryCtaLabel === undefined
+            ? ["secondaryCtaLabel"]
+            : ["secondaryHref"],
+      });
+    }
+    if (
+      slide.secondaryCtaLabel !== undefined &&
+      (slide.ctaLabel === undefined || slide.href === undefined)
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: "A secondary CTA requires a primary CTA.",
+        path: ["secondaryCtaLabel"],
+      });
+    }
   });
 export type HeroSlideConfiguration = z.infer<typeof heroSlideSchema>;
 
@@ -164,7 +192,7 @@ const heroCarouselSchema = z
     autoplay: z.boolean(),
     enabled: z.boolean(),
     intervalMs: z.number().int().min(5_000).max(30_000),
-    slides: z.array(heroSlideSchema).max(8),
+    slides: z.array(heroSlideSchema).max(MAXIMUM_HERO_SLIDES),
   })
   .strict()
   .superRefine((carousel, context) => {

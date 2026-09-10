@@ -9,6 +9,8 @@ import {
   type StorefrontMerchandising,
 } from "@jewellery/config";
 import { ERROR_CODES } from "@jewellery/contracts";
+import type { Logger } from "pino";
+import { ZodError } from "zod";
 
 import { AppError } from "../errors/app-error.js";
 import {
@@ -66,9 +68,19 @@ function publicHeroSlide(
   slide: HeroSlideConfiguration,
   references: StorefrontReferenceState,
 ): HeroSlideConfiguration {
-  if (destinationAvailable(slide.href, references)) return slide;
-  const { ctaLabel: _ctaLabel, href: _href, ...withoutDestination } = slide;
-  return withoutDestination;
+  const primarySafe = destinationAvailable(slide.href, references);
+  const secondarySafe = destinationAvailable(slide.secondaryHref, references);
+  const primary = primarySafe
+    ? slide
+    : (({ ctaLabel: _ctaLabel, href: _href, ...withoutDestination }) =>
+        withoutDestination)(slide);
+  if (secondarySafe && primarySafe) return primary;
+  const {
+    secondaryCtaLabel: _secondaryCtaLabel,
+    secondaryHref: _secondaryHref,
+    ...withoutSecondaryDestination
+  } = primary;
+  return withoutSecondaryDestination;
 }
 
 function sanitizePublicConfiguration(
@@ -122,12 +134,28 @@ export class StorefrontConfigService implements StorefrontConfigServicePort {
   public constructor(
     private readonly repository: StorefrontConfigRepositoryPort =
       new StorefrontConfigRepository(),
+    private readonly logger?: Pick<Logger, "warn">,
   ) {}
+
+  private async findStoredConfiguration(
+    brandId: string,
+  ): Promise<Awaited<ReturnType<StorefrontConfigRepositoryPort["findByBrandId"]>>> {
+    try {
+      return await this.repository.findByBrandId(brandId);
+    } catch (error: unknown) {
+      if (!(error instanceof ZodError)) throw error;
+      this.logger?.warn(
+        { brandId, issues: error.issues },
+        "Invalid stored storefront configuration was replaced with safe defaults.",
+      );
+      return null;
+    }
+  }
 
   public async getPublicConfiguration(
     brand: BrandConfig,
   ): Promise<PublicStorefrontMerchandising> {
-    const stored = await this.repository.findByBrandId(brand.brandId);
+    const stored = await this.findStoredConfiguration(brand.brandId);
     const configuration = normalizeStorefrontMerchandising(
       stored?.configuration,
       defaultsFromBrand(brand),
@@ -148,7 +176,7 @@ export class StorefrontConfigService implements StorefrontConfigServicePort {
   ): Promise<AdminStorefrontConfig> {
     const defaults = await this.repository.findBrandDefaults(principal.brandId);
     if (defaults === null) throw this.brandNotFound();
-    const stored = await this.repository.findByBrandId(principal.brandId);
+    const stored = await this.findStoredConfiguration(principal.brandId);
 
     return adminStorefrontConfigSchema.parse({
       brandId: principal.brandId,

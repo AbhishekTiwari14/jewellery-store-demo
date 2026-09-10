@@ -6,13 +6,14 @@ import { useState } from "react";
 import { deleteAdminMedia, uploadAdminMedia } from "../../lib/admin-api-client";
 
 type MediaUploadFieldProps = Readonly<{
+  allowDelete?: boolean;
   context: MediaUploadQuery["context"];
   disabled?: boolean;
   label: string;
   onUploaded: (url: string, replacedUrl?: string) => void;
 }>;
 
-export function MediaUploadField({ context, disabled = false, label, onUploaded }: MediaUploadFieldProps) {
+export function MediaUploadField({ allowDelete = true, context, disabled = false, label, onUploaded }: MediaUploadFieldProps) {
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string>();
   const [asset, setAsset] = useState<Readonly<{ id: string; url: string }>>();
@@ -40,7 +41,7 @@ export function MediaUploadField({ context, disabled = false, label, onUploaded 
           type="file"
         />
       </label>
-      {asset === undefined ? null : (
+      {asset === undefined || !allowDelete ? null : (
         <button
           disabled={disabled || working}
           onClick={() => {

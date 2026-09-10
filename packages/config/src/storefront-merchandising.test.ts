@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  MAXIMUM_HERO_SLIDES,
   createDefaultStorefrontMerchandising,
   normalizeStorefrontMerchandising,
   storefrontMerchandisingSchema,
@@ -113,6 +114,55 @@ describe("storefront merchandising configuration", () => {
       storefrontMerchandisingSchema.safeParse({
         ...base,
         storeMode: "live_payments",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("caps the carousel at six slides and validates paired CTA fields", () => {
+    const base = createDefaultStorefrontMerchandising(defaults);
+    const slide = (index: number) => ({
+      alt: `Campaign ${index}`,
+      desktopImage: `https://images.example.test/campaign-${index}.jpg`,
+      enabled: true,
+      id: `campaign-${index}`,
+      order: index,
+    });
+
+    expect(
+      storefrontMerchandisingSchema.safeParse({
+        ...base,
+        heroCarousel: {
+          ...base.heroCarousel,
+          slides: Array.from({ length: MAXIMUM_HERO_SLIDES }, (_, index) =>
+            slide(index),
+          ),
+        },
+      }).success,
+    ).toBe(true);
+    expect(
+      storefrontMerchandisingSchema.safeParse({
+        ...base,
+        heroCarousel: {
+          ...base.heroCarousel,
+          slides: Array.from(
+            { length: MAXIMUM_HERO_SLIDES + 1 },
+            (_, index) => slide(index),
+          ),
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      storefrontMerchandisingSchema.safeParse({
+        ...base,
+        heroCarousel: {
+          ...base.heroCarousel,
+          slides: [
+            {
+              ...slide(0),
+              ctaLabel: "Shop",
+            },
+          ],
+        },
       }).success,
     ).toBe(false);
   });

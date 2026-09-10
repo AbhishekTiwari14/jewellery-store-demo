@@ -140,7 +140,8 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   const adminReportService = options.adminReportService ?? new AdminReportService({ analytics: adminAnalyticsService, insights: adminInsightService });
   const brandConfigService = new BrandConfigService();
   const storefrontConfigService =
-    options.storefrontConfigService ?? new StorefrontConfigService();
+    options.storefrontConfigService ??
+    new StorefrontConfigService(undefined, options.logger);
   const catalogueService = options.catalogueService ?? new CatalogueService();
   const cartService = options.cartService ?? new CartService();
   const emailProvider =

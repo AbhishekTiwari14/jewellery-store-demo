@@ -110,7 +110,14 @@ const principal: AdminAuthenticatedPrincipal = {
   user: sessionView.user,
 };
 
-function auth(authorized = true): AdminAuthServicePort {
+function auth(
+  authorized = true,
+  role: AdminSessionView["user"]["role"] = sessionView.user.role,
+): AdminAuthServicePort {
+  const authenticatedPrincipal = {
+    ...principal,
+    user: { ...principal.user, role },
+  };
   return {
     authenticate: async () => {
       if (!authorized) {
@@ -120,7 +127,7 @@ function auth(authorized = true): AdminAuthServicePort {
           statusCode: 401,
         });
       }
-      return principal;
+      return authenticatedPrincipal;
     },
     auditForbidden: async () => undefined,
     login: async () => ({ opaqueToken: "a".repeat(43), session: sessionView }),
@@ -145,9 +152,10 @@ function service(): StorefrontConfigServicePort {
 function app(
   storefrontService: StorefrontConfigServicePort,
   authorized = true,
+  role: AdminSessionView["user"]["role"] = sessionView.user.role,
 ) {
   return createApp(environment, {
-    adminAuthService: auth(authorized),
+    adminAuthService: auth(authorized, role),
     databaseReadinessProbe: () => true,
     loadBrandConfig: async () => brand,
     loadStorefrontMerchandising: (publicBrand) =>
@@ -206,5 +214,16 @@ describe("storefront configuration routes", () => {
       .expect(400);
     expect(response.body.error.code).toBe(ERROR_CODES.VALIDATION_ERROR);
     expect(malformedService.updateConfiguration).not.toHaveBeenCalled();
+  });
+
+  it("forbids an authenticated admin without marketing permission", async () => {
+    const storefrontService = service();
+
+    await request(app(storefrontService, true, "viewer"))
+      .put("/api/v1/admin/storefront-config")
+      .send(configuration)
+      .expect(403);
+
+    expect(storefrontService.updateConfiguration).not.toHaveBeenCalled();
   });
 });

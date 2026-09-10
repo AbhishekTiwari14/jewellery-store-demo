@@ -1,4 +1,5 @@
 import {
+  MAXIMUM_HERO_SLIDES,
   STOREFRONT_BANNER_PLACEMENTS,
   STOREFRONT_HOME_SECTION_IDS,
   STOREFRONT_POPUP_FREQUENCIES,
@@ -25,6 +26,8 @@ const heroSlideSchema = new Schema(
     id: requiredString,
     mobileImage: optionalString,
     order: orderField,
+    secondaryCtaLabel: optionalString,
+    secondaryHref: optionalString,
   },
   { _id: false, strict: "throw" },
 );
@@ -34,7 +37,15 @@ const heroCarouselSchema = new Schema(
     autoplay: { required: true, type: Boolean },
     enabled: { required: true, type: Boolean },
     intervalMs: { max: 30_000, min: 5_000, required: true, type: Number },
-    slides: { default: () => [], type: [heroSlideSchema] },
+    slides: {
+      default: () => [],
+      type: [heroSlideSchema],
+      validate: {
+        message: `Hero carousel supports at most ${MAXIMUM_HERO_SLIDES} slides.`,
+        validator: (slides: readonly unknown[]) =>
+          slides.length <= MAXIMUM_HERO_SLIDES,
+      },
+    },
   },
   { _id: false, strict: "throw" },
 );

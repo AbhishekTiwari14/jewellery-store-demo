@@ -151,4 +151,62 @@ describe("homepage hero slides", () => {
 
     expect(slides.map((slide) => slide.id)).toEqual(["first", "later"]);
   });
+
+  it("uses the safe catalogue fallback when every configured slide is disabled", () => {
+    const input = {
+      bestSellers: [productCardFixture],
+      brand: brandFixture,
+      collections: [collectionFixture],
+      featuredProducts: [],
+      newArrivals: [],
+    };
+
+    const slides = resolveHomepageHeroSlides(input, {
+      enabled: true,
+      slides: [
+        {
+          alt: "Disabled campaign",
+          desktopImage: "https://images.example.test/disabled.jpg",
+          enabled: false,
+          id: "disabled",
+          order: 0,
+        },
+      ],
+    });
+
+    expect(slides).toEqual(createHomepageHeroSlides(input));
+  });
+
+  it("preserves configured secondary CTA fields", () => {
+    const slides = resolveHomepageHeroSlides(
+      {
+        bestSellers: [],
+        brand: brandFixture,
+        collections: [],
+        featuredProducts: [],
+        newArrivals: [],
+      },
+      {
+        enabled: true,
+        slides: [
+          {
+            alt: "Campaign",
+            ctaLabel: "Shop",
+            desktopImage: "https://images.example.test/campaign.jpg",
+            enabled: true,
+            href: "/collections",
+            id: "campaign",
+            order: 0,
+            secondaryCtaLabel: "Search",
+            secondaryHref: "/search",
+          },
+        ],
+      },
+    );
+
+    expect(slides[0]).toMatchObject({
+      secondaryCtaLabel: "Search",
+      secondaryHref: "/search",
+    });
+  });
 });

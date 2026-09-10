@@ -92,6 +92,8 @@ import {
   type DemoSimulationResult,
   mediaAssetSchema,
   mediaDeleteResultSchema,
+  publicCollectionListSchema,
+  publicProductListSchema,
   productCsvDryRunResultSchema,
   productCsvImportResultSchema,
   type MediaAsset,
@@ -99,8 +101,24 @@ import {
   type MediaUploadQuery,
   type ProductCsvDryRunResult,
   type ProductCsvImportResult,
+  type PublicCollectionSummary,
+  type PublicProductCard,
 } from "@jewellery/contracts";
-import { brandConfigurationDocumentSchema, privateBrandSettingsSchema, storefrontContentSchema, type BrandConfigurationDocument, type PrivateBrandSettings, type PrivateBrandSettingsInput, type StorefrontContent } from "@jewellery/config";
+import {
+  adminStorefrontConfigSchema,
+  brandConfigurationDocumentSchema,
+  createDefaultHomepageHeroSlides,
+  privateBrandSettingsSchema,
+  publicStorefrontConfigSchema,
+  storefrontContentSchema,
+  type AdminStorefrontConfig,
+  type BrandConfigurationDocument,
+  type HeroSlideConfiguration,
+  type PrivateBrandSettings,
+  type PrivateBrandSettingsInput,
+  type StorefrontContent,
+  type StorefrontMerchandising,
+} from "@jewellery/config";
 
 const localApiUrl = "http://localhost:4000";
 
@@ -246,6 +264,8 @@ export function saveAdminDiscount(input: AdminDiscountInput, id?: string): Promi
 export function archiveAdminDiscount(id: string): Promise<AdminDiscountDeleteResult> { return requestAdminApi(`/api/v1/admin/discounts/${encodeURIComponent(id)}`, adminDiscountDeleteResultSchema, { method: "DELETE" }); }
 export function getAdminContent(): Promise<StorefrontContent> { return requestAdminApi("/api/v1/admin/content", storefrontContentSchema); }
 export function saveAdminContent(input: StorefrontContent): Promise<StorefrontContent> { return requestAdminApi("/api/v1/admin/content", storefrontContentSchema, { body: JSON.stringify(input), method: "PUT" }); }
+export function getAdminStorefrontConfig(): Promise<AdminStorefrontConfig> { return requestAdminApi("/api/v1/admin/storefront-config", adminStorefrontConfigSchema); }
+export function saveAdminStorefrontConfig(input: StorefrontMerchandising): Promise<AdminStorefrontConfig> { return requestAdminApi("/api/v1/admin/storefront-config", adminStorefrontConfigSchema, { body: JSON.stringify(input), method: "PUT" }); }
 export function getAdminSettings(): Promise<PrivateBrandSettings> { return requestAdminApi("/api/v1/admin/settings", privateBrandSettingsSchema); }
 export function saveAdminSettings(input: PrivateBrandSettingsInput): Promise<PrivateBrandSettings> { return requestAdminApi("/api/v1/admin/settings", privateBrandSettingsSchema, { body: JSON.stringify(input), method: "PUT" }); }
 export function importBrandConfiguration(input: BrandConfigurationDocument): Promise<PrivateBrandSettings> { return requestAdminApi("/api/v1/admin/settings/import", privateBrandSettingsSchema, { body: JSON.stringify(input), method: "POST" }); }
@@ -255,6 +275,142 @@ export function importProductCsv(csv: string, dryRunToken: string): Promise<Prod
 export async function downloadProductCsv(): Promise<Readonly<{ blob: Blob; filename: string }>> { const response = await fetch(`${getApiBaseUrl()}/api/v1/admin/catalogue/products/export.csv`, { credentials: "include", signal: AbortSignal.timeout(30_000) }); if (!response.ok) throw new AdminApiError(`Product export returned HTTP ${response.status}.`, { statusCode: response.status }); const disposition = response.headers.get("content-disposition") ?? ""; return { blob: await response.blob(), filename: /filename="([^"]+)"/.exec(disposition)?.[1] ?? "products.csv" }; }
 export function uploadAdminMedia(file: File, context: MediaUploadQuery["context"]): Promise<MediaAsset> { return requestAdminApi(`/api/v1/admin/media?context=${encodeURIComponent(context)}`, mediaAssetSchema, { body: file, headers: { "Content-Type": file.type || "application/octet-stream" }, method: "POST" }, 30_000); }
 export function deleteAdminMedia(mediaAssetId: string): Promise<MediaDeleteResult> { return requestAdminApi(`/api/v1/admin/media/${encodeURIComponent(mediaAssetId)}`, mediaDeleteResultSchema, { method: "DELETE" }); }
+
+export type HeroDestinationOption = Readonly<{
+  href: string;
+  id: string;
+  label: string;
+}>;
+
+export type HeroEditorBootstrap = Readonly<{
+  collectionDestinations: readonly HeroDestinationOption[];
+  defaultSlides: readonly HeroSlideConfiguration[];
+  productDestinations: readonly HeroDestinationOption[];
+}>;
+
+function configuredDefaultSlides(
+  brand: Awaited<ReturnType<typeof getPublicStorefrontConfig>>["brand"],
+  collections: readonly PublicCollectionSummary[],
+  featuredProducts: readonly PublicProductCard[],
+  bestSellers: readonly PublicProductCard[],
+  newArrivals: readonly PublicProductCard[],
+): readonly HeroSlideConfiguration[] {
+  return createDefaultHomepageHeroSlides({
+    bestSellers,
+    brand,
+    collections,
+    featuredProducts,
+    newArrivals,
+  }).flatMap((slide, order) =>
+    slide.image === undefined
+      ? []
+      : [
+          {
+            alt: slide.alt,
+            ...(slide.ctaLabel === undefined
+              ? {}
+              : { ctaLabel: slide.ctaLabel }),
+            ...(slide.description === undefined
+              ? {}
+              : { description: slide.description }),
+            desktopImage: slide.image,
+            enabled: true,
+            ...(slide.eyebrow === undefined
+              ? {}
+              : { eyebrow: slide.eyebrow }),
+            ...(slide.href === undefined ? {} : { href: slide.href }),
+            id: slide.id,
+            ...(slide.mobileImage === undefined
+              ? {}
+              : { mobileImage: slide.mobileImage }),
+            order,
+            ...(slide.secondaryCtaLabel === undefined
+              ? {}
+              : { secondaryCtaLabel: slide.secondaryCtaLabel }),
+            ...(slide.secondaryHref === undefined
+              ? {}
+              : { secondaryHref: slide.secondaryHref }),
+            ...(slide.title === undefined ? {} : { heading: slide.title }),
+          },
+        ],
+  );
+}
+
+function getPublicStorefrontConfig() {
+  return requestAdminApi("/api/v1/brand-config", publicStorefrontConfigSchema);
+}
+
+export async function getHeroEditorBootstrap(
+  includeDefaultSlides: boolean,
+): Promise<HeroEditorBootstrap> {
+  const collectionsPromise = requestAdminApi(
+    "/api/v1/collections",
+    publicCollectionListSchema,
+  );
+  const productsPromise = requestAdminApi(
+    "/api/v1/products?pageSize=48&sort=name-asc",
+    publicProductListSchema,
+  );
+
+  if (!includeDefaultSlides) {
+    const [collections, products] = await Promise.all([
+      collectionsPromise,
+      productsPromise,
+    ]);
+    return {
+      collectionDestinations: collections.items.map((collection) => ({
+        href: `/collections/${collection.slug}`,
+        id: collection.collectionId,
+        label: collection.name,
+      })),
+      defaultSlides: [],
+      productDestinations: products.items.map((product) => ({
+        href: `/products/${product.slug}`,
+        id: product.productId,
+        label: product.name,
+      })),
+    };
+  }
+
+  const [storefront, collections, featured, bestSellers, newArrivals, products] =
+    await Promise.all([
+      getPublicStorefrontConfig(),
+      collectionsPromise,
+      requestAdminApi(
+        "/api/v1/products?featured=true&pageSize=4",
+        publicProductListSchema,
+      ),
+      requestAdminApi(
+        "/api/v1/products?badge=Bestseller&pageSize=4",
+        publicProductListSchema,
+      ),
+      requestAdminApi(
+        "/api/v1/products?badge=New&pageSize=4&sort=newest",
+        publicProductListSchema,
+      ),
+      productsPromise,
+    ]);
+
+  return {
+    collectionDestinations: collections.items.map((collection) => ({
+      href: `/collections/${collection.slug}`,
+      id: collection.collectionId,
+      label: collection.name,
+    })),
+    defaultSlides: configuredDefaultSlides(
+      storefront.brand,
+      collections.items,
+      featured.items,
+      bestSellers.items,
+      newArrivals.items,
+    ),
+    productDestinations: products.items.map((product) => ({
+      href: `/products/${product.slug}`,
+      id: product.productId,
+      label: product.name,
+    })),
+  };
+}
 
 function orderQuery(query: AdminOrderExportQuery | AdminOrderListQuery): string {
   return new URLSearchParams({
