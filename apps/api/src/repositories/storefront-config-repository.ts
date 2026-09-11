@@ -1,5 +1,5 @@
 import {
-  storefrontMerchandisingSchema,
+  parseStoredStorefrontMerchandising,
   type DefaultStorefrontMerchandisingInput,
   type StorefrontMerchandising,
 } from "@jewellery/config";
@@ -115,7 +115,7 @@ function configurationFromRecord(record: {
       storeNotice: record.storeNotice,
     }),
   ) as unknown);
-  return storefrontMerchandisingSchema.parse(serialized);
+  return parseStoredStorefrontMerchandising(serialized);
 }
 
 export class StorefrontConfigRepository

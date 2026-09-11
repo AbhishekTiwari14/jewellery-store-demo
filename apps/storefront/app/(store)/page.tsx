@@ -1,9 +1,11 @@
 import { productListQuerySchema } from "@jewellery/contracts";
 import Link from "next/link";
+import { Fragment, type ReactNode } from "react";
 
 import { CollectionCard } from "../../components/catalogue/collection-card";
 import { ProductSection } from "../../components/catalogue/product-section";
 import { HeroCarousel } from "../../components/home/hero-carousel";
+import { PromotionalBannerSlot } from "../../components/home/promotional-banner-slot";
 import { ArrowIcon } from "../../components/icons";
 import {
   Container,
@@ -15,6 +17,13 @@ import {
 import { getCollections, getProducts } from "../../lib/catalogue";
 import { resolveHomepageHeroSlides } from "../../lib/homepage-hero";
 import { getStorefrontConfig } from "../../lib/storefront-config";
+
+const sectionPlacements = {
+  best_sellers: "after_best_sellers",
+  featured_collections: "after_featured_collections",
+  featured_products: "after_featured_products",
+  new_arrivals: "after_new_arrivals",
+} as const;
 
 const featuredQuery = productListQuerySchema.parse({
   featured: "true",
@@ -53,17 +62,9 @@ export default async function StorefrontHome() {
     },
     merchandising.heroCarousel,
   );
-
-  return (
-    <>
-      <HeroCarousel
-        autoplay={merchandising.heroCarousel.autoplay}
-        demoMode={demoMode}
-        intervalMs={merchandising.heroCarousel.intervalMs}
-        slides={heroSlides}
-      />
-
-      {featuredCollections.length === 0 ? null : (
+  const sections: Record<keyof typeof sectionPlacements, ReactNode> = {
+    featured_collections:
+      featuredCollections.length === 0 ? null : (
         <Section className="collection-feature">
           <Container>
             <div className="catalogue-section__heading">
@@ -88,8 +89,8 @@ export default async function StorefrontHome() {
             </div>
           </Container>
         </Section>
-      )}
-
+      ),
+    featured_products: (
       <ProductSection
         brand={brand}
         eyebrow={brand.content.productSections.featured.eyebrow}
@@ -98,6 +99,8 @@ export default async function StorefrontHome() {
         text={brand.content.productSections.featured.body}
         title={brand.content.productSections.featured.heading}
       />
+    ),
+    best_sellers: (
       <ProductSection
         brand={brand}
         eyebrow={brand.content.productSections.bestSellers.eyebrow}
@@ -106,6 +109,8 @@ export default async function StorefrontHome() {
         text={brand.content.productSections.bestSellers.body}
         title={brand.content.productSections.bestSellers.heading}
       />
+    ),
+    new_arrivals: (
       <ProductSection
         brand={brand}
         eyebrow={brand.content.productSections.newArrivals.eyebrow}
@@ -114,6 +119,34 @@ export default async function StorefrontHome() {
         text={brand.content.productSections.newArrivals.body}
         title={brand.content.productSections.newArrivals.heading}
       />
+    ),
+  };
+  const orderedSections = [...merchandising.homepageSections].sort(
+    (left, right) =>
+      left.order - right.order || left.id.localeCompare(right.id),
+  );
+
+  return (
+    <>
+      <HeroCarousel
+        autoplay={merchandising.heroCarousel.autoplay}
+        demoMode={demoMode}
+        intervalMs={merchandising.heroCarousel.intervalMs}
+        slides={heroSlides}
+      />
+      <PromotionalBannerSlot
+        banners={merchandising.promotionalBanners}
+        placement="after_hero"
+      />
+      {orderedSections.map((section) => (
+        <Fragment key={section.id}>
+          {section.enabled ? sections[section.id] : null}
+          <PromotionalBannerSlot
+            banners={merchandising.promotionalBanners}
+            placement={sectionPlacements[section.id]}
+          />
+        </Fragment>
+      ))}
     </>
   );
 }

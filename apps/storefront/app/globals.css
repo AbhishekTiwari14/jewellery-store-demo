@@ -1090,6 +1090,42 @@ h3.heading {
   border-top: 1px solid var(--line);
 }
 
+.promotional-banner-slot {
+  border-top: 1px solid var(--line);
+  padding-block: clamp(1rem, 3vw, 2rem);
+}
+
+.promotional-banner-slot__inner {
+  display: grid;
+  gap: clamp(0.8rem, 2vw, 1.5rem);
+}
+
+.promotional-banner {
+  overflow: hidden;
+  background: var(--surface-soft);
+}
+
+.promotional-banner__link,
+.promotional-banner__picture,
+.promotional-banner__image {
+  display: block;
+  width: 100%;
+}
+
+.promotional-banner__link:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 3px;
+}
+
+.promotional-banner__picture {
+  aspect-ratio: 16 / 5;
+}
+
+.promotional-banner__image {
+  height: 100%;
+  object-fit: cover;
+}
+
 .catalogue-section:nth-of-type(even) {
   background: color-mix(in srgb, var(--surface) 45%, transparent);
 }
@@ -2760,6 +2796,10 @@ h3.heading {
     bottom: 0.8rem;
     left: 0.75rem;
     min-height: 3rem;
+  }
+
+  .promotional-banner__picture {
+    aspect-ratio: 4 / 3;
   }
 }
 

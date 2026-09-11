@@ -14,6 +14,7 @@ const imageUrlSchema = z
   .url()
   .max(2_048)
   .refine((value) => {
+    if (!URL.canParse(value)) return false;
     const url = new URL(value);
     return (
       (url.protocol === "http:" || url.protocol === "https:") &&
@@ -23,6 +24,7 @@ const imageUrlSchema = z
   }, "Image URLs must use HTTP or HTTPS without embedded credentials.");
 
 export const MAXIMUM_HERO_SLIDES = 6;
+export const MAXIMUM_PROMOTIONAL_BANNERS = 12;
 
 const STATIC_STOREFRONT_PATHS = new Set([
   "/",
@@ -259,6 +261,15 @@ const promotionalBannerSchema = z
     placement: storefrontBannerPlacementSchema,
   })
   .strict();
+export type PromotionalBannerConfiguration = z.infer<
+  typeof promotionalBannerSchema
+>;
+export type HomepageSectionConfiguration = z.infer<
+  typeof homepageSectionSchema
+>;
+export type StorefrontBannerPlacement = z.infer<
+  typeof storefrontBannerPlacementSchema
+>;
 
 const floatingContactSchema = z
   .object({
@@ -340,7 +351,9 @@ export const storefrontMerchandisingSchema = z
       STOREFRONT_HOME_SECTION_IDS.length,
     ),
     promoPopup: promoPopupSchema,
-    promotionalBanners: z.array(promotionalBannerSchema).max(12),
+    promotionalBanners: z
+      .array(promotionalBannerSchema)
+      .max(MAXIMUM_PROMOTIONAL_BANNERS),
     storeMode: storefrontStoreModeSchema,
     storeNotice: storeNoticeSchema,
   })
@@ -362,6 +375,33 @@ export const storefrontMerchandisingSchema = z
 export type StorefrontMerchandising = z.infer<
   typeof storefrontMerchandisingSchema
 >;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Stored documents may outlive a homepage section that was removed from the
+ * application allowlist. Ignore only those stale section entries while keeping
+ * every other field under the same strict validation used for admin writes.
+ */
+export function parseStoredStorefrontMerchandising(
+  value: unknown,
+): StorefrontMerchandising {
+  if (!isRecord(value) || !Array.isArray(value.homepageSections)) {
+    return storefrontMerchandisingSchema.parse(value);
+  }
+
+  const allowedSectionIds = new Set<string>(STOREFRONT_HOME_SECTION_IDS);
+  const homepageSections = value.homepageSections.filter(
+    (section) =>
+      !isRecord(section) ||
+      typeof section.id !== "string" ||
+      allowedSectionIds.has(section.id),
+  );
+
+  return storefrontMerchandisingSchema.parse({ ...value, homepageSections });
+}
 
 export const publicStorefrontMerchandisingSchema =
   storefrontMerchandisingSchema;

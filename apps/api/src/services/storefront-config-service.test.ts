@@ -250,6 +250,17 @@ describe("StorefrontConfigService", () => {
             },
           ],
         },
+        promotionalBanners: [
+          {
+            alt: "Deleted collection campaign",
+            desktopImage: "https://images.example.test/deleted-banner.jpg",
+            enabled: true,
+            href: "/collections/deleted-collection",
+            id: "deleted-collection",
+            order: 0,
+            placement: "after_hero",
+          },
+        ],
       },
       updatedAt: new Date("2026-09-09T10:00:00.000Z"),
     };
@@ -259,6 +270,7 @@ describe("StorefrontConfigService", () => {
 
     expect(result.heroCarousel.slides[0]).not.toHaveProperty("href");
     expect(result.heroCarousel.slides[0]).not.toHaveProperty("ctaLabel");
+    expect(result.promotionalBanners[0]).not.toHaveProperty("href");
     expect(result.featuredMerchandising).toEqual({
       collectionIds: [],
       productIds: [],
@@ -266,6 +278,9 @@ describe("StorefrontConfigService", () => {
     const admin = await service.getAdminConfiguration(principal);
     expect(admin.configuration.heroCarousel.slides[0]).toMatchObject({
       href: "/products/deleted-product",
+    });
+    expect(admin.configuration.promotionalBanners[0]).toMatchObject({
+      href: "/collections/deleted-collection",
     });
   });
 });
