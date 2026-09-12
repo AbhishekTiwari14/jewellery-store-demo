@@ -229,6 +229,17 @@ describe("public catalogue routes", () => {
     expect(badSlug.body.error.code).toBe(ERROR_CODES.VALIDATION_ERROR);
   });
 
+  it("accepts a bounded batch of featured product IDs and rejects duplicates", async () => {
+    let receivedQuery: ProductListQuery | undefined;
+    const app = createTestApp(createService((query) => { receivedQuery = query; }));
+    const first = "65a000000000000000000002";
+    const second = "65a000000000000000000003";
+    await request(app).get(`/api/v1/products?ids=${first},${second}&pageSize=2`).expect(200);
+    expect(receivedQuery?.ids).toEqual([first, second]);
+    const duplicate = await request(app).get(`/api/v1/products?ids=${first},${first}`).expect(400);
+    expect(duplicate.body.error.code).toBe(ERROR_CODES.VALIDATION_ERROR);
+  });
+
   it("returns public product detail without stock internals", async () => {
     const app = createTestApp(createService());
     const response = await request(app)

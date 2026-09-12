@@ -53,6 +53,15 @@ describe("catalogue contracts", () => {
     });
   });
 
+  it("validates bounded, unique product ID batches", () => {
+    const first = "65a000000000000000000001";
+    const second = "65a000000000000000000002";
+    expect(productListQuerySchema.parse({ ids: `${first},${second}` }).ids).toEqual([first, second]);
+    expect(() => productListQuerySchema.parse({ ids: `${first},${first}` })).toThrow();
+    expect(() => productListQuerySchema.parse({ ids: "not-an-id" })).toThrow();
+    expect(() => productListQuerySchema.parse({ ids: first, q: "ring" })).toThrow();
+  });
+
   it("validates slugs and strips no private product fields", () => {
     expect(slugPathParametersSchema.parse({ slug: "moonstone-ring" })).toEqual({
       slug: "moonstone-ring",

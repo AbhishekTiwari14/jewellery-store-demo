@@ -71,6 +71,7 @@ export function catalogueQueryToSearchParams(
     params.set("maxPricePaise", String(query.maxPricePaise));
   }
   if (query.inStock !== undefined) params.set("inStock", String(query.inStock));
+  if (query.ids !== undefined) params.set("ids", query.ids.join(","));
   if (query.featured !== undefined) params.set("featured", String(query.featured));
   if (query.badge !== undefined) params.set("badge", query.badge);
   if (query.page !== 1) params.set("page", String(query.page));

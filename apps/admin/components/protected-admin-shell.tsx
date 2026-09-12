@@ -68,6 +68,7 @@ function breadcrumbLabel(pathname: string): string {
   if (pathname === "/storefront/announcement-bar") return "Announcement Bar";
   if (pathname === "/storefront/promotional-popup") return "Promotional Popup";
   if (pathname === "/storefront/homepage-layout") return "Homepage Layout";
+  if (pathname === "/storefront/featured-content") return "Featured Content";
   if (pathname === "/content") return "Storefront content";
   if (pathname === "/settings") return "Business settings";
   if (pathname === "/analytics") return "Analytics";
@@ -193,6 +194,7 @@ export function ProtectedAdminShell({ children }: Readonly<{ children: ReactNode
             <NavigationItem currentPath={pathname} href="/storefront/announcement-bar" label="Announcement Bar" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
             <NavigationItem currentPath={pathname} href="/storefront/promotional-popup" label="Promotional Popup" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
             <NavigationItem currentPath={pathname} href="/storefront/homepage-layout" label="Homepage Layout" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
+            <NavigationItem currentPath={pathname} href="/storefront/featured-content" label="Featured Content" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
             <NavigationItem currentPath={pathname} href="/content" label="Storefront content" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
             <p>Business</p>
             <NavigationItem currentPath={pathname} href="/settings" label="Settings" onNavigate={() => setNavigationOpen(false)} permission="brand.manage" session={session} />

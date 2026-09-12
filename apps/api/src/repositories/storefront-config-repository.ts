@@ -206,11 +206,14 @@ export class StorefrontConfigRepository
           _id: { $in: collectionIds.map((id) => new Types.ObjectId(id)) },
           brandId: owner,
           deletedAt: null,
+          publishedAt: { $ne: null, $lte: new Date() },
         }),
         ProductModel.countDocuments({
           _id: { $in: productIds.map((id) => new Types.ObjectId(id)) },
           brandId: owner,
           deletedAt: null,
+          publishedAt: { $ne: null, $lte: new Date() },
+          status: "published",
         }),
         CollectionModel.countDocuments({
           brandId: owner,
@@ -244,7 +247,7 @@ export class StorefrontConfigRepository
       CollectionModel.find({
         brandId: owner,
         deletedAt: null,
-        publishedAt: { $ne: null },
+        publishedAt: { $ne: null, $lte: new Date() },
         $or: [
           { _id: { $in: collectionIds.map((id) => new Types.ObjectId(id)) } },
           { slug: { $in: slugs.collections } },
@@ -257,6 +260,7 @@ export class StorefrontConfigRepository
         brandId: owner,
         deletedAt: null,
         status: "published",
+        publishedAt: { $ne: null, $lte: new Date() },
         $or: [
           { _id: { $in: productIds.map((id) => new Types.ObjectId(id)) } },
           { slug: { $in: slugs.products } },

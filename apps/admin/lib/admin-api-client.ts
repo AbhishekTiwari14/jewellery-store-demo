@@ -266,6 +266,26 @@ export function getAdminContent(): Promise<StorefrontContent> { return requestAd
 export function saveAdminContent(input: StorefrontContent): Promise<StorefrontContent> { return requestAdminApi("/api/v1/admin/content", storefrontContentSchema, { body: JSON.stringify(input), method: "PUT" }); }
 export function getAdminStorefrontConfig(): Promise<AdminStorefrontConfig> { return requestAdminApi("/api/v1/admin/storefront-config", adminStorefrontConfigSchema); }
 export function saveAdminStorefrontConfig(input: StorefrontMerchandising): Promise<AdminStorefrontConfig> { return requestAdminApi("/api/v1/admin/storefront-config", adminStorefrontConfigSchema, { body: JSON.stringify(input), method: "PUT" }); }
+
+export async function listFeaturedCollections() {
+  return requestAdminApi("/api/v1/collections", publicCollectionListSchema);
+}
+
+export async function searchFeaturedProducts(search: string) {
+  const params = new URLSearchParams({ pageSize: "48", sort: "name-asc" });
+  if (search.trim() !== "") params.set("q", search.trim());
+  return requestAdminApi(`/api/v1/products?${params}`, publicProductListSchema);
+}
+
+export async function getFeaturedProductsByIds(ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  const params = new URLSearchParams({
+    ids: ids.join(","),
+    pageSize: String(ids.length),
+  });
+  const result = await requestAdminApi(`/api/v1/products?${params}`, publicProductListSchema);
+  return result.items;
+}
 export function getAdminSettings(): Promise<PrivateBrandSettings> { return requestAdminApi("/api/v1/admin/settings", privateBrandSettingsSchema); }
 export function saveAdminSettings(input: PrivateBrandSettingsInput): Promise<PrivateBrandSettings> { return requestAdminApi("/api/v1/admin/settings", privateBrandSettingsSchema, { body: JSON.stringify(input), method: "PUT" }); }
 export function importBrandConfiguration(input: BrandConfigurationDocument): Promise<PrivateBrandSettings> { return requestAdminApi("/api/v1/admin/settings/import", privateBrandSettingsSchema, { body: JSON.stringify(input), method: "POST" }); }

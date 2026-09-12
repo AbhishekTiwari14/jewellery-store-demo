@@ -398,6 +398,13 @@ export class PublicCatalogueRepository
       ...(input.query.featured === undefined
         ? {}
         : { isFeatured: input.query.featured }),
+      ...(input.query.ids === undefined
+        ? {}
+        : {
+            _id: mongoose.trusted({
+              $in: input.query.ids.map((id) => new Types.ObjectId(id)),
+            }),
+          }),
       ...(input.searchProductIds === undefined
         ? {}
           : {

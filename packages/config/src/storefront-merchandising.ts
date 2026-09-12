@@ -325,7 +325,7 @@ function uniqueIds(
   path: string,
 ): void {
   const ids = values.map((value) =>
-    typeof value === "string" ? value : value.id,
+    typeof value === "string" ? value.toLowerCase() : value.id,
   );
   if (new Set(ids).size !== ids.length) {
     context.addIssue({
@@ -500,8 +500,8 @@ export function normalizeStorefrontMerchandising(
   return storefrontMerchandisingSchema.parse({
     ...parsed,
     featuredMerchandising: {
-      collectionIds: [...new Set(parsed.featuredMerchandising.collectionIds)],
-      productIds: [...new Set(parsed.featuredMerchandising.productIds)],
+      collectionIds: [...new Set(parsed.featuredMerchandising.collectionIds.map((id) => id.toLowerCase()))],
+      productIds: [...new Set(parsed.featuredMerchandising.productIds.map((id) => id.toLowerCase()))],
     },
     heroCarousel: {
       ...parsed.heroCarousel,

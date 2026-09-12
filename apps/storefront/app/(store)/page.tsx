@@ -15,6 +15,7 @@ import {
   Text,
 } from "../../components/ui/primitives";
 import { getCollections, getProducts } from "../../lib/catalogue";
+import { resolveFeaturedItems } from "../../lib/homepage-featured";
 import { resolveHomepageHeroSlides } from "../../lib/homepage-hero";
 import { getStorefrontConfig } from "../../lib/storefront-config";
 
@@ -49,9 +50,25 @@ export default async function StorefrontHome() {
       getProducts(newArrivalQuery),
     ]);
   const { brand, demoMode, merchandising } = storefront;
-  const featuredCollections = collections.items
-    .filter((collection) => collection.isFeatured)
-    .slice(0, 4);
+  const featuredProductIds = merchandising.featuredMerchandising.productIds;
+  const selectedProducts = featuredProductIds.length === 0
+    ? []
+    : (await getProducts(productListQuerySchema.parse({
+        ids: featuredProductIds.join(","),
+        pageSize: String(featuredProductIds.length),
+      }))).items;
+  const featuredProducts = resolveFeaturedItems(
+    featuredProductIds,
+    selectedProducts,
+    (product) => product.productId,
+    featured.items,
+  );
+  const featuredCollections = resolveFeaturedItems(
+    merchandising.featuredMerchandising.collectionIds,
+    collections.items,
+    (collection) => collection.collectionId,
+    collections.items.filter((collection) => collection.isFeatured).slice(0, 4),
+  );
   const heroSlides = resolveHomepageHeroSlides(
     {
       bestSellers: bestSellers.items,
@@ -95,7 +112,7 @@ export default async function StorefrontHome() {
         brand={brand}
         eyebrow={brand.content.productSections.featured.eyebrow}
         href="/search?featured=true"
-        products={featured.items}
+        products={featuredProducts}
         text={brand.content.productSections.featured.body}
         title={brand.content.productSections.featured.heading}
       />

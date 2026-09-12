@@ -182,6 +182,20 @@ describe("storefront merchandising configuration", () => {
     ).toBe(false);
   });
 
+  it("rejects featured references duplicated with different ObjectId casing and normalizes saved IDs", () => {
+    const base = createDefaultStorefrontMerchandising(defaults);
+    const upper = "65A000000000000000000011";
+    const lower = upper.toLowerCase();
+    expect(storefrontMerchandisingSchema.safeParse({
+      ...base,
+      featuredMerchandising: { collectionIds: [], productIds: [upper, lower] },
+    }).success).toBe(false);
+    expect(normalizeStorefrontMerchandising({
+      ...base,
+      featuredMerchandising: { collectionIds: [upper], productIds: [upper] },
+    }, defaults).featuredMerchandising).toEqual({ collectionIds: [lower], productIds: [lower] });
+  });
+
   it("rejects duplicate banner IDs and non-allowlisted placements", () => {
     const base = createDefaultStorefrontMerchandising(defaults);
     const banner = {

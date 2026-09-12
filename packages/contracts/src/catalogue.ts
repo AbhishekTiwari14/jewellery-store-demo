@@ -197,6 +197,19 @@ const moneyQuerySchema = z
   .regex(/^\d+$/, "Expected integer paise.")
   .transform(Number)
   .pipe(z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER));
+const productIdsQuerySchema = z
+  .string()
+  .max(24 * 25)
+  .transform((value) => value.split(","))
+  .pipe(
+    z
+      .array(z.string().regex(/^[a-f\d]{24}$/i, "Expected a product ID."))
+      .min(1)
+      .max(24)
+      .refine((ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length, {
+        message: "Product IDs must be unique.",
+      }),
+  );
 
 export const slugPathParametersSchema = z.object({ slug: slugSchema }).strict();
 export type SlugPathParameters = z.infer<typeof slugPathParametersSchema>;
@@ -209,6 +222,7 @@ export const productListQuerySchema = z
     colour: optionalQueryValue(filterTextSchema),
     featured: optionalQueryValue(queryBooleanSchema),
     inStock: optionalQueryValue(queryBooleanSchema),
+    ids: optionalQueryValue(productIdsQuerySchema),
     material: optionalQueryValue(filterTextSchema),
     maxPricePaise: optionalQueryValue(moneyQuerySchema),
     minPricePaise: optionalQueryValue(moneyQuerySchema),
@@ -219,6 +233,9 @@ export const productListQuerySchema = z
   })
   .strict()
   .superRefine((query, context) => {
+    if (query.ids !== undefined && query.q !== undefined) {
+      context.addIssue({ code: "custom", message: "ID selection cannot be combined with search.", path: ["ids"] });
+    }
     if (
       query.minPricePaise !== undefined &&
       query.maxPricePaise !== undefined &&

@@ -64,6 +64,13 @@ describe("storefront catalogue data", () => {
     );
   });
 
+  it("serialises featured product IDs as one validated batch query", () => {
+    const ids = ["65a000000000000000000001", "65a000000000000000000002"];
+    const query = productListQuerySchema.parse({ ids: ids.join(","), pageSize: "2" });
+    expect(catalogueQueryToSearchParams(query).get("ids")).toBe(ids.join(","));
+    expect(catalogueQueryToSearchParams(query).get("pageSize")).toBe("2");
+  });
+
   it("validates product-list API responses before rendering", async () => {
     process.env.NEXT_PUBLIC_API_URL = "https://api.example.test";
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(

@@ -9,6 +9,7 @@ import {
 import { seedDemoData } from "../seeds/demo-seed-service.js";
 import { DEMO_TEST_OWNER_PASSWORD } from "../test-support/demo-credentials.js";
 import { CatalogueService } from "../services/catalogue-service.js";
+import { ProductModel } from "../models/index.js";
 
 let mongoServer: MongoMemoryServer | undefined;
 let catalogueService: CatalogueService;
@@ -81,5 +82,24 @@ describe("public catalogue repository and Mongo text search", () => {
     expect(detail.variants[0]).not.toHaveProperty("inventoryItemId");
     expect(detail.variants[0]).not.toHaveProperty("sku");
     expect(detail.collections[0]?.slug).toBe("celestial-lines");
+  });
+
+  it("resolves selected product IDs in one public batch and excludes archived records", async () => {
+    const all = await catalogueService.listProducts(productListQuerySchema.parse({ pageSize: "24" }));
+    const first = all.items[0];
+    const second = all.items[1];
+    expect(first).toBeDefined();
+    expect(second).toBeDefined();
+    if (first === undefined || second === undefined) return;
+    const ids = `${first.productId},${second.productId}`;
+    const selected = await catalogueService.listProducts(productListQuerySchema.parse({ ids, pageSize: "2" }));
+    expect(selected.items.map((item) => item.productId).sort()).toEqual([first.productId, second.productId].sort());
+    try {
+      await ProductModel.updateOne({ _id: first.productId }, { $set: { status: "archived" } });
+      const afterArchive = await catalogueService.listProducts(productListQuerySchema.parse({ ids, pageSize: "2" }));
+      expect(afterArchive.items.map((item) => item.productId)).toEqual([second.productId]);
+    } finally {
+      await ProductModel.updateOne({ _id: first.productId }, { $set: { status: "published" } });
+    }
   });
 });
