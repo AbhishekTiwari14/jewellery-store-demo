@@ -1,3 +1,4 @@
+import { createDefaultStorefrontMerchandising } from "@jewellery/config";
 import { productListQuerySchema } from "@jewellery/contracts";
 import { MongoMemoryServer } from "mongodb-memory-server-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -9,7 +10,10 @@ import {
 import { seedDemoData } from "../seeds/demo-seed-service.js";
 import { DEMO_TEST_OWNER_PASSWORD } from "../test-support/demo-credentials.js";
 import { CatalogueService } from "../services/catalogue-service.js";
-import { ProductModel } from "../models/index.js";
+import { CollectionModel, ProductModel, StorefrontConfigModel } from "../models/index.js";
+import { BrandConfigService } from "../services/brand-config-service.js";
+import { StorefrontConfigRepository } from "./storefront-config-repository.js";
+import { StorefrontConfigService } from "../services/storefront-config-service.js";
 
 let mongoServer: MongoMemoryServer | undefined;
 let catalogueService: CatalogueService;
@@ -100,6 +104,45 @@ describe("public catalogue repository and Mongo text search", () => {
       expect(afterArchive.items.map((item) => item.productId)).toEqual([second.productId]);
     } finally {
       await ProductModel.updateOne({ _id: first.productId }, { $set: { status: "published" } });
+    }
+  });
+
+  it("reads public merchandising after publishing product and collection references", async () => {
+    const brand = await new BrandConfigService().getPublicBrandConfig();
+    const products = await catalogueService.listProducts(productListQuerySchema.parse({ pageSize: "2" }));
+    const collections = await catalogueService.listCollections();
+    const productId = products.items[0]?.productId;
+    const collectionId = collections.items[0]?.collectionId;
+    expect(productId).toBeDefined();
+    expect(collectionId).toBeDefined();
+    if (productId === undefined || collectionId === undefined) return;
+    const repository = new StorefrontConfigRepository();
+    const defaults = createDefaultStorefrontMerchandising({
+      announcement: brand.content.announcement,
+      contact: brand.contact,
+    });
+    try {
+      await repository.upsert(brand.brandId, {
+        ...defaults,
+        featuredMerchandising: { collectionIds: [collectionId], productIds: [productId] },
+      });
+      const publicConfiguration = await new StorefrontConfigService(repository).getPublicConfiguration(brand);
+      expect(publicConfiguration.featuredMerchandising).toEqual({
+        collectionIds: [collectionId],
+        productIds: [productId],
+      });
+      await Promise.all([
+        ProductModel.updateOne({ _id: productId }, { $set: { status: "archived" } }),
+        CollectionModel.updateOne({ _id: collectionId }, { $set: { deletedAt: new Date() } }),
+      ]);
+      const filtered = await new StorefrontConfigService(repository).getPublicConfiguration(brand);
+      expect(filtered.featuredMerchandising).toEqual({ collectionIds: [], productIds: [] });
+    } finally {
+      await Promise.all([
+        ProductModel.updateOne({ _id: productId }, { $set: { status: "published" } }),
+        CollectionModel.updateOne({ _id: collectionId }, { $set: { deletedAt: null } }),
+      ]);
+      await StorefrontConfigModel.deleteOne({ brandId: brand.brandId });
     }
   });
 });

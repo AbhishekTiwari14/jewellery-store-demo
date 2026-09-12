@@ -3,7 +3,7 @@ import {
   type DefaultStorefrontMerchandisingInput,
   type StorefrontMerchandising,
 } from "@jewellery/config";
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 
 import {
   AdminConfigurationAuditModel,
@@ -203,27 +203,27 @@ export class StorefrontConfigRepository
     const [collectionIdCount, productIdCount, collectionSlugCount, productSlugCount] =
       await Promise.all([
         CollectionModel.countDocuments({
-          _id: { $in: collectionIds.map((id) => new Types.ObjectId(id)) },
+          _id: mongoose.trusted({ $in: collectionIds.map((id) => new Types.ObjectId(id)) }),
           brandId: owner,
           deletedAt: null,
-          publishedAt: { $ne: null, $lte: new Date() },
+          publishedAt: mongoose.trusted({ $ne: null, $lte: new Date() }),
         }),
         ProductModel.countDocuments({
-          _id: { $in: productIds.map((id) => new Types.ObjectId(id)) },
+          _id: mongoose.trusted({ $in: productIds.map((id) => new Types.ObjectId(id)) }),
           brandId: owner,
           deletedAt: null,
-          publishedAt: { $ne: null, $lte: new Date() },
+          publishedAt: mongoose.trusted({ $ne: null, $lte: new Date() }),
           status: "published",
         }),
         CollectionModel.countDocuments({
           brandId: owner,
           deletedAt: null,
-          slug: { $in: slugs.collections },
+          slug: mongoose.trusted({ $in: slugs.collections }),
         }),
         ProductModel.countDocuments({
           brandId: owner,
           deletedAt: null,
-          slug: { $in: slugs.products },
+          slug: mongoose.trusted({ $in: slugs.products }),
         }),
       ]);
 
@@ -247,10 +247,10 @@ export class StorefrontConfigRepository
       CollectionModel.find({
         brandId: owner,
         deletedAt: null,
-        publishedAt: { $ne: null, $lte: new Date() },
+        publishedAt: mongoose.trusted({ $ne: null, $lte: new Date() }),
         $or: [
-          { _id: { $in: collectionIds.map((id) => new Types.ObjectId(id)) } },
-          { slug: { $in: slugs.collections } },
+          { _id: mongoose.trusted({ $in: collectionIds.map((id) => new Types.ObjectId(id)) }) },
+          { slug: mongoose.trusted({ $in: slugs.collections }) },
         ],
       })
         .select("_id slug")
@@ -260,10 +260,10 @@ export class StorefrontConfigRepository
         brandId: owner,
         deletedAt: null,
         status: "published",
-        publishedAt: { $ne: null, $lte: new Date() },
+        publishedAt: mongoose.trusted({ $ne: null, $lte: new Date() }),
         $or: [
-          { _id: { $in: productIds.map((id) => new Types.ObjectId(id)) } },
-          { slug: { $in: slugs.products } },
+          { _id: mongoose.trusted({ $in: productIds.map((id) => new Types.ObjectId(id)) }) },
+          { slug: mongoose.trusted({ $in: slugs.products }) },
         ],
       })
         .select("_id slug")
