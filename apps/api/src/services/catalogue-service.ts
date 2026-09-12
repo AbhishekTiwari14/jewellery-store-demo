@@ -36,7 +36,10 @@ export interface PublicCatalogueServicePort {
   getCollection(slug: string): Promise<PublicCollectionDetail>;
   getProduct(slug: string): Promise<PublicProductDetail>;
   listCollections(): Promise<PublicCollectionList>;
-  listProducts(query: ProductListQuery): Promise<PublicProductList>;
+  listProducts(
+    query: ProductListQuery,
+    options?: Readonly<{ allowDisabledSearch?: boolean }>,
+  ): Promise<PublicProductList>;
 }
 
 export class CatalogueService implements PublicCatalogueServicePort {
@@ -89,7 +92,10 @@ export class CatalogueService implements PublicCatalogueServicePort {
     });
   }
 
-  public async listProducts(query: ProductListQuery): Promise<PublicProductList> {
+  public async listProducts(
+    query: ProductListQuery,
+    options: Readonly<{ allowDisabledSearch?: boolean }> = {},
+  ): Promise<PublicProductList> {
     const brand = await this.requireActiveBrand();
     let collectionId: string | undefined;
 
@@ -110,7 +116,7 @@ export class CatalogueService implements PublicCatalogueServicePort {
       collectionId = collection.collectionId;
     }
 
-    if (query.q !== undefined && !brand.searchEnabled) {
+    if (query.q !== undefined && !brand.searchEnabled && options.allowDisabledSearch !== true) {
       throw new AppError({
         code: ERROR_CODES.BAD_REQUEST,
         message: "Search is not enabled for this store.",

@@ -274,7 +274,7 @@ export async function listFeaturedCollections() {
 export async function searchFeaturedProducts(search: string) {
   const params = new URLSearchParams({ pageSize: "48", sort: "name-asc" });
   if (search.trim() !== "") params.set("q", search.trim());
-  return requestAdminApi(`/api/v1/products?${params}`, publicProductListSchema);
+  return requestAdminApi(`/api/v1/admin/storefront-config/featured-products?${params}`, publicProductListSchema);
 }
 
 export async function getFeaturedProductsByIds(ids: readonly string[]) {

@@ -45,11 +45,12 @@ export function createGetCollection(
 
 export function createListProducts(
   service: PublicCatalogueServicePort,
+  options?: Readonly<{ allowDisabledSearch?: boolean }>,
 ): RequestHandler {
   return asyncHandler(async (request, response) => {
     const query = getValidatedRequestInput<ProductListQuery>(request, "query");
     const body: ApiSuccess<PublicProductList> = {
-      data: await service.listProducts(query),
+      data: await service.listProducts(query, options),
       success: true,
     };
 

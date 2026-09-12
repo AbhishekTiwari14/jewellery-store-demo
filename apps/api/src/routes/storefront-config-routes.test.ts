@@ -5,6 +5,7 @@ import {
 } from "@jewellery/config";
 import {
   ERROR_CODES,
+  publicProductListSchema,
   type AdminSessionView,
 } from "@jewellery/contracts";
 import { Types } from "mongoose";
@@ -20,6 +21,7 @@ import type {
   AdminAuthServicePort,
 } from "../services/admin-auth-service.js";
 import type { StorefrontConfigServicePort } from "../services/storefront-config-service.js";
+import type { PublicCatalogueServicePort } from "../services/catalogue-service.js";
 
 const brandId = new Types.ObjectId().toString();
 const userId = new Types.ObjectId().toString();
@@ -153,6 +155,7 @@ function app(
   storefrontService: StorefrontConfigServicePort,
   authorized = true,
   role: AdminSessionView["user"]["role"] = sessionView.user.role,
+  catalogueService?: PublicCatalogueServicePort,
 ) {
   return createApp(environment, {
     adminAuthService: auth(authorized, role),
@@ -161,6 +164,7 @@ function app(
     loadStorefrontMerchandising: (publicBrand) =>
       storefrontService.getPublicConfiguration(publicBrand),
     logger: createLogger(environment),
+    ...(catalogueService === undefined ? {} : { catalogueService }),
     storefrontConfigService: storefrontService,
   });
 }
@@ -225,5 +229,26 @@ describe("storefront configuration routes", () => {
       .expect(403);
 
     expect(storefrontService.updateConfiguration).not.toHaveBeenCalled();
+  });
+
+  it("serves validated public product cards to a marketing-authorized picker", async () => {
+    const listProducts = vi.fn().mockResolvedValue(publicProductListSchema.parse({
+      facets: { categories: [], colours: [], materials: [], priceRange: null },
+      items: [],
+      pagination: { page: 1, pageSize: 48, totalItems: 0, totalPages: 0 },
+    }));
+    const catalogueService: PublicCatalogueServicePort = {
+      getCollection: async () => { throw new Error("Not used by this route."); },
+      getProduct: async () => { throw new Error("Not used by this route."); },
+      listCollections: async () => ({ items: [] }),
+      listProducts,
+    };
+    const route = "/api/v1/admin/storefront-config/featured-products?q=ring&pageSize=48";
+    const response = await request(app(service(), true, "marketing", catalogueService)).get(route).expect(200);
+    expect(response.headers["cache-control"]).toBe("no-store");
+    expect(listProducts).toHaveBeenCalledWith(expect.objectContaining({ q: "ring" }), { allowDisabledSearch: true });
+    await request(app(service(), true, "viewer", catalogueService)).get(route).expect(403);
+    await request(app(service(), false, "marketing", catalogueService)).get(route).expect(401);
+    await request(app(service(), true, "marketing", catalogueService)).get("/api/v1/admin/storefront-config/featured-products?q=ring&unknown=true").expect(400);
   });
 });

@@ -172,6 +172,10 @@ describe("CatalogueService", () => {
       code: ERROR_CODES.BAD_REQUEST,
       statusCode: 400,
     });
+    await expect(service.listProducts(
+      productListQuerySchema.parse({ q: "ring" }),
+      { allowDisabledSearch: true },
+    )).resolves.toMatchObject({ items: [expect.objectContaining({ slug: "moonstone-ring" })] });
   });
 
   it("returns not-found errors for unpublished or unknown slugs", async () => {

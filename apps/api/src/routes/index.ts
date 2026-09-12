@@ -191,7 +191,7 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   if (options.demoMode) router.use(createDemoSimulationRouter(adminAuthService, demoSimulationService));
   router.use(createMediaRouter(adminAuthService, mediaService));
   router.use(
-    createStorefrontConfigRouter(adminAuthService, storefrontConfigService),
+    createStorefrontConfigRouter(adminAuthService, storefrontConfigService, catalogueService),
   );
   router.use(
     createAdminOverviewRouter(adminAuthService, adminOverviewService),
