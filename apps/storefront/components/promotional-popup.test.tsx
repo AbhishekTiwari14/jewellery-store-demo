@@ -119,6 +119,17 @@ describe("PromotionalPopup", () => {
     expect(console.warn).toHaveBeenCalled();
   });
 
+  it("continues safely when reading the browser storage property itself throws", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(window, "sessionStorage", "get").mockImplementation(() => {
+      throw new Error("Storage access denied");
+    });
+    render(<PromotionalPopup popup={{ ...popup, delayMs: 0 }} />);
+    act(() => vi.runAllTimers());
+    expect(screen.getByRole("dialog")).toBeVisible();
+    expect(console.warn).toHaveBeenCalled();
+  });
+
   it("closes safely when the promotional image fails", () => {
     render(<PromotionalPopup popup={{ ...popup, delayMs: 0 }} />);
     act(() => vi.runAllTimers());

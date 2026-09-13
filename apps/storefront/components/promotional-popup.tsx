@@ -21,7 +21,17 @@ function campaignKey(image: string): string {
   return (hash >>> 0).toString(36);
 }
 
-function storageItem(storage: Storage, key: string): string | null {
+function browserStorage(kind: "session" | "local"): Storage | null {
+  try {
+    return kind === "session" ? window.sessionStorage : window.localStorage;
+  } catch (error: unknown) {
+    console.warn("Promotional popup browser storage is unavailable.", error);
+    return null;
+  }
+}
+
+function storageItem(storage: Storage | null, key: string): string | null {
+  if (storage === null) return null;
   try {
     return storage.getItem(key);
   } catch (error: unknown) {
@@ -30,7 +40,8 @@ function storageItem(storage: Storage, key: string): string | null {
   }
 }
 
-function writeStorageItem(storage: Storage, key: string, value: string): void {
+function writeStorageItem(storage: Storage | null, key: string, value: string): void {
+  if (storage === null) return;
   try {
     storage.setItem(key, value);
   } catch (error: unknown) {
@@ -44,9 +55,9 @@ function eligibleForDisplay(
 ): boolean {
   if (frequency === "always") return true;
   if (frequency === "once_per_session") {
-    return storageItem(window.sessionStorage, `${SESSION_STORAGE_PREFIX}${key}`) !== "shown";
+    return storageItem(browserStorage("session"), `${SESSION_STORAGE_PREFIX}${key}`) !== "shown";
   }
-  const stored = storageItem(window.localStorage, `${DAILY_STORAGE_PREFIX}${key}`);
+  const stored = storageItem(browserStorage("local"), `${DAILY_STORAGE_PREFIX}${key}`);
   if (stored === null) return true;
   const shownAt = Number(stored);
   return !Number.isFinite(shownAt) || Date.now() - shownAt >= ONE_DAY_MS;
@@ -57,9 +68,9 @@ function recordDisplay(
   key: string,
 ): void {
   if (frequency === "once_per_session") {
-    writeStorageItem(window.sessionStorage, `${SESSION_STORAGE_PREFIX}${key}`, "shown");
+    writeStorageItem(browserStorage("session"), `${SESSION_STORAGE_PREFIX}${key}`, "shown");
   } else if (frequency === "once_per_day") {
-    writeStorageItem(window.localStorage, `${DAILY_STORAGE_PREFIX}${key}`, String(Date.now()));
+    writeStorageItem(browserStorage("local"), `${DAILY_STORAGE_PREFIX}${key}`, String(Date.now()));
   }
 }
 

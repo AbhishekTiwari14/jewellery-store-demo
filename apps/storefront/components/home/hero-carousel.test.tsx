@@ -113,6 +113,14 @@ describe("HeroCarousel", () => {
     expectActiveSlide("2 of 3");
   });
 
+  it("keeps slide content and layout when a configured image fails", () => {
+    const { container } = render(<HeroCarousel demoMode={false} slides={slides.slice(0, 1)} />);
+    fireEvent.error(screen.getByAltText("A gold ring"));
+    expect(screen.getByRole("heading", { name: "Quiet forms." })).toBeVisible();
+    expect(container.querySelector(".hero-carousel__placeholder")).not.toBeNull();
+    expect(screen.queryByAltText("A gold ring")).not.toBeInTheDocument();
+  });
+
   it("autoplays, pauses on interaction and resumes with a fresh delay", () => {
     vi.useFakeTimers();
     render(<HeroCarousel demoMode={false} slides={slides} />);

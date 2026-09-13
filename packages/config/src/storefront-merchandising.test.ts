@@ -310,6 +310,14 @@ describe("storefront merchandising configuration", () => {
     ).toBe(true);
     expect(
       storefrontMerchandisingSchema.safeParse(
+        candidate("/search?collection=rings&minPricePaise=10000&maxPricePaise=500000"),
+      ).success,
+    ).toBe(true);
+    expect(
+      storefrontMerchandisingSchema.safeParse(candidate("/search?minPrice=10000")),
+    ).toMatchObject({ success: false });
+    expect(
+      storefrontMerchandisingSchema.safeParse(
         candidate("https://malicious.example/checkout"),
       ).success,
     ).toBe(false);

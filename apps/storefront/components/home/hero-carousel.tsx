@@ -45,6 +45,7 @@ export function HeroCarousel({
   const [isHovered, setIsHovered] = useState(false);
   const [isPointerInteracting, setIsPointerInteracting] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [failedImages, setFailedImages] = useState<ReadonlySet<string>>(() => new Set());
   const pointerStartX = useRef<number | undefined>(undefined);
   const viewportId = useId();
 
@@ -191,6 +192,7 @@ export function HeroCarousel({
             >
               {slides.map((slide, index) => {
                 const isActive = index === activeIndex;
+                const imageKey = `${slide.id}:${slide.image ?? ""}:${slide.mobileImage ?? ""}`;
 
                 return (
                   <article
@@ -242,7 +244,7 @@ export function HeroCarousel({
                     </div>
 
                     <div className="hero-carousel__visual">
-                      {slide.image === undefined ? (
+                      {slide.image === undefined || failedImages.has(imageKey) ? (
                         <div
                           aria-hidden="true"
                           className="hero-carousel__placeholder"
@@ -259,6 +261,7 @@ export function HeroCarousel({
                             alt={slide.alt}
                             className="hero-carousel__image"
                             eager={index === 0}
+                            onError={() => setFailedImages((current) => new Set(current).add(imageKey))}
                             url={slide.image}
                           />
                         </picture>

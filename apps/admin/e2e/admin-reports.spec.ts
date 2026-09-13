@@ -27,6 +27,7 @@ test("owner generates, opens and regenerates a stable report snapshot", async ({
   await page.getByRole("button", { name: "Generate snapshot" }).click();
   await expect(page.getByText("weekly report is ready at version 1.")).toBeVisible();
   await page.getByRole("link", { name: "Open" }).click();
+  await expect(page).toHaveURL(new RegExp(`/reports/${reportId}$`), { timeout: 30_000 });
   await expect(page.getByRole("heading", { name: /Two paid orders generated/ })).toBeVisible();
   await expect(page.getByText("Moon Ring · Small")).toBeVisible();
   await page.getByRole("button", { name: "Regenerate snapshot" }).click();
