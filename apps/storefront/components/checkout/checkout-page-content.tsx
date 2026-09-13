@@ -1,5 +1,6 @@
 "use client";
 
+import type { PublicStorefrontMerchandising } from "@jewellery/config";
 import {
   ANALYTICS_EVENT_NAMES,
 } from "@jewellery/analytics";
@@ -25,6 +26,7 @@ type CheckoutPageContentProps = Readonly<{
   locale: "en-IN";
   paymentMode?: "demo" | "razorpay_test";
   brandName?: string;
+  storeMode?: PublicStorefrontMerchandising["storeMode"];
 }>;
 
 type RazorpayInstance = Readonly<{ open(): void; on(name: "payment.failed", callback: () => void): void }>;
@@ -77,6 +79,7 @@ export function CheckoutPageContent({
   locale,
   paymentMode = "demo",
   brandName = "Jewellery store",
+  storeMode = "normal",
 }: CheckoutPageContentProps) {
   const { cart, error: cartError, isLoading, refreshCart } = useCart();
   const track = useAnalytics();
@@ -156,6 +159,10 @@ export function CheckoutPageContent({
     idempotencyKey.current = null;
     setError(null);
     setResult(null);
+  }
+
+  if (storeMode !== "normal") {
+    return <div className="checkout-state"><Heading as="h1">Online ordering is unavailable.</Heading><p>{storeMode === "catalogue" ? "Browse the catalogue and enquire about a piece instead." : "Orders are temporarily paused. Please return when ordering resumes."}</p><Link href="/collections">Explore collections</Link></div>;
   }
 
   if (paymentMode === "demo" && !demoMode) {

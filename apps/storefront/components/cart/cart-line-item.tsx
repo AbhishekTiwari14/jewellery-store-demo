@@ -13,9 +13,10 @@ type CartLineItemProps = Readonly<{
   currency: "INR";
   item: PublicCartItem;
   locale: "en-IN";
+  orderingEnabled?: boolean;
 }>;
 
-export function CartLineItem({ currency, item, locale }: CartLineItemProps) {
+export function CartLineItem({ currency, item, locale, orderingEnabled = true }: CartLineItemProps) {
   const { closeCart, isLoading, removeItem, updateItem } = useCart();
   const [quantity, setQuantity] = useState(item.quantity);
   const quantityIsValid =
@@ -68,7 +69,7 @@ export function CartLineItem({ currency, item, locale }: CartLineItemProps) {
             <input
               aria-label={`Quantity for ${item.name}`}
               aria-invalid={!quantityIsValid || undefined}
-              disabled={isLoading || item.status !== "available"}
+              disabled={!orderingEnabled || isLoading || item.status !== "available"}
               inputMode="numeric"
               max={99}
               min={1}
@@ -77,7 +78,7 @@ export function CartLineItem({ currency, item, locale }: CartLineItemProps) {
               value={quantity}
             />
           </label>
-          {quantity === item.quantity ? null : (
+          {!orderingEnabled || quantity === item.quantity ? null : (
             <Button
               disabled={isLoading || !quantityIsValid}
               onClick={() => void updateItem(item.variantId, quantity)}

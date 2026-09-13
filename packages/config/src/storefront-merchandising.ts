@@ -301,6 +301,16 @@ const floatingContactSchema = z
         path: ["defaultMessage"],
       });
     }
+    if (contact.defaultMessage !== undefined) {
+      const variables = contact.defaultMessage.match(/{{[^{}]*}}/g) ?? [];
+      if (variables.some((variable) => variable !== "{{productName}}" && variable !== "{{productUrl}}") || /{{|}}/.test(contact.defaultMessage.replace(/{{(?:productName|productUrl)}}/g, ""))) {
+        context.addIssue({
+          code: "custom",
+          message: "Only {{productName}} and {{productUrl}} template variables are supported.",
+          path: ["defaultMessage"],
+        });
+      }
+    }
   });
 
 const storeNoticeSchema = z

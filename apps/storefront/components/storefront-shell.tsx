@@ -16,7 +16,10 @@ import { CartProvider } from "./cart/cart-provider";
 import { AnalyticsProvider } from "./analytics/analytics-provider";
 import { AnnouncementBar } from "./announcement-bar";
 import { PromotionalPopup } from "./promotional-popup";
+import { FloatingContact } from "./floating-contact";
+import { StoreNotice } from "./store-notice";
 import { Container } from "./ui/primitives";
+import { createContactHref } from "../lib/contact-link";
 
 type StorefrontShellProps = Readonly<{
   brand: BrandConfig;
@@ -24,7 +27,7 @@ type StorefrontShellProps = Readonly<{
   demoMode: boolean;
   merchandising: Pick<
     PublicStorefrontMerchandising,
-    "announcementBar" | "promoPopup"
+    "announcementBar" | "floatingContact" | "promoPopup" | "storeMode" | "storeNotice"
   >;
 }>;
 
@@ -72,7 +75,7 @@ function Footer({
   const whatsappUrl =
     brand.contact.whatsappPhone === undefined
       ? undefined
-      : `https://wa.me/${brand.contact.whatsappPhone.replace(/\D/g, "")}`;
+      : createContactHref({ contact: brand.contact.whatsappPhone, enabled: true, type: "whatsapp" });
   const copyrightName = brand.legalName ?? brand.name;
 
   return (
@@ -137,19 +140,21 @@ export function StorefrontShell({
         ? {}
         : { mixpanelToken: process.env.NEXT_PUBLIC_MIXPANEL_TOKEN })}
     >
-      <CartProvider locale={brand.locale}>
+      <CartProvider locale={brand.locale} storeMode={merchandising.storeMode}>
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
       {demoMode ? <DemoBanner /> : null}
       <AnnouncementBar announcement={merchandising.announcementBar} />
       <StorefrontHeader brand={brand} />
+      <StoreNotice mode={merchandising.storeMode} notice={merchandising.storeNotice} />
       <main id="main-content">{children}</main>
       <TrustStrip brand={brand} />
       <Footer brand={brand} demoMode={demoMode} />
       {merchandising.promoPopup.enabled ? (
         <PromotionalPopup popup={merchandising.promoPopup} />
       ) : null}
+      <FloatingContact contact={merchandising.floatingContact} />
       </CartProvider>
     </AnalyticsProvider>
   );

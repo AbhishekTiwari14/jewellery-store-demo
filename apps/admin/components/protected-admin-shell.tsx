@@ -69,6 +69,9 @@ function breadcrumbLabel(pathname: string): string {
   if (pathname === "/storefront/promotional-popup") return "Promotional Popup";
   if (pathname === "/storefront/homepage-layout") return "Homepage Layout";
   if (pathname === "/storefront/featured-content") return "Featured Content";
+  if (pathname === "/storefront/floating-contact") return "Floating Contact";
+  if (pathname === "/storefront/store-notice") return "Store Notice";
+  if (pathname === "/storefront/store-mode") return "Store Mode";
   if (pathname === "/content") return "Storefront content";
   if (pathname === "/settings") return "Business settings";
   if (pathname === "/analytics") return "Analytics";
@@ -195,6 +198,9 @@ export function ProtectedAdminShell({ children }: Readonly<{ children: ReactNode
             <NavigationItem currentPath={pathname} href="/storefront/promotional-popup" label="Promotional Popup" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
             <NavigationItem currentPath={pathname} href="/storefront/homepage-layout" label="Homepage Layout" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
             <NavigationItem currentPath={pathname} href="/storefront/featured-content" label="Featured Content" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
+            <NavigationItem currentPath={pathname} href="/storefront/floating-contact" label="Floating Contact" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
+            <NavigationItem currentPath={pathname} href="/storefront/store-notice" label="Store Notice" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
+            <NavigationItem currentPath={pathname} href="/storefront/store-mode" label="Store Mode" onNavigate={() => setNavigationOpen(false)} permission="brand.manage" session={session} />
             <NavigationItem currentPath={pathname} href="/content" label="Storefront content" onNavigate={() => setNavigationOpen(false)} permission="marketing.manage" session={session} />
             <p>Business</p>
             <NavigationItem currentPath={pathname} href="/settings" label="Settings" onNavigate={() => setNavigationOpen(false)} permission="brand.manage" session={session} />

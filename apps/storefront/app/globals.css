@@ -2993,6 +2993,50 @@ h3.heading {
   justify-content: space-between;
 }
 
+.store-notice {
+  border-bottom: 1px solid var(--line);
+  background: var(--brand-secondary);
+  color: var(--brand-text);
+  font-size: .8rem;
+  line-height: 1.5;
+}
+
+.store-notice .container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .25rem .75rem;
+  padding-block: .65rem;
+  text-align: center;
+}
+
+.floating-contact {
+  position: fixed;
+  z-index: 70;
+  right: 1rem;
+  bottom: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  border: 1px solid var(--brand-text);
+  border-radius: 999px;
+  padding: .75rem 1rem;
+  background: var(--brand-text);
+  color: var(--brand-background);
+  box-shadow: 0 .4rem 1.4rem rgb(25 18 15 / 16%);
+  font-size: .76rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.floating-contact:hover { transform: translateY(-2px); }
+.floating-contact:focus-visible { outline: 3px solid var(--brand-accent); outline-offset: 3px; }
+
+@media (max-width: 42rem) {
+  .floating-contact { right: .75rem; bottom: .75rem; }
+  .brand-theme-root:has(.floating-contact) .consent-banner { bottom: 4.75rem; }
+}
+
 .consent-banner strong,
 .consent-banner p { display: block; margin: 0; }
 .consent-banner strong { font-family: var(--brand-font-heading); font-size: 1rem; }

@@ -63,6 +63,13 @@ afterEach(() => {
 });
 
 describe("guest checkout page", () => {
+  it.each(["catalogue", "orders_paused"] as const)("hides the order form in %s mode", (storeMode) => {
+    render(<CheckoutPageContent demoMode discountCodesEnabled locale="en-IN" storeMode={storeMode} />);
+    expect(screen.getByRole("heading", { name: "Online ordering is unavailable." })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Place|Pay|Complete/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("No real payment will be charged.")).not.toBeInTheDocument();
+  });
+
   it("shows the payment disclosure and submits accessible guest details", async () => {
     render(<CheckoutPageContent demoMode discountCodesEnabled locale="en-IN" />);
 

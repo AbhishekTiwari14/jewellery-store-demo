@@ -9,12 +9,12 @@ export const metadata: Metadata = {
 };
 
 export default async function CartPage() {
-  const { brand } = await getStorefrontConfig();
+  const { brand, merchandising } = await getStorefrontConfig();
 
   return (
     <Section className="cart-page">
       <Container>
-        <CartPageContent locale={brand.locale} />
+        <CartPageContent locale={brand.locale} storeMode={merchandising.storeMode} />
       </Container>
     </Section>
   );

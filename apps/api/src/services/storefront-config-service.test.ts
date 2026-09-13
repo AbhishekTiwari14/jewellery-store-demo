@@ -137,6 +137,18 @@ class FakeStorefrontConfigRepository implements StorefrontConfigRepositoryPort {
 }
 
 describe("StorefrontConfigService", () => {
+  it("requires Owner permission to change store mode but permits ordinary merchandising edits", async () => {
+    const repository = new FakeStorefrontConfigRepository();
+    const service = new StorefrontConfigService(repository);
+    const editor: AdminAuthenticatedPrincipal = { ...principal, user: { ...principal.user, role: "marketing" } };
+    const defaultsConfig = createDefaultStorefrontMerchandising(defaults);
+
+    await expect(service.updateConfiguration(editor, { ...defaultsConfig, storeMode: "catalogue" })).rejects.toMatchObject({ code: "FORBIDDEN", statusCode: 403 });
+    expect(repository.configuration).toBeNull();
+
+    const updated = await service.updateConfiguration(editor, { ...defaultsConfig, storeNotice: { enabled: true, message: "Shipping delayed" } });
+    expect(updated.configuration.storeNotice.message).toBe("Shipping delayed");
+  });
   it("returns normalized legacy-compatible defaults when no document exists", async () => {
     const service = new StorefrontConfigService(
       new FakeStorefrontConfigRepository(),

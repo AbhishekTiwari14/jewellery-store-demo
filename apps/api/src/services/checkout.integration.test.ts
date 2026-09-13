@@ -1,4 +1,5 @@
 import { MongoMemoryReplSet } from "mongodb-memory-server-core";
+import { createDefaultStorefrontMerchandising } from "@jewellery/config";
 import { Types } from "mongoose";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -22,6 +23,7 @@ import {
   InventoryReservationModel,
   OrderModel,
   ProductModel,
+  StorefrontConfigModel,
 } from "../models/index.js";
 import type {
   EmailMessage,
@@ -136,6 +138,7 @@ beforeEach(async () => {
   await ProductModel.collection.deleteMany({});
   await InventoryItemModel.collection.deleteMany({});
   await BrandModel.collection.deleteMany({});
+  await StorefrontConfigModel.collection.deleteMany({});
 
   brandId = new Types.ObjectId();
   inventoryItemId = new Types.ObjectId();
@@ -225,6 +228,36 @@ afterAll(async () => {
 });
 
 describe("guest checkout API integration", () => {
+  it("keeps an already-paid idempotent checkout readable after ordering is paused", async () => {
+    const body = checkoutBody("success", "checkout_paid_before_pause_0001");
+    const first = await postCheckout(body).expect(200);
+    const defaults = createDefaultStorefrontMerchandising({
+      announcement: { enabled: false, text: "Test announcement" },
+      contact: { email: "care@example.test", phone: "+919000000001" },
+    });
+    await StorefrontConfigModel.create({ brandId, ...defaults, storeMode: "orders_paused" });
+
+    const retry = await postCheckout(body).expect(200);
+    expect(retry.body.data.orderNumber).toBe(first.body.data.orderNumber);
+    expect(await OrderModel.countDocuments({ brandId })).toBe(1);
+  });
+
+  it.each(["catalogue", "orders_paused"] as const)("blocks cart mutations and direct checkout in %s mode", async (mode) => {
+    const defaults = createDefaultStorefrontMerchandising({
+      announcement: { enabled: false, text: "Test announcement" },
+      contact: { email: "care@example.test", phone: "+919000000001" },
+    });
+    await StorefrontConfigModel.create({ brandId, ...defaults, storeMode: mode });
+
+    await request(app).get("/api/v1/cart").set("Cookie", checkoutCookie).expect(200);
+    await request(app).post("/api/v1/cart/items").set("Cookie", checkoutCookie).send({ variantId: variantId.toString(), quantity: 1 }).expect(409);
+    await request(app).patch(`/api/v1/cart/items/${variantId}`).set("Cookie", checkoutCookie).send({ quantity: 2 }).expect(409);
+    const blocked = await postCheckout(checkoutBody("success")).expect(409);
+    expect(blocked.body.error.code).toBe("CONFLICT");
+    expect(await OrderModel.countDocuments({ brandId })).toBe(0);
+    expect(await InventoryReservationModel.countDocuments({ brandId })).toBe(0);
+    await request(app).delete(`/api/v1/cart/items/${variantId}`).set("Cookie", checkoutCookie).expect(200);
+  });
   it("stores idempotent client events with only allowlisted properties", async () => {
     const input = {
       anonymousId: "9f1522d4-29d7-4c08-af84-8aa0a3808498",

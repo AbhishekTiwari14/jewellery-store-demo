@@ -34,6 +34,13 @@ beforeEach(() => {
 });
 
 describe("persistent cart components", () => {
+  it("keeps bag review and removal available without checkout or quantity editing in catalogue mode", async () => {
+    render(<CartProvider locale="en-IN" storeMode="catalogue"><CartPageContent locale="en-IN" storeMode="catalogue" /></CartProvider>);
+    expect(await screen.findByRole("spinbutton", { name: "Quantity for Moonstone Ring" })).toBeDisabled();
+    expect(screen.queryByRole("link", { name: "Continue to checkout" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove" })).toBeEnabled();
+  });
+
   it("updates and removes a cart line using server responses", async () => {
     const user = userEvent.setup();
 

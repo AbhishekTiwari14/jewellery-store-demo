@@ -126,6 +126,7 @@ function createService(repository: CartRepositoryPort) {
   return new CartService(repository, createBrandRepository(), {
     generateCartId: () => generatedCartId,
     now: () => fixedNow,
+    orderingPolicy: { requireOrderingEnabled: async () => undefined },
   });
 }
 

@@ -19,6 +19,7 @@ import {
   type StorefrontReferenceState,
 } from "../repositories/storefront-config-repository.js";
 import type { AdminAuthenticatedPrincipal } from "./admin-auth-service.js";
+import { roleHasPermission } from "./admin-permissions.js";
 
 export type PublicStorefrontMerchandisingLoader = (
   brand: BrandConfig,
@@ -195,6 +196,15 @@ export class StorefrontConfigService implements StorefrontConfigServicePort {
   ): Promise<AdminStorefrontConfig> {
     const defaults = await this.repository.findBrandDefaults(principal.brandId);
     if (defaults === null) throw this.brandNotFound();
+    const existing = await this.findStoredConfiguration(principal.brandId);
+    const previousMode = existing?.configuration.storeMode ?? "normal";
+    if (configuration.storeMode !== previousMode && !roleHasPermission(principal.user.role, "brand.manage")) {
+      throw new AppError({
+        code: ERROR_CODES.FORBIDDEN,
+        message: "Only an owner may change the store mode.",
+        statusCode: 403,
+      });
+    }
     const normalized = normalizeStorefrontMerchandising(
       configuration,
       defaults,

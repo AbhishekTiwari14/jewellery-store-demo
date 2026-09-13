@@ -1,5 +1,7 @@
 "use client";
 
+import type { PublicStorefrontMerchandising } from "@jewellery/config";
+
 import type { PublicCart } from "@jewellery/contracts";
 import {
   createContext,
@@ -37,6 +39,7 @@ const CartContext = createContext<CartContextValue | null>(null);
 type CartProviderProps = Readonly<{
   children: ReactNode;
   locale: "en-IN";
+  storeMode?: PublicStorefrontMerchandising["storeMode"];
 }>;
 
 function errorMessage(error: unknown): string {
@@ -45,7 +48,7 @@ function errorMessage(error: unknown): string {
     : "The cart could not be updated. Please try again.";
 }
 
-export function CartProvider({ children, locale }: CartProviderProps) {
+export function CartProvider({ children, locale, storeMode = "normal" }: CartProviderProps) {
   const [cart, setCart] = useState<PublicCart | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -117,7 +120,7 @@ export function CartProvider({ children, locale }: CartProviderProps) {
   return (
     <CartContext.Provider value={value}>
       {children}
-      <CartDrawer locale={locale} />
+      <CartDrawer locale={locale} storeMode={storeMode} />
     </CartContext.Provider>
   );
 }

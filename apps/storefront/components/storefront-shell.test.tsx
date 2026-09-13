@@ -18,6 +18,9 @@ const merchandising = {
     enabled: false,
     frequency: "once_per_session",
   },
+  floatingContact: { contact: "+919000000002", enabled: false, type: "whatsapp" },
+  storeMode: "normal",
+  storeNotice: { enabled: false, message: "" },
 } as const;
 
 describe("StorefrontShell", () => {
@@ -45,5 +48,17 @@ describe("StorefrontShell", () => {
 
     expect(screen.queryByText("Demonstration store")).not.toBeInTheDocument();
     expect(screen.queryByText("Demonstration environment")).not.toBeInTheDocument();
+  });
+
+  it("shows one configured notice and a floating WhatsApp link only when enabled", () => {
+    render(<StorefrontShell brand={brandFixture} demoMode={false} merchandising={{
+      ...merchandising,
+      floatingContact: { contact: "+919876543210", defaultMessage: "Please help", enabled: true, type: "whatsapp" },
+      storeMode: "catalogue",
+      storeNotice: { enabled: true, message: "Appointments available this week." },
+    }}><p>Catalogue</p></StorefrontShell>);
+    expect(screen.getByText(/Catalogue mode: browse and enquire/)).toBeVisible();
+    expect(screen.getByText("Appointments available this week.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Chat on WhatsApp" })).toHaveAttribute("href", "https://wa.me/919876543210?text=Please%20help");
   });
 });

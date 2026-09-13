@@ -41,6 +41,7 @@ import type {
 import { DiscountService, type DiscountServicePort } from "./discount-service.js";
 import type { AnalyticsServicePort } from "./analytics-service.js";
 import { PaymentSettlementService, checkoutReservationId, type PaymentSettlementServicePort } from "./payment-settlement-service.js";
+import { StorefrontOrderingPolicy, type StorefrontOrderingPolicyPort } from "./storefront-ordering-policy.js";
 
 const RESERVATION_LIFETIME_MS = 15 * 60 * 1_000;
 const MAX_ORDER_NUMBER_ATTEMPTS = 5;
@@ -58,6 +59,7 @@ type CheckoutServiceDependencies = Readonly<{
   paymentProvider?: PaymentProvider;
   paymentMode?: "demo" | "razorpay_test";
   settlementService?: PaymentSettlementServicePort;
+  orderingPolicy?: StorefrontOrderingPolicyPort;
 }>;
 
 export interface CheckoutServicePort {
@@ -96,6 +98,7 @@ export class CheckoutService implements CheckoutServicePort {
   private readonly paymentProvider: PaymentProvider;
   private readonly paymentMode: "demo" | "razorpay_test";
   private readonly settlementService: PaymentSettlementServicePort;
+  private readonly orderingPolicy: StorefrontOrderingPolicyPort;
 
   public constructor(
     demoMode: boolean,
@@ -120,6 +123,7 @@ export class CheckoutService implements CheckoutServicePort {
       dependencies.paymentProvider ?? new DemoPaymentProvider(demoMode);
     this.paymentMode = dependencies.paymentMode ?? "demo";
     this.settlementService = dependencies.settlementService ?? new PaymentSettlementService(this.inventoryService, this.discountService, this.orderRepository, this.cartRepository, this.now);
+    this.orderingPolicy = dependencies.orderingPolicy ?? new StorefrontOrderingPolicy();
   }
 
   public async checkout(
@@ -189,6 +193,8 @@ export class CheckoutService implements CheckoutServicePort {
         return this.toResult(existing, communication);
       }
     }
+
+    await this.orderingPolicy.requireOrderingEnabled(brandId);
 
     let order: CheckoutOrderRecord;
     try {

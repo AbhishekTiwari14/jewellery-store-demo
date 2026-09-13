@@ -1,5 +1,6 @@
 "use client";
 
+import type { PublicStorefrontMerchandising } from "@jewellery/config";
 import type { PublicProductVariant } from "@jewellery/contracts";
 import { ANALYTICS_EVENT_NAMES } from "@jewellery/analytics";
 import { useMemo, useState } from "react";
@@ -8,12 +9,15 @@ import { formatMoneyPaise } from "../../lib/money";
 import { useCart } from "../cart/cart-provider";
 import { Button } from "../ui/primitives";
 import { useAnalytics } from "../analytics/analytics-provider";
+import { contactLabel, createContactHref } from "../../lib/contact-link";
 
 type ProductPurchasePanelProps = Readonly<{
   currency: "INR";
   locale: "en-IN";
   productId: string;
   productName: string;
+  storeMode?: PublicStorefrontMerchandising["storeMode"];
+  enquiryContact?: PublicStorefrontMerchandising["floatingContact"];
   variants: readonly PublicProductVariant[];
 }>;
 
@@ -22,6 +26,8 @@ export function ProductPurchasePanel({
   locale,
   productId,
   productName,
+  storeMode = "normal",
+  enquiryContact,
   variants,
 }: ProductPurchasePanelProps) {
   const initialVariant =
@@ -120,11 +126,33 @@ export function ProductPurchasePanel({
         role="status"
       >
         {selected.availability === "in_stock"
-          ? "Ready to add to your shopping bag"
+          ? storeMode === "normal" ? "Ready to add to your shopping bag" : "Available to view and enquire"
           : "This finish is currently unavailable"}
       </p>
 
-      <div className="purchase-panel__actions">
+      {storeMode === "catalogue" ? (
+        <div className="purchase-panel__actions">
+          {enquiryContact === undefined ? null : (
+            <a
+              className="button button--primary"
+              href={createContactHref(enquiryContact)}
+              onClick={(event) => {
+                if (enquiryContact.type !== "whatsapp") return;
+                event.currentTarget.href = createContactHref(
+                  { ...enquiryContact, defaultMessage: enquiryContact.defaultMessage ?? "Hi, I'm interested in {{productName}}\n{{productUrl}}" },
+                  { productName, productUrl: `${window.location.origin}${window.location.pathname}` },
+                );
+              }}
+              rel={enquiryContact.type === "whatsapp" ? "noopener noreferrer" : undefined}
+              target={enquiryContact.type === "whatsapp" ? "_blank" : undefined}
+            >
+              {contactLabel(enquiryContact)}
+            </a>
+          )}
+        </div>
+      ) : storeMode === "orders_paused" ? (
+        <p className="cart-message" role="status">Online ordering is paused. Please contact client service for assistance.</p>
+      ) : <div className="purchase-panel__actions">
         <label>
           <span>Quantity</span>
           <input
@@ -148,15 +176,15 @@ export function ProductPurchasePanel({
         >
           {isAdding ? "Adding…" : "Add to bag"}
         </Button>
-      </div>
+      </div>}
       {error === null ? null : (
         <p className="cart-message cart-message--error" role="alert">
           {error}
         </p>
       )}
-      <p className="purchase-panel__assurance">
+      {storeMode === "normal" ? <p className="purchase-panel__assurance">
         Price and availability are confirmed securely when your bag is updated.
-      </p>
+      </p> : null}
     </div>
   );
 }

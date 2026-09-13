@@ -1,5 +1,6 @@
 "use client";
 
+import type { PublicStorefrontMerchandising } from "@jewellery/config";
 import Link from "next/link";
 
 import { ButtonLink, Heading } from "../ui/primitives";
@@ -7,7 +8,7 @@ import { CartLineItem } from "./cart-line-item";
 import { useCart } from "./cart-provider";
 import { CartSummary } from "./cart-summary";
 
-export function CartPageContent({ locale }: Readonly<{ locale: "en-IN" }>) {
+export function CartPageContent({ locale, storeMode = "normal" }: Readonly<{ locale: "en-IN"; storeMode?: PublicStorefrontMerchandising["storeMode"] }>) {
   const { cart, error, isLoading } = useCart();
 
   if (cart === null && isLoading) {
@@ -57,13 +58,16 @@ export function CartPageContent({ locale }: Readonly<{ locale: "en-IN" }>) {
               item={item}
               key={`${item.variantId}:${item.quantity}:${item.status}`}
               locale={locale}
+              orderingEnabled={storeMode === "normal"}
             />
           ))}
         </div>
         <aside aria-label="Order summary" className="cart-page__summary">
           <h2>Summary</h2>
           <CartSummary cart={cart} locale={locale} />
-          {cart.hasInvalidItems ? (
+          {storeMode !== "normal" ? (
+            <p className="cart-page__checkout-note" role="status">Online ordering is currently unavailable. Your bag remains available to review.</p>
+          ) : cart.hasInvalidItems ? (
             <p className="cart-page__checkout-note">
               Resolve unavailable items before checkout.
             </p>

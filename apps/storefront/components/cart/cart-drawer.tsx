@@ -1,5 +1,6 @@
 "use client";
 
+import type { PublicStorefrontMerchandising } from "@jewellery/config";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
@@ -7,7 +8,7 @@ import { CartLineItem } from "./cart-line-item";
 import { useCart } from "./cart-provider";
 import { CartSummary } from "./cart-summary";
 
-export function CartDrawer({ locale }: Readonly<{ locale: "en-IN" }>) {
+export function CartDrawer({ locale, storeMode = "normal" }: Readonly<{ locale: "en-IN"; storeMode?: PublicStorefrontMerchandising["storeMode"] }>) {
   const { cart, closeCart, error, isLoading, isOpen } = useCart();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
@@ -115,6 +116,7 @@ export function CartDrawer({ locale }: Readonly<{ locale: "en-IN" }>) {
               item={item}
               key={`${item.variantId}:${item.quantity}:${item.status}`}
               locale={locale}
+              orderingEnabled={storeMode === "normal"}
             />
           ))}
         </div>

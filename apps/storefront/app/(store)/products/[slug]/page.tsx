@@ -49,7 +49,7 @@ export async function generateMetadata({
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const [product, { brand }] = await Promise.all([
+  const [product, { brand, merchandising }] = await Promise.all([
     requireProduct(slug),
     getStorefrontConfig(),
   ]);
@@ -92,6 +92,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
               locale={brand.locale}
               productId={product.productId}
               productName={product.name}
+              storeMode={merchandising.storeMode}
+              enquiryContact={merchandising.floatingContact.enabled
+                ? merchandising.floatingContact
+                : {
+                    contact: brand.contact.whatsappPhone ?? brand.contact.phone,
+                    enabled: true,
+                    type: brand.contact.whatsappPhone === undefined ? "phone" : "whatsapp",
+                  }}
               variants={product.variants}
             />
 

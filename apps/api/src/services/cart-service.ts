@@ -21,6 +21,7 @@ import {
   type CartRepositoryPort,
   type CurrentCartVariantRecord,
 } from "../repositories/cart-repository.js";
+import { StorefrontOrderingPolicy, type StorefrontOrderingPolicyPort } from "./storefront-ordering-policy.js";
 
 const CART_LIFETIME_MS = 30 * 24 * 60 * 60 * 1_000;
 const CART_ID_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
@@ -59,6 +60,7 @@ export class CartService implements CartServicePort {
   private readonly cartRepository: CartRepositoryPort;
   private readonly generateCartId: () => string;
   private readonly now: () => Date;
+  private readonly orderingPolicy: StorefrontOrderingPolicyPort;
 
   public constructor(
     cartRepository: CartRepositoryPort = new CartRepository(),
@@ -66,6 +68,7 @@ export class CartService implements CartServicePort {
     options: Readonly<{
       generateCartId?: () => string;
       now?: () => Date;
+      orderingPolicy?: StorefrontOrderingPolicyPort;
     }> = {},
   ) {
     this.cartRepository = cartRepository;
@@ -73,6 +76,7 @@ export class CartService implements CartServicePort {
     this.generateCartId =
       options.generateCartId ?? (() => randomBytes(32).toString("base64url"));
     this.now = options.now ?? (() => new Date());
+    this.orderingPolicy = options.orderingPolicy ?? new StorefrontOrderingPolicy();
   }
 
   public async getCart(cartId: string | undefined): Promise<CartSession> {
@@ -85,6 +89,7 @@ export class CartService implements CartServicePort {
     input: AddCartItemBody,
   ): Promise<CartSession> {
     const brandId = await this.getActiveBrandId();
+    await this.orderingPolicy.requireOrderingEnabled(brandId);
     const currentVariant = await this.getPurchasableVariant(
       brandId,
       input.variantId,
@@ -126,6 +131,7 @@ export class CartService implements CartServicePort {
     input: UpdateCartItemBody,
   ): Promise<CartSession> {
     const resolved = await this.resolveCart(cartId);
+    await this.orderingPolicy.requireOrderingEnabled(resolved.brandId);
     const existingItem = resolved.cart.items.find(
       (item) => item.variantId === variantId,
     );

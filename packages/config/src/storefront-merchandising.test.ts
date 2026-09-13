@@ -18,6 +18,12 @@ const defaults = {
 } as const;
 
 describe("storefront merchandising configuration", () => {
+  it("accepts only safe WhatsApp product template variables and valid numbers", () => {
+    const defaultsConfig = createDefaultStorefrontMerchandising(defaults);
+    expect(storefrontMerchandisingSchema.safeParse({ ...defaultsConfig, floatingContact: { contact: "+919876543210", defaultMessage: "Hi {{productName}} {{productUrl}}", enabled: true, type: "whatsapp" } }).success).toBe(true);
+    expect(storefrontMerchandisingSchema.safeParse({ ...defaultsConfig, floatingContact: { contact: "9876543210", enabled: true, type: "whatsapp" } }).success).toBe(false);
+    expect(storefrontMerchandisingSchema.safeParse({ ...defaultsConfig, floatingContact: { contact: "+919876543210", defaultMessage: "Hi {{unsafe}}", enabled: true, type: "whatsapp" } }).success).toBe(false);
+  });
   it("creates complete defaults that preserve the current dynamic hero", () => {
     const configuration = createDefaultStorefrontMerchandising(defaults);
 
